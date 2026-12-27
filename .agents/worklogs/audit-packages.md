@@ -171,9 +171,13 @@ In those: blender-cli's `gui-joined`, `peaks`, `run-gpu` and `run-request` were 
 ## Behaviour with no test now
 
 - blender-cli: `gui` with no `XDG_CACHE_HOME`; `gui` where files can't be watched; `gui stop` where the machine has no systemd scopes; GUI_NOT_STARTED; a reset connection's error kind.
-- engine-runtime: stacks taken from a process before its timeout stops it, when that succeeds; a lock's rare errno branches; the `/proc` fallbacks when a kernel file is missing.
+- engine-runtime: a lock's rare errno branches; the pid namespace's and boot id's fallbacks when their `/proc` file is missing; the off-platform refusals.
 - evals: `doctor.sh`'s single-tool variants; a judge that never answers, other than through `grade-resume`.
 - Wording of help, notes and reports, everywhere.
+
+## Not run here
+
+The Linux-only tests skip on this Mac: engine-runtime 4, evals 8, blender-cli 2. They need a run on Linux.
 
 ## Left for the source's owner
 

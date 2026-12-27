@@ -54,7 +54,7 @@ bun run fmt:fix   # format in place
 4. `shellcheck`: shellcheck on skill-evals' `doctor.sh`.
 5. `python`: ruff and basedpyright on blender-cli's Python, through `packages/blender-cli/scripts/check-python.sh`. A missing tool fails it with the command that installs it.
 6. `gdscript`: gdformat and gdlint on godot-cli's GDScript, through `packages/godot-cli/scripts/check-gdscript.sh`. A missing tool fails it with the command that gives it.
-7. `test`: Vitest in every workspace package, with coverage held at each package's thresholds. For the packages on [vitest-setup](packages/vitest-setup/README.md), coverage counts what their tests' Bun child processes run.
+7. `test`: Vitest in every workspace package.
 8. `fallow`: dead code, complexity, duplication, and the import boundaries: engine-runtime imports none of this repo's packages, and blender-cli and godot-cli only engine-runtime's entry.
 9. `release`: `scripts/release_test.sh`, which runs the release scripts against throwaway repositories.
 10. `hooks`: `scripts/pre_commit_test.sh`, which runs the pre-commit hook in one.

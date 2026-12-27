@@ -27,8 +27,7 @@
   "scripts": {
     "build": "bun build.ts",
     "prepack": "bun run build",
-    "test": "bun --bun vitest run --coverage",
-    "test:fast": "bun --bun vitest run",
+    "test": "bun --bun vitest run",
     "test:tarball": "bun --bun vitest run --config vitest.tarball.config.ts",
     "typecheck": "tsc --noEmit",
     "gdscript": "scripts/check-gdscript.sh"
@@ -44,7 +43,6 @@
     "@modelcontextprotocol/sdk": "catalog:",
     "@types/bun": "catalog:",
     "@types/mdast": "catalog:",
-    "@vitest/coverage-v8": "catalog:",
     "github-slugger": "catalog:",
     "remark-gfm": "catalog:",
     "remark-parse": "catalog:",

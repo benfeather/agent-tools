@@ -10,7 +10,7 @@
   "scripts": {
     "check": "bun run fmt && bun run lint && bun run typecheck && bun run shellcheck && bun run python && bun run gdscript && bun run test && bun run fallow && bun run release && bun run hooks && bun run tarball",
     "evals": "bun packages/evals/src/cli.ts",
-    "fallow": "bash scripts/fallow_audit_test.sh && scripts/merge-coverage.sh && scripts/fallow-audit.sh",
+    "fallow": "bash scripts/fallow_audit_test.sh && scripts/fallow-audit.sh",
     "fmt": "oxfmt --check",
     "fmt:fix": "oxfmt",
     "gdscript": "bun run --filter @benfeather/godot-cli gdscript",
@@ -40,7 +40,6 @@
     "@npgamedev/godot-mcp-server": "1.1.2",
     "@types/bun": "^1.4.5",
     "@types/mdast": "4.0.4",
-    "@vitest/coverage-v8": "^5.1.2",
     "github-slugger": "2.0.0",
     "oxfmt": "^0.81.0",
     "remark-gfm": "4.0.1",

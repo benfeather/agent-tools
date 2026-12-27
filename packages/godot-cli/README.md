@@ -126,10 +126,10 @@ From the repo root, after `bun install --frozen-lockfile`:
 
 ```sh
 bun run check                                   # format, lint, typecheck, GDScript checks, tests
-cd packages/godot-cli && bun run test:fast tests/scene/scene.test.ts
+cd packages/godot-cli && bun run test tests/scene/scene.test.ts
 ```
 
-`bun run check` runs gdformat and gdlint on `gd/` (against [gdlintrc](gdlintrc)); without gdtoolkit on PATH it fails naming the missing tool, and `nix shell nixpkgs#gdtoolkit_4 --command bun run check` gives it. The tests of what macOS lacks (`/proc`, pid and mount namespaces, systemd scopes, sway) skip there, as each test does without the program it needs, each noting what it needs and the CI job that runs them; `bun run test:fast --reporter=verbose` shows the notes.
+`bun run check` runs gdformat and gdlint on `gd/` (against [gdlintrc](gdlintrc)); without gdtoolkit on PATH it fails naming the missing tool, and `nix shell nixpkgs#gdtoolkit_4 --command bun run check` gives it. The tests of what macOS lacks (`/proc`, pid and mount namespaces, systemd scopes, sway) skip there, as each test does without the program it needs, each noting what it needs and the CI job that runs them; `bun run test --reporter=verbose` shows the notes.
 
 `bun pm pack` bundles each entry point [src/entry-point.ts](src/entry-point.ts) lists (the CLI, the extension entry, the bundled extensions and each worker) with [build.ts](build.ts) into `dist/`, at the paths they have under `src/`, with engine-runtime and the other pure-JS dependencies bundled. The bundle splits the code its entries share into chunks, so a project's extension loaded by path reaches the CLI's own registry. A worker entry is never imported by other code, so its main block stays in its own bundle. `gd/` (but its tests) and `project.schema.json` ship beside `dist/`, where the bundle finds them as the source does; a project points its `$schema` at `node_modules/@benfeather/godot-cli/project.schema.json`. `bun run test:tarball` (part of `bun run check`) packs the package, installs the tarball into a scratch project outside the repo, and runs `doctor`, the editor extension's install, a project extension and a bundled one, a job, and each worker's entry.
 

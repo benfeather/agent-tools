@@ -1,6 +1,7 @@
 // How godot-cli waits on an editor it opened or closes, with the process table stood in for: a new
 // editor that exits before each milestone, one that never registers, and one that survives SIGKILL.
 import { alive, ToolError, ownEnv } from '@agent-tools/engine-runtime'
+import { steppedClock } from '@agent-tools/engine-runtime/testing'
 import { afterEach, beforeEach, expect, it, vi } from 'vitest'
 
 import type { Context } from '../../src/core/operations.ts'
@@ -79,7 +80,15 @@ it('a new editor that answers no call by its deadline is named as still running,
 
 it('an editor that survives SIGKILL fails the stop', async () => {
   const { ctx, launcher } = opening()
-  await expect(quitEditors(ctx, [launcher.pid], 0)).rejects.toMatchObject({
-    code: 'EDITOR_STOP_FAILED',
-  })
+  const restore = steppedClock()
+  try {
+    await Promise.all([
+      expect(quitEditors(ctx, [launcher.pid], 0)).rejects.toMatchObject({
+        code: 'EDITOR_STOP_FAILED',
+      }),
+      vi.advanceTimersByTimeAsync(60_000),
+    ])
+  } finally {
+    restore()
+  }
 })

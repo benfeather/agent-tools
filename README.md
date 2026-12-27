@@ -46,7 +46,7 @@ bun run check     # the gate
 bun run fmt:fix   # format in place
 ```
 
-`bun run check` runs each step in order and stops at the first failure:
+`bun run check` runs `bun run checks`, then the tests, and stops at the first failure. The checks, in order:
 
 1. `fmt`: oxfmt, in check mode.
 2. `lint`: oxlint.
@@ -54,11 +54,12 @@ bun run fmt:fix   # format in place
 4. `shellcheck`: shellcheck on skill-evals' `doctor.sh`.
 5. `python`: ruff and basedpyright on blender-cli's Python, through `packages/blender-cli/scripts/check-python.sh`. A missing tool fails it with the command that installs it.
 6. `gdscript`: gdformat and gdlint on godot-cli's GDScript, through `packages/godot-cli/scripts/check-gdscript.sh`. A missing tool fails it with the command that gives it.
-7. `test`: Vitest in every workspace package.
-8. `fallow`: dead code, complexity, duplication, and the import boundaries: engine-runtime imports none of this repo's packages, and blender-cli and godot-cli only engine-runtime's entry.
-9. `release`: `scripts/release_test.sh`, which runs the release scripts against throwaway repositories.
-10. `hooks`: `scripts/pre_commit_test.sh`, which runs the pre-commit hook in one.
-11. `tarball`: `scripts/pack-release.sh`, which packs every public package and runs its tarball test on the tarball it packed.
+7. `fallow`: dead code, complexity, duplication, and the import boundaries: engine-runtime imports none of this repo's packages, and blender-cli and godot-cli only engine-runtime's entry.
+8. `release`: `scripts/release_test.sh`, which runs the release scripts against throwaway repositories.
+9. `hooks`: `scripts/pre_commit_test.sh`, which runs the pre-commit hook in one.
+10. `tarball`: `scripts/pack-release.sh`, which packs every public package and runs its tarball test on the tarball it packed.
+
+`bun run test` is Vitest in every workspace package. Arguments after it reach each package's Vitest, so CI runs half of every suite with `--shard=1/2`.
 
 [docs/agents/landing.md](docs/agents/landing.md) covers CI, the selftests on real engines, and how a change lands.
 

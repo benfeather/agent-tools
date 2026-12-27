@@ -8,7 +8,8 @@
   ],
   "type": "module",
   "scripts": {
-    "check": "bun run fmt && bun run lint && bun run typecheck && bun run shellcheck && bun run python && bun run gdscript && bun run test && bun run fallow && bun run release && bun run hooks && bun run tarball",
+    "check": "bun run checks && bun run test",
+    "checks": "bun run fmt && bun run lint && bun run typecheck && bun run shellcheck && bun run python && bun run gdscript && bun run fallow && bun run release && bun run hooks && bun run tarball",
     "evals": "bun packages/evals/src/cli.ts",
     "fallow": "bash scripts/fallow_audit_test.sh && scripts/fallow-audit.sh",
     "fmt": "oxfmt --check",
@@ -23,7 +24,7 @@
     "selftests": "scripts/selftests.sh",
     "shellcheck": "shellcheck packages/evals/scripts/doctor.sh",
     "tarball": "scripts/pack-release.sh 0.0.0 .tmp/release",
-    "test": "bun run --sequential --filter '*' test",
+    "test": "scripts/test.sh",
     "typecheck": "bun run --filter '*' typecheck"
   },
   "devDependencies": {

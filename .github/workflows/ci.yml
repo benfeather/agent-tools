@@ -8,17 +8,40 @@ on:
 permissions:
   contents: read
 
+# A new push to a pull request replaces its running CI. Each push to master gets a run of its own,
+# side by side, so none waits on the one before.
 concurrency:
-  group: ci-${{ github.ref }}
-  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+  group: ci-${{ github.event_name == 'pull_request' && github.ref || github.sha }}
+  cancel-in-progress: true
 
 jobs:
-  # The gate in the flake's dev shell, which holds every program the tests run, so the few
+  # The gate, `bun run check`, in two jobs side by side: its checks here, its tests below
+  checks:
+    name: bun run checks
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    defaults:
+      run:
+        shell: nix develop --command bash -euo pipefail {0}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          fetch-depth: 0 # fallow audit diffs against the merge-base with origin/master
+          persist-credentials: false
+      - uses: cachix/install-nix-action@382a9ed9481c7c1f94f68b72ef105b3417c73877 # v32.1.0
+      - run: bun install --frozen-lockfile
+      - run: bun run checks
+
+  # Every package's tests, in the flake's dev shell, which holds every program they run, so the few
   # engine tests that skip on macOS run here. The tests' skip notes name this job.
   engine-tests:
-    name: bun run check with the engine tests
+    name: bun run test (${{ matrix.shard }})
     runs-on: ubuntu-latest
-    timeout-minutes: 45
+    timeout-minutes: 10
+    strategy:
+      fail-fast: false # each half reports its own failures
+      matrix:
+        shard: [1/2, 2/2]
     defaults:
       run:
         shell: nix develop --command bash -euo pipefail {0}
@@ -26,10 +49,11 @@ jobs:
       # The engine tests fail, rather than skip, where the shell lacks Godot, Xvfb, sway or a
       # network namespace
       GODOT_CLI_ENGINE_TESTS: required
+      # One a core: Vitest leaves a core idle by default, and more than one a core is slower
+      VITEST_MAX_WORKERS: 4
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
-          fetch-depth: 0 # fallow audit diffs against the merge-base with origin/master
           persist-credentials: false
       - uses: cachix/install-nix-action@382a9ed9481c7c1f94f68b72ef105b3417c73877 # v32.1.0
       # Ubuntu's AppArmor forbids unprivileged user namespaces, where each engine test starts
@@ -37,7 +61,7 @@ jobs:
         run: sudo sysctl -w kernel.apparmor_restrict_unprivileged_userns=0
       - run: scripts/dev-shell-check.sh
       - run: bun install --frozen-lockfile
-      - run: bun run check
+      - run: bun run test --shard=${{ matrix.shard }}
 
   # Each tool's selftest on its real engine, beside the gate, whose tests run Blender as a stand-in.
   # Its Blender is the flake's nixpkgs', kept out of the dev shell for its size.

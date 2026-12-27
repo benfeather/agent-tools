@@ -58,6 +58,11 @@ export interface Fixture {
   readonly rubric: string
   /** Whether the grader is shown each run's final reply and commands beside its diff; fixed before the first run. */
   readonly graderSeesRun: boolean
+  /**
+   * What a built condition's instructions say in place of the shared ones, or undefined to keep
+   * those; fixed before the first run.
+   */
+  readonly headlessLine: string | undefined
   /** How the scorecard decides keep or cut; fixed before the first run. */
   readonly keep: KeepRule
 }
@@ -78,11 +83,12 @@ const SCHEMA = z.strictObject({
   counts: BEHAVIOUR_COUNTS_SCHEMA.default([]),
   keep: KEEP_RULE_SCHEMA,
   graderSeesRun: z.boolean().default(false),
+  headlessLine: z.string().optional(),
 })
 
 /**
  * Reads a fixture folder: `fixture.json` (repo, commit, checks, behaviour counts, keep rule, whether the
- * grader sees the runs), `prompt.md`, `rubric.md`, and the optional `bin/` and `checks/` folders.
+ * grader sees the runs, its headless line), `prompt.md`, `rubric.md`, and the optional `bin/` and `checks/` folders.
  * The repo path is resolved against the folder.
  *
  * @param dir - The fixture folder.
@@ -100,7 +106,9 @@ export async function loadFixture(dir: string, exec: Exec): Promise<Fixture> {
       isDir(join(root, FIXTURE_DIRS.bin)),
       digestFiles(join(root, FIXTURE_DIRS.checks), exec),
     ])
-    const { repo, commit, checks, counts, keep, graderSeesRun } = SCHEMA.parse(JSON.parse(json))
+    const { repo, commit, checks, counts, keep, graderSeesRun, headlessLine } = SCHEMA.parse(
+      JSON.parse(json),
+    )
     return {
       name: basename(root),
       dir: root,
@@ -113,6 +121,7 @@ export async function loadFixture(dir: string, exec: Exec): Promise<Fixture> {
       counts,
       rubric,
       graderSeesRun,
+      headlessLine,
       keep,
     }
   } catch (error) {

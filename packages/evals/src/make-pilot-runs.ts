@@ -54,7 +54,7 @@ export function runMaker(choice: ConditionChoice, making: RunMaking): PilotRunsR
         `the recorded runs are of ${like.model}, and new ones would be of ${model}: pilot in another runs folder, or ask for no more than are recorded`,
       )
     }
-    await withCondition(choice, (condition) =>
+    await withCondition(choice, fixture, (condition) =>
       inSequence(Array.from({ length: count }), async () => {
         const request = { fixture, condition, harness, tier, effort, runsDir }
         const { dir, run, ending } = await runFixture(request, context)

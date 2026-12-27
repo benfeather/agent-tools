@@ -43,8 +43,8 @@ it('cancels a run whose parent exits, when it watches its parent', async () => {
   closing.push(close)
   const out = join(ws.root, 'why')
   // The parent exits once the run watches it: a run that starts after its parent exits watches the
-  // process that adopts it instead.
-  const runner = `${process.execPath} -e "$SCRIPT" > "$READY" & until [ -s "$READY" ]; do sleep 0.05; done`
+  // process that adopts it instead. A run that dies first ends the wait too.
+  const runner = `${process.execPath} -e "$SCRIPT" > "$READY" & while [ ! -s "$READY" ] && kill -0 $!; do sleep 0.05; done`
   const parent = Bun.spawn(['sh', '-c', runner], {
     env: { ...ownEnv(), SCRIPT: script(out, true), READY: join(ws.root, 'ready') },
   })

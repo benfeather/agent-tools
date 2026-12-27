@@ -39,7 +39,7 @@ function looseWorkspace(): Workspace {
  * @param cwd - The folder a run starts in.
  * @returns The run's workspace.
  */
-export function checkout(cwd = process.cwd()): Workspace {
+export function checkout(cwd: string): Workspace {
   const found = gitCheckout(cwd)
   if (found === undefined) return looseWorkspace()
   const { gitRoot: root, commonDir, mainCheckout: mainRoot } = found

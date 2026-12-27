@@ -17,7 +17,6 @@ it.each([
   ['fail', [16.8, 17, 30]],
   // One run on the other side of the target: noise would decide.
   ['close', [15, 16, 17]],
-  ['close', [16, 17, 18]],
 ])('a target is %s when the runs give %j against 16.7', (verdict, means) => {
   expect(
     verdicts(

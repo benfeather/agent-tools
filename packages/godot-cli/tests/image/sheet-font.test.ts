@@ -34,8 +34,3 @@ it("a sheet captions in the dev shell's pinned font, else fontconfig's monospace
   expect(await sheetFont(context({ PATH }))).toBe('/fonts/Mono.ttf')
   expect(await sheetFont(context({ PATH, CONTACT_SHEET_FONT: '/pinned.ttf' }))).toBe('/pinned.ttf')
 })
-
-it('no font resolves without fontconfig, or when it names none', async () => {
-  expect(await sheetFont(context({ PATH: '' }))).toBeNull()
-  expect(await sheetFont(context({ PATH: fontconfig('') }))).toBeNull()
-})

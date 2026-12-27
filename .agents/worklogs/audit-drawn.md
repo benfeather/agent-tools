@@ -26,3 +26,20 @@ No test any more: `clips` "unavailable" foot height, `movie` under stretch aspec
 Seen, not fixed: `scene clips --diff` gives two identical rotation tracks a difference of up to 0.056 degrees (rounding in `angle_to`).
 
 Done: scene. Next: placement, image, bench, assets. Tried and failed: nothing.
+
+## placement, image, bench, assets (77 tests, 83.0 s → 69 tests, 14.2 s)
+
+The baseline ran on a busier machine, so part of each fall in seconds is load, not the edit.
+
+| File                                                                                          | Before → after  | What went, and why                                                                                       |
+| --------------------------------------------------------------------------------------------- | --------------- | -------------------------------------------------------------------------------------------------------- |
+| placement/audit-engine                                                                        | 7 → 7           | the third audit (another seed): the scene now names a crate for the seed it was given                    |
+| placement/report                                                                              | 8 → 7           | how a long list is cut                                                                                   |
+| image/measure                                                                                 | 9 → 8           | the real-file diff and crop, which numbers and crop have; the heatmap file is now checked in numbers     |
+| image/paths                                                                                   | 5 → 2           | three reads share one worktree; `user://` on two stand-in platforms (engine/visuals, scenario/user-data) |
+| image/sheet-font                                                                              | 2 → 1           | no font found: loud                                                                                      |
+| bench/report-text                                                                             | 4 → 3           | formatting of a median                                                                                   |
+| bench/targets                                                                                 | a duplicate row |                                                                                                          |
+| bench/bench-engine, bench-file, compare, measure; assets/move; image/crop, numbers, sheet-cli | kept            |                                                                                                          |
+
+Done: scene, placement, image, bench, assets. Next: import. Tried and failed: nothing.

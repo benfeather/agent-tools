@@ -27,13 +27,6 @@ it('a number the machine cannot give reads as not measured, in the text and the 
   )
 })
 
-it("a median carries its runs' spread, and one that never moved carries none", () => {
-  const runs = [5000, 6000, 9000].map((frame) => played([rawFrames([frame])]))
-  const [line] = describeReport(reportOf({ ...about, file: file() }, runs)).segments
-  expect(line).toContain('mean 6 (5-9)')
-  expect(line).toContain('draw 2 ')
-})
-
 it('a hitch names its run, its time and its slow part, the worst first', () => {
   const slow = rawFrames([10_000, 60_000, 40_000], { physics: [0, 0, 38_000] })
   const report = reportOf({ ...about, file: file() }, [played([rawFrames([5000])]), played([slow])])

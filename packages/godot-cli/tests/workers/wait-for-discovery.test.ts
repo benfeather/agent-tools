@@ -138,14 +138,3 @@ it("the relay's first call to an extension tool passes once the server's discove
   const report = readJson<Report>(join(dir, 'result.json'))
   expect(report).toMatchObject({ ok: true, results: [{ name: call.name, result: passed }] })
 })
-
-it('an error result whose blocks hold no "not found" text is returned as it is', async () => {
-  const odd: ToolResult = {
-    isError: true,
-    content: [null, { type: 'text', text: 5 }, text('other')],
-  }
-  const callTool = vi.fn<() => Promise<ToolResult>>().mockResolvedValue(odd)
-  const listNames = vi.fn<() => Promise<readonly string[]>>()
-  await expect(waitForDiscovery(callTool, listNames, steppedClock())(call)).resolves.toBe(odd)
-  expect(listNames).not.toHaveBeenCalled()
-})

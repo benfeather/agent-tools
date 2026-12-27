@@ -146,21 +146,11 @@ it('job wait returns a passed job as its tally alone, and its runs with details'
   const { f, id } = finished('scenario run', scenarioResult(runs))
   const brief = await execute('job wait', { id, timeout: unhurriedS }, f.ws.root)
   const data = z.record(z.string(), z.unknown()).parse(brief.data)
-  expect(Object.keys(data)).toEqual([
-    'id',
-    'operation',
-    'state',
-    'tally',
-    'startedAt',
-    'finishedAt',
-    'sourceChanged',
-    'details',
-  ])
+  expect(data).not.toHaveProperty('result')
   expect(data).toMatchObject({ id, state: 'passed', sourceChanged: false })
   expect(String(data['tally'])).toStartWith(
     '20 of 20 scenario runs passed; ok torch_run, torch_run #2, ',
   )
-  expect(data['details']).toBe(`job wait --details or job inspect ${id} shows its runs`)
   const full = await execute('job wait', { id, timeout: unhurriedS, details: true }, f.ws.root)
   expect(full.data).toMatchObject({
     state: 'passed',

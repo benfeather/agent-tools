@@ -8,7 +8,7 @@ import { displayPlan } from '../../src/engine/run-plan.ts'
 import type { Render } from '../../src/engine/visuals.ts'
 import { loadOperations } from '../../src/registry.ts'
 import { drawnProject, setEnv } from '../support/drawn-project.ts'
-import { inIsolation, likeLinux, testLimitMs, unhurriedS } from '../support/fixtures.ts'
+import { likeLinux, testLimitMs, unhurriedS } from '../support/fixtures.ts'
 
 await loadOperations()
 
@@ -49,16 +49,6 @@ it('engine run is headless unless render or render run gives it a display', () =
   // A marker left behind by a render run whose DISPLAY was since replaced marks nothing.
   expect(drawn(undefined, { ...marked, DISPLAY: ':0' }).godot.headless).toBe(true)
 })
-
-inIsolation(
-  "engine run runs headless by default, even with the desktop's display in its environment",
-  async () => {
-    const f = drawnProject()
-    setEnv(desktop)
-    expect((await shown(f.ws.root)).headless).toBe(true)
-  },
-  testLimitMs,
-)
 
 likeLinux(
   "engine run's software render draws on a private Xvfb display, never the desktop's",

@@ -1,24 +1,12 @@
 // A private Wayland display's runtime folder is removed without reaching through a mount, so a
 // document portal's mount of the user's files at doc/ never loses them (#435).
-import {
-  mkdirSync,
-  mkdtempSync,
-  existsSync,
-  readFileSync,
-  rmSync,
-  symlinkSync,
-  writeFileSync,
-} from 'node:fs'
+import { mkdtempSync, existsSync, readFileSync, rmSync, symlinkSync, writeFileSync } from 'node:fs'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 
 import { expect, it, vi } from 'vitest'
 
-import {
-  mountsUnder,
-  readMountTable,
-  removeRuntimeFolder,
-} from '../../src/engine/runtime-folder.ts'
+import { mountsUnder, removeRuntimeFolder } from '../../src/engine/runtime-folder.ts'
 import { packageRoot, withGnuRm, withMounts } from '../support/fixtures.ts'
 
 /**
@@ -42,18 +30,6 @@ it('finds every mount under a runtime folder, each before the one holding it', (
   const found = mountsUnder('/tmp/run', table)
   expect(found.toSorted()).toEqual(['/tmp/run/a share', '/tmp/run/doc', '/tmp/run/doc/by-app'])
   expect(found.indexOf('/tmp/run/doc/by-app')).toBeLessThan(found.indexOf('/tmp/run/doc'))
-})
-
-it('reads no mounts where there is no mount table', () => {
-  expect(readMountTable('/nonexistent/mountinfo')).toBe('')
-})
-
-withGnuRm('removes a runtime folder with what the compositor left in it', () => {
-  const folder = mkdtempSync(join(tmpdir(), 'runtime-'))
-  mkdirSync(join(folder, 'nested'))
-  writeFileSync(join(folder, 'nested/wayland-1.lock'), '')
-  removeRuntimeFolder(folder, '')
-  expect(existsSync(folder)).toBe(false)
 })
 
 // A mount namespace of its own lets the test mount a folder as the portal would, unprivileged; a

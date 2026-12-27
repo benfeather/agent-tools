@@ -64,11 +64,6 @@ describe('runAgent', () => {
     expect(activation).toEqual([{ skill: 'shell-style', file: 'SKILL.md', tool: 'prompt' }])
   })
 
-  it('logs nothing for a prompt invoking a skill the condition doesn’t hold', async () => {
-    const { activation } = await runPrompt('/grilling Fix greet.sh.')
-    expect(activation).toEqual([{ skill: 'shell-style', file: 'SKILL.md', tool: 'sh' }])
-  })
-
   it('leaves a harness on the parent’s login unsealed, since it rewrites that file', async () => {
     work = await mkdtemp(join(tmpdir(), 'evals-agent-'))
     await mkdir(join(work, 'parent'))

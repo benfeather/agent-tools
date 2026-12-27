@@ -12,18 +12,18 @@ import { fakeHarness } from './fake-harness.ts'
 import { idleHost, loadGreet, noSeal, TASKS } from './harness-fixtures.ts'
 
 let work = ''
+let registered: Awaited<ReturnType<typeof registeredCopy>> | undefined
 
 const context = { ...fakeGradingContext(), seal: noSeal, host: idleHost }
 
 /**
  * Copies the synthetic greet fixture, with a script in its checks folder, and runs it once.
  *
- * @param name - The copy's folder, under the test's work folder.
  * @returns The copy and the folder its runs went to.
  */
-async function registeredCopy(name: string): Promise<{ fixtureDir: string; runsDir: string }> {
-  const fixtureDir = join(work, name, 'synthetic-greet')
-  const runsDir = join(work, name, 'runs')
+async function registeredCopy(): Promise<{ fixtureDir: string; runsDir: string }> {
+  const fixtureDir = join(work, 'registered', 'synthetic-greet')
+  const runsDir = join(work, 'registered', 'runs')
   await cp(join(TASKS, 'synthetic-greet'), fixtureDir, { recursive: true })
   await mkdir(join(fixtureDir, 'checks'))
   await writeFile(join(fixtureDir, 'checks', 'greets.sh'), 'sh greet.sh | grep -q Hello\n')
@@ -38,6 +38,7 @@ async function registeredCopy(name: string): Promise<{ fixtureDir: string; runsD
 
 beforeAll(async () => {
   work = await mkdtemp(join(tmpdir(), 'evals-registration-'))
+  registered = await registeredCopy()
 })
 
 afterAll(async () => {
@@ -46,7 +47,7 @@ afterAll(async () => {
 
 describe('pre-registration', () => {
   it('grades runs made under the fixture’s rubric and checks', async () => {
-    const { fixtureDir, runsDir } = await registeredCopy('unchanged')
+    const { fixtureDir, runsDir } = registered!
     const { scorecard } = await gradeFixture(
       await loadFixture(fixtureDir, context.exec),
       runsDir,
@@ -60,7 +61,9 @@ describe('pre-registration', () => {
     ['a script in its checks folder changed', 'checks/greets.sh'],
     ['a script was added to its checks folder', 'checks/nested/new.sh'],
   ])('refuses a fixture when %s after its first run', async (_, file) => {
-    const { fixtureDir, runsDir } = await registeredCopy(file.replaceAll('/', '-'))
+    const { runsDir } = registered!
+    const fixtureDir = join(work, file.replaceAll('/', '-'), 'synthetic-greet')
+    await cp(registered!.fixtureDir, fixtureDir, { recursive: true })
     await mkdir(join(fixtureDir, file, '..'), { recursive: true })
     await writeFile(join(fixtureDir, file), 'exit 0\n')
     await expect(

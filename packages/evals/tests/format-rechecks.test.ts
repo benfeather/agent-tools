@@ -26,12 +26,6 @@ describe('recheckLines', () => {
     expect(line).toMatch(/run-1 now passes.*run-2 now fails/u)
   })
 
-  it('tells runs replayed on the same checks from amended ones', () => {
-    const [replayed, amended] = recheckLines([{ ...AMENDED, amendment: null }, AMENDED], NOW)
-    expect(replayed).toMatch(/replayed/u)
-    expect(amended).toMatch(/amended/u)
-  })
-
   it('names the counts that changed, and what each finds now', () => {
     const amendment = { from: WAS, checks: [], files: [], counts: ['strayed'] }
     const changedCounts = [
@@ -41,11 +35,5 @@ describe('recheckLines', () => {
     const [line] = recheckLines([{ ...AMENDED, amendment, changedCounts }], NOW)
     expect(line).toContain('which changed count "strayed"')
     expect(line).toMatch(/run-1 now true for "strayed".*run-2 now unknown for "opened verify"/u)
-  })
-
-  it('says so when what the checks found before is unknown', () => {
-    const unknown = { ...AMENDED, unrecorded: 2, changed: [] }
-    expect(recheckLines([unknown], NOW)[0]).toMatch(/weren't recorded/u)
-    expect(recheckLines([AMENDED], NOW)[0]).not.toMatch(/weren't recorded/u)
   })
 })

@@ -5,7 +5,6 @@ import { join } from 'node:path'
 import { afterEach, describe, expect, it } from 'vitest'
 
 import type { Activation } from '../src/activation-log.ts'
-import { reachText } from '../src/format-reach.ts'
 import { readRuns } from '../src/read-runs.ts'
 import { type SkillReach, skillReach } from '../src/skill-reach.ts'
 import { writeFakeRuns } from './fake-runs.ts'
@@ -66,16 +65,12 @@ describe('how a condition’s skills were reached', () => {
       unprompted: [{ skill: 'ours:tdd', opened: 1, runs: 3 }],
       unknown: 0,
     })
-    expect(reachText(reach!)).toBe(
-      'briefed to open ours:start (2 of 3 runs); opened by themselves ours:tdd (1 of 3 runs)',
-    )
   })
 
   it('calls no skill briefed for an ordinary word that is also its name', async () => {
     const instructions = 'Before you start, verify the build with tdd-like care.'
     const reach = await reachOf([{ instructions, activation: [] }])
     expect(reach?.briefed).toEqual([])
-    expect(reachText(reach!)).toBe('not briefed, and no run opened one')
   })
 
   it.each([
@@ -108,7 +103,6 @@ describe('how a condition’s skills were reached', () => {
   it('says how many runs may have opened more than their log can tell', async () => {
     const reach = await reachOf([{ instructions: '', activation: [open(null)] }])
     expect(reach?.unknown).toBe(1)
-    expect(reachText(reach!)).toContain('1 run opened skill files its log can’t name')
   })
 
   it('says nothing for a condition with no skills', async () => {

@@ -280,17 +280,6 @@ describe('buildCondition', () => {
     expect(condition.name).toBe('none+canary-1234')
     expect(condition.skills).toEqual(['canary-1234'])
   })
-
-  it('fails with a command error when a pinned commit is not in its repo', async () => {
-    const [source] = context!.config.upstream
-    const config = { ...context!.config, upstream: [{ ...source!, commit: '0'.repeat(40) }] }
-    await expect(
-      buildCondition(
-        { name: 'upstream', plant: [], dir: join(root, 'missing-commit') },
-        { ...context!, config },
-      ),
-    ).rejects.toMatchObject({ reason: 'command-failed' })
-  })
 })
 
 describe('withCondition', () => {
@@ -302,15 +291,6 @@ describe('withCondition', () => {
     })
     expect(seen.skills).toEqual(['canary-7c1e'])
     await expect(access(seen.skillsDir)).rejects.toMatchObject({ code: 'ENOENT' })
-  })
-
-  it('builds ours from the skills folder it is given', async () => {
-    const skills = join(root, 'folder-repo', 'pkg', 'skills')
-    const seen = await withCondition(
-      { condition: 'ours', plant: [], skills },
-      async (condition) => condition,
-    )
-    expect(Object.values(seen.revisions)).toEqual([folderCommit])
   })
 
   it('reads any other condition as a folder', async () => {

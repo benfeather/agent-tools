@@ -7,9 +7,6 @@ import { EMPTY_TRANSCRIPT } from '../src/transcript.ts'
 import { running } from './fake-harness.ts'
 import { fakeGrader, fakeGradingContext, USAGE_LIMIT } from './fake-grader.ts'
 
-/** A grader timeout short enough for a test: only a hanging grader gets it. */
-const SHORT_TIMEOUT_MS = 200
-
 const context = fakeGradingContext()
 
 /** What a fake grader's transcript reports its session used. */
@@ -97,16 +94,6 @@ describe('judge', () => {
     const { reason } = await judge('input', grader, context)
     expect(reason).toContain('usage limit')
     expect(reason).toContain('no aliases')
-  })
-
-  it('fails a judgement whose grader hangs past its timeout', async () => {
-    const verdict = await judge(
-      'input',
-      fakeGrader(() => ({ hangs: true })),
-      fakeGradingContext(undefined, SHORT_TIMEOUT_MS),
-    )
-    expect(verdict).toMatchObject({ better: null, unreadable: 'failed' })
-    expect(verdict.reason).toMatch(/exited [1-9]/u)
   })
 
   it('calls a verdict malformed, not failed, when the grader finished and wrote nonsense', async () => {

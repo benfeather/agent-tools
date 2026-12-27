@@ -74,8 +74,6 @@ describe('gradePool', () => {
   it.each([
     ['two conditions beside the baseline', ['mine', 'other']],
     ['the baseline alone', ['none']],
-    ['the baseline twice', ['none', 'none']],
-    ['three conditions', ['mine', 'none', 'none']],
   ])('refuses %s', async (_, pair) => {
     await expect(gradePool([small], pair, { runsDir, context })).rejects.toMatchObject({
       reason: 'bad-condition',

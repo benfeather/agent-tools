@@ -165,27 +165,18 @@ describe('recheck', () => {
     expect(report).toContain(flips.name)
   })
 
-  it('sets aside the scorecards made from the results it replaces', async () => {
+  it('sets aside the scorecards and pools made from the results it replaces', async () => {
     const kept = await misreadingFixture(work, 'set-aside')
     const fixture = await kept.read()
     await gradeFixture(fixture, kept.runsDir, context)
+    await writeFile(join(kept.runsDir, 'pool-mine-vs-none.md'), 'a verdict')
     const report = await recheckCommand(fixture.dir, kept.runsDir, context)
     const files = await readdir(join(kept.runsDir, 'synthetic-greet'))
     expect(files.filter((file) => file.startsWith('scorecard'))).toEqual([])
     const aside = files.filter((file) => file.startsWith('superseded'))
     expect(aside.length).toBeGreaterThan(0)
-    for (const file of aside) expect(report).toContain(file)
-  })
-
-  it('sets aside the pools beside the fixture’s folder, which rest on its results too', async () => {
-    const kept = await misreadingFixture(work, 'set-pools-aside')
-    const fixture = await kept.read()
-    await writeFile(join(kept.runsDir, 'pool-mine-vs-none.md'), 'a verdict')
-    const report = await recheckCommand(fixture.dir, kept.runsDir, context)
-    const files = await readdir(kept.runsDir)
-    const [aside, ...others] = files.filter((file) => file.includes('pool-'))
-    expect(others).toEqual([])
-    expect(aside).toMatch(/^superseded-/u)
-    expect(report).toContain(aside)
+    const pools = (await readdir(kept.runsDir)).filter((file) => file.includes('pool-'))
+    expect(pools).toEqual([expect.stringMatching(/^superseded-/u)])
+    for (const file of [...aside, ...pools]) expect(report).toContain(file)
   })
 })

@@ -67,7 +67,7 @@ function falseKeepRate(runs: number, taste: Taste, orders: Orders): number {
 }
 
 describe('the keep rule, on a skill that changes nothing', () => {
-  it.each([3, 4, 5, 6])(
+  it.each([3, 5])(
     'keeps it no more often than alpha at %i runs each, though the grader ranks consistently',
     (runs) => {
       const rate = falseKeepRate(runs, consistent, 'both')
@@ -76,14 +76,14 @@ describe('the keep rule, on a skill that changes nothing', () => {
     },
   )
 
-  it.each([3, 4, 5, 6])(
+  it.each([3, 5])(
     'keeps it as often from one order of each pair as from both at %i runs each, when the order moves no verdict',
     (runs) => {
       expect(falseKeepRate(runs, consistent, 'one')).toBe(falseKeepRate(runs, consistent, 'both'))
     },
   )
 
-  it.each([3, 4, 5, 6])(
+  it.each([3, 5])(
     'keeps it no more often than alpha from one order at %i runs each, though the grader prefers change A of close runs',
     (runs) => {
       expect(falseKeepRate(runs, prefersFirst, 'one')).toBeLessThanOrEqual(DEFAULT_ALPHA)

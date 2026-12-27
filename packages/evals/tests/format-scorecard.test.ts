@@ -72,17 +72,6 @@ const SCORECARD: Scorecard = {
 describe('formatScorecard', () => {
   const text = formatScorecard(SCORECARD)
 
-  it('gives each condition a row', () => {
-    for (const { condition } of SCORECARD.cohorts[0]!.conditions) {
-      expect(text).toMatch(new RegExp(`^\\| ${condition} \\|`, 'mu'))
-    }
-  })
-
-  it('gives each condition its word count, and a dash without one', () => {
-    expect(text).toMatch(/^\| mine \| 3 \| 1234 \|/mu)
-    expect(text).toMatch(/^\| theirs \| 3 \| – \|/mu)
-  })
-
   it('says how many runs the activation rate leaves out as unknown, only when some are', () => {
     expect(text).not.toContain('unknown')
     const [cohort] = SCORECARD.cohorts

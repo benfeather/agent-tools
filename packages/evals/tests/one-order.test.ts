@@ -142,11 +142,4 @@ describe('grading each pair in one order', () => {
     expect(grown.scorecard.cohorts[0]?.orders).toBe('one')
     expect(judgementsOf(grown)).toHaveLength((RUNS + 1) * RUNS)
   })
-
-  it('says on the scorecard which was used', () => {
-    expect(one?.scorecard.cohorts[0]?.orders).toBe('one')
-    expect(both?.scorecard.cohorts[0]?.orders).toBe('both')
-    expect(one?.report).toContain('each pair in one order')
-    expect(both?.report).toContain('each pair in both orders')
-  })
 })

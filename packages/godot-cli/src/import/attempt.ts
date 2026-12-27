@@ -47,7 +47,7 @@ const listedMessages = 20
 const outputTail = 1500
 
 /** What stopped an import attempt that ran out of time. */
-export type ImportStop = Readonly<{
+type ImportStop = Readonly<{
   /** Whether it had stopped advancing, rather than reached its total. */
   stalled: boolean
   limits: ImportLimits
@@ -60,11 +60,7 @@ export type ImportStop = Readonly<{
  * @param stop - What stopped it, if it timed out.
  * @returns The reason, worded to follow "the last", or null.
  */
-export function attemptFailure(
-  result: ProcessResult,
-  found: ImportLog,
-  stop: ImportStop,
-): string | null {
+function attemptFailure(result: ProcessResult, found: ImportLog, stop: ImportStop): string | null {
   const logged = found.errors.length === 0 ? '' : `: ${describeImportMessages(found.errors)}`
   if (result.timedOut) {
     const { stalled, limits } = stop

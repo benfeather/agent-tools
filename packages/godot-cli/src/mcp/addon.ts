@@ -25,7 +25,7 @@ const server = '@npgamedev/godot-mcp-server'
  * @param env - The environment it runs under.
  * @returns Where the add-on's release zips are downloaded from.
  */
-export const releaseBase = (env: Readonly<Record<string, string | undefined>>): string =>
+const releaseBase = (env: Readonly<Record<string, string | undefined>>): string =>
   env['GODOT_CLI_MCP_RELEASES'] ??
   'https://github.com/NPGameDev/godot-mcp-toolkit/releases/download'
 

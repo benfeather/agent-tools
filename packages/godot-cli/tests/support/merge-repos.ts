@@ -48,8 +48,8 @@ export function repos(): Repos {
   // The godot-cli merge runs in the worktree, for its gate, its GUT tests and its scenarios: logs
   // its arguments. The gate exits FAKE_GATE_EXIT and the scenarios FAKE_SMOKE_EXIT; each first
   // runs FAKE_GATE_DOES, FAKE_TEST_DOES or FAKE_SMOKE_DOES, a shell command, in the worktree,
-  // failing when it does. merge-tests runs through the real CLI given REAL_GODOT_CLI, prints
-  // FAKE_TEST_RESULT and fails given that, and else passes having picked no test.
+  // failing when it does. merge-tests runs through the real CLI given REAL_GODOT_CLI, and
+  // else passes having picked no test.
   repo.write(
     'godot-cli',
     [
@@ -59,7 +59,6 @@ export function repos(): Repos {
       '  verify) does=$FAKE_GATE_DOES; code=${FAKE_GATE_EXIT:-0} ;;',
       '  scenario) does=$FAKE_SMOKE_DOES; code=${FAKE_SMOKE_EXIT:-0} ;;',
       '  merge-tests)',
-      '    [ -n "$FAKE_TEST_RESULT" ] && { echo "$FAKE_TEST_RESULT"; exit 1; }',
       '    [ -n "$REAL_GODOT_CLI" ] && exec $REAL_GODOT_CLI "$@"',
       '    does=$FAKE_TEST_DOES; code=0',
       `    echo '${JSON.stringify({ version: 1, ok: true, operation: 'merge-tests', jobId: null, data: { tests: [], reason: 'the stand-in picks none' }, error: null })}' ;;`,

@@ -56,7 +56,7 @@ const inspectedConnection = z.object({
 })
 
 /** A signal connection as gd/inspect_scene.gd reports it. */
-export type InspectedConnection = Readonly<z.infer<typeof inspectedConnection>>
+type InspectedConnection = Readonly<z.infer<typeof inspectedConnection>>
 
 /** What gd/inspect_scene.gd writes on a pass. */
 const inspectOutcome = z.object({
@@ -69,7 +69,7 @@ const inspectOutcome = z.object({
  * @param path - The path.
  * @returns The number.
  */
-export function nodeDepth(path: string): number {
+function nodeDepth(path: string): number {
   const bare = path.replace(/^\.\//u, '')
   return bare === '.' || bare === '' ? 0 : bare.split('/').length
 }
@@ -139,7 +139,7 @@ export function sceneTree(
  * @param found - What was found.
  * @returns The text.
  */
-export function describeConnection(found: InspectedConnection): string {
+function describeConnection(found: InspectedConnection): string {
   const extras: string[] = []
   if (found.binds > 0) extras.push(`binds ${found.binds}`)
   if (found.unbinds > 0) extras.push(`unbinds ${found.unbinds}`)

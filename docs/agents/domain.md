@@ -18,8 +18,7 @@ This repo is single-context: one `GLOSSARY.md` and one `docs/adr/`, both at the 
 ├── GLOSSARY.md
 ├── docs/adr/
 │   └── 0001-<decision>.md
-├── packages/
-└── skills/
+└── packages/
 ```
 
 ## Use the glossary's vocabulary

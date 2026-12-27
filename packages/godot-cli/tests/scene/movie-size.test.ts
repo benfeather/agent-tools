@@ -6,7 +6,7 @@ import { join } from 'node:path'
 import { expect } from 'vitest'
 import { z } from 'zod'
 
-import { run } from '@benfeather-skills/engine-runtime'
+import { run } from '@agent-tools/engine-runtime'
 
 import { drawnRender, testLimitMs, useFixtures, withDrawing } from '../support/fixtures.ts'
 import { execute } from '../support/in-process.ts'

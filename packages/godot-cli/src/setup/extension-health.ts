@@ -5,7 +5,7 @@
 import { existsSync, lstatSync } from 'node:fs'
 import { dirname, join } from 'node:path'
 
-import { cleanEnv, git, type Workspace } from '@benfeather-skills/engine-runtime'
+import { cleanEnv, git, type Workspace } from '@agent-tools/engine-runtime'
 
 import { extensionStanding, type ExtensionState } from '../mcp-extension/extension-standing.ts'
 import { extensionRecovery } from '../mcp-extension/install-mcp-extension.ts'

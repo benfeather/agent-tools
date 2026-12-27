@@ -2,7 +2,7 @@
 // commands on it against the real Godot on PATH, checking each verdict: the import first, then each
 // group of checks in a worktree of its own, side by side. It needs no project of its own, so the
 // command line runs it before looking for one.
-import { ownEnv } from '@benfeather-skills/engine-runtime'
+import { ownEnv } from '@agent-tools/engine-runtime'
 
 import {
   checkChecks,

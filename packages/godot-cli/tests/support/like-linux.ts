@@ -3,7 +3,7 @@ import { chmodSync, mkdirSync, mkdtempSync, rmSync, writeFileSync } from 'node:f
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 
-import { ownEnv } from '@benfeather-skills/engine-runtime'
+import { ownEnv } from '@agent-tools/engine-runtime'
 
 import { onPlatform } from './platform.ts'
 

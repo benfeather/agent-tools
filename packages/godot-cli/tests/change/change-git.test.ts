@@ -2,7 +2,7 @@
 import { symlinkSync } from 'node:fs'
 import { join } from 'node:path'
 
-import { repo } from '@benfeather-skills/engine-runtime/testing'
+import { repo } from '@agent-tools/engine-runtime/testing'
 import { expect, it } from 'vitest'
 
 import { gitFailed, settled, untrackedChanges } from '../../src/change/change-git.ts'

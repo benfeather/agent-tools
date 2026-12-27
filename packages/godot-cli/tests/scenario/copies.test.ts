@@ -2,7 +2,7 @@ import { chmodSync, mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync 
 import { tmpdir } from 'node:os'
 import { dirname, join } from 'node:path'
 
-import { ownEnv, readJson } from '@benfeather-skills/engine-runtime'
+import { ownEnv, readJson } from '@agent-tools/engine-runtime'
 import { afterEach, expect, it } from 'vitest'
 
 import { copyCommand, scenarioWorker, type ScenarioWork } from '../../src/scenario/copies.ts'
@@ -110,7 +110,7 @@ it('copies stopped because another failed say so, not that they were aborted', a
 })
 
 it('the worker plays a work record and writes its result beside it', async () => {
-  const { atomicJson } = await import('@benfeather-skills/engine-runtime')
+  const { atomicJson } = await import('@agent-tools/engine-runtime')
   const { playWork } = await import('../../src/workers/scenario.ts')
   const w = work('echo "Scenario: 1 checks, 0 failures"', { alone: true })
   const file = join(w.directory, 'input.json')
@@ -123,7 +123,7 @@ it('the worker plays a work record and writes its result beside it', async () =>
 })
 
 it('the worker fails a run whose copies all passed having checked nothing, or that broke', async () => {
-  const { atomicJson } = await import('@benfeather-skills/engine-runtime')
+  const { atomicJson } = await import('@agent-tools/engine-runtime')
   const { playWork } = await import('../../src/workers/scenario.ts')
   const quiet = work('echo "Scenario: 0 checks, 0 failures"', { alone: true })
   const file = join(quiet.directory, 'input.json')

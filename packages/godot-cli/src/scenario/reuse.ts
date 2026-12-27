@@ -1,7 +1,7 @@
 // Which scenarios of a run already passed on this tree with the same options, so a rerun (merge's
 // smoke suite after the agent's own) plays only the rest.
 
-import { cleanEnv } from '@benfeather-skills/engine-runtime'
+import { cleanEnv } from '@agent-tools/engine-runtime'
 import { z } from 'zod'
 
 import type { Context } from '../core/operations.ts'

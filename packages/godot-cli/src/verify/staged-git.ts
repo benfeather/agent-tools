@@ -1,4 +1,4 @@
-import { cleanEnv, ToolError } from '@benfeather-skills/engine-runtime'
+import { cleanEnv, ToolError } from '@agent-tools/engine-runtime'
 
 /** What a staged git call adds: variables on its clean environment, its input, and untrimmed output. */
 export type StagedGitOptions = Readonly<{

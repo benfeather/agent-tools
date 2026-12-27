@@ -3,7 +3,7 @@
 import { chmodSync, existsSync, readFileSync } from 'node:fs'
 import { join } from 'node:path'
 
-import { ownEnv } from '@benfeather-skills/engine-runtime'
+import { ownEnv } from '@agent-tools/engine-runtime'
 import { afterEach, expect, vi } from 'vitest'
 
 import { holdGpu, holdSlots } from '../support/admissions.ts'

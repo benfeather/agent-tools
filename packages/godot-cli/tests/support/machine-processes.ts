@@ -1,5 +1,5 @@
 // core/process-table.ts for a test file some of whose tests run as on Linux (likeLinux).
-import { macProcesses, type ProcessEntry } from '@benfeather-skills/engine-runtime'
+import { macProcesses, type ProcessEntry } from '@agent-tools/engine-runtime'
 
 import { hostPlatform } from './like-linux.ts'
 

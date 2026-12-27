@@ -7,7 +7,7 @@ import {
   requireSuccess,
   run,
   type ProcessOptions,
-} from '@benfeather-skills/engine-runtime'
+} from '@agent-tools/engine-runtime'
 
 import { config, dependencyFile } from '../core/config.ts'
 import { editorWriteStamp } from '../core/context.ts'

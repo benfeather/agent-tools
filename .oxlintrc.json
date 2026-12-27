@@ -150,7 +150,7 @@
     "vitest/no-restricted-vi-methods": [
       "error",
       {
-        "resetModules": "Use freshLoad from @benfeather-skills/vitest-setup/fresh-load: Bun drops the coverage of a load nothing holds."
+        "resetModules": "Use freshLoad from @agent-tools/vitest-setup/fresh-load: Bun drops the coverage of a load nothing holds."
       }
     ],
     "vitest/prefer-strict-boolean-matchers": "error",

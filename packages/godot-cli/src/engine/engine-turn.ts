@@ -1,4 +1,4 @@
-import type { ProcessResult } from '@benfeather-skills/engine-runtime'
+import type { ProcessResult } from '@agent-tools/engine-runtime'
 
 import { holderName, withTurn } from '../core/engine-admission.ts'
 import { engineClaims } from '../core/engine-limits.ts'

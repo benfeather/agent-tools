@@ -1,5 +1,5 @@
 // A stage run as a scene command's runner leaves it, for tests of what the commands make of one.
-import type { ProcessResult } from '@benfeather-skills/engine-runtime'
+import type { ProcessResult } from '@agent-tools/engine-runtime'
 
 import type { KnownErrors } from '../../src/core/known-errors.ts'
 import { engineErrorLines } from '../../src/engine/run-verdict.ts'

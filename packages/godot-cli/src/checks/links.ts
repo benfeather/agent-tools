@@ -1,7 +1,7 @@
 import { existsSync, readdirSync, readFileSync, statSync } from 'node:fs'
 import { basename, dirname, relative, resolve } from 'node:path'
 
-import { files, git, ToolError, type Workspace } from '@benfeather-skills/engine-runtime'
+import { files, git, ToolError, type Workspace } from '@agent-tools/engine-runtime'
 import GithubSlugger from 'github-slugger'
 import type { Nodes } from 'mdast'
 import { z } from 'zod'

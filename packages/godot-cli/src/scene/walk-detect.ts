@@ -1,7 +1,7 @@
 // scene walk's thresholds and its temporal detectors, each a pure function of luma planes: flicker
 // between two runs of the same walk, one-frame spikes, and change while the camera is still. The
 // detectors of a single frame (holes, black, stretch) are walk-surface.ts's.
-import { ToolError } from '@benfeather-skills/engine-runtime'
+import { ToolError } from '@agent-tools/engine-runtime'
 
 import { valueAt } from '../core/narrow.ts'
 

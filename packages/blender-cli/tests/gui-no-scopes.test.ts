@@ -1,7 +1,7 @@
 import { chmodSync, existsSync, writeFileSync } from 'node:fs'
 import { join } from 'node:path'
 
-import type * as Runtime from '@benfeather-skills/engine-runtime'
+import type * as Runtime from '@agent-tools/engine-runtime'
 import { expect, it, vi } from 'vitest'
 
 import { checkout } from '../src/checkout.ts'
@@ -12,7 +12,7 @@ import { freePort, guiSession, ownedRecord, scratch } from './fake.ts'
 import { unhurriedS } from './gui-deadline.ts'
 
 // Whether systemd gives scopes is the machine's: here it gives none, whatever this machine has.
-vi.mock('@benfeather-skills/engine-runtime', async (original) => ({
+vi.mock('@agent-tools/engine-runtime', async (original) => ({
   ...(await original<typeof Runtime>()),
   scopeSupport: () => 'watchdog only',
 }))

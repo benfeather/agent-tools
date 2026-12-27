@@ -1,7 +1,7 @@
 // The engines a scenario run admits, one a copy: what each claims of the machine's engine memory
 // by the way it draws, and the slots a copy drawn in software takes.
 
-import type { Engine } from '@benfeather-skills/engine-runtime'
+import type { Engine } from '@agent-tools/engine-runtime'
 
 import { type ClaimBasis, engineClaims, refuseOversizeClaim } from '../core/engine-limits.ts'
 import { present } from '../core/narrow.ts'

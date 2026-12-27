@@ -1,10 +1,4 @@
-import {
-  readJson,
-  atomicJson,
-  processIdentity,
-  run,
-  ownEnv,
-} from '@benfeather-skills/engine-runtime'
+import { readJson, atomicJson, processIdentity, run, ownEnv } from '@agent-tools/engine-runtime'
 
 import { present } from '../core/narrow.ts'
 

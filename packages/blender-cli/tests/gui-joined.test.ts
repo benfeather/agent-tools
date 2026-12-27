@@ -1,6 +1,6 @@
 // A `gui` call on a port where another call's start is in flight: it joins that start, or takes it
 // over once the call that made it is gone.
-import { alive, processIdentity } from '@benfeather-skills/engine-runtime'
+import { alive, processIdentity } from '@agent-tools/engine-runtime'
 import { afterEach, describe, expect, it, vi } from 'vitest'
 
 import { checkout } from '../src/checkout.ts'

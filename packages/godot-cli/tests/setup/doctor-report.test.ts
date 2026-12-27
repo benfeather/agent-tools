@@ -1,5 +1,5 @@
 // What doctor reports of a checkout's hooks and of a job running unqueued, and that it changes nothing.
-import { git } from '@benfeather-skills/engine-runtime'
+import { git } from '@agent-tools/engine-runtime'
 import { expect, it } from 'vitest'
 
 import { Job } from '../../src/core/jobs.ts'

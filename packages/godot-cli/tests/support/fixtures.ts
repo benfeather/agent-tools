@@ -10,8 +10,8 @@ import {
 } from 'node:fs'
 import { dirname, join, resolve } from 'node:path'
 
-import { git, pidNamespace, type Workspace, ownEnv } from '@benfeather-skills/engine-runtime'
-import { waitLimitMs } from '@benfeather-skills/vitest-setup/waits'
+import { git, pidNamespace, type Workspace, ownEnv } from '@agent-tools/engine-runtime'
+import { waitLimitMs } from '@agent-tools/vitest-setup/waits'
 import { afterEach, it } from 'vitest'
 
 import { workspace } from '../../src/core/context.ts'
@@ -41,8 +41,8 @@ export function restoreEnv(name: string, value: string | undefined): void {
   else ownEnv()[name] = value
 }
 
-export { freshLoad } from '@benfeather-skills/vitest-setup/fresh-load'
-export { testLimitMs, until, waitLimitMs } from '@benfeather-skills/vitest-setup/waits'
+export { freshLoad } from '@agent-tools/vitest-setup/fresh-load'
+export { testLimitMs, until, waitLimitMs } from '@agent-tools/vitest-setup/waits'
 
 /** The seconds an operation gets where its timeout isn't what the test is about: no load uses them up. */
 export const unhurriedS = waitLimitMs / 1000

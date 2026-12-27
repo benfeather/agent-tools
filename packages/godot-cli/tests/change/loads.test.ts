@@ -1,6 +1,6 @@
 // Whether a run could have loaded a path before a change, and the reference graph as the tree
 // stood then, read through a change set.
-import { ToolError } from '@benfeather-skills/engine-runtime'
+import { ToolError } from '@agent-tools/engine-runtime'
 import { expect, it } from 'vitest'
 
 import type { ChangeSet } from '../../src/change/change-set.ts'

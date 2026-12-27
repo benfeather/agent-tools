@@ -6,7 +6,7 @@
 import { readFileSync } from 'node:fs'
 import { join } from 'node:path'
 
-import { gpuPool, memoryPool, poolsRoot, ownEnv } from '@benfeather-skills/engine-runtime'
+import { gpuPool, memoryPool, poolsRoot, ownEnv } from '@agent-tools/engine-runtime'
 import { z } from 'zod'
 
 /**

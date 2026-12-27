@@ -2,8 +2,8 @@
 import { spawn } from 'node:child_process'
 import { tmpdir } from 'node:os'
 
-import { waitLimitMs } from '@benfeather-skills/vitest-setup/waits'
-import { freshLoad } from '@benfeather-skills/vitest-setup/fresh-load'
+import { waitLimitMs } from '@agent-tools/vitest-setup/waits'
+import { freshLoad } from '@agent-tools/vitest-setup/fresh-load'
 import { expect, it, vi } from 'vitest'
 
 import { alive } from '../src/process-identity.ts'

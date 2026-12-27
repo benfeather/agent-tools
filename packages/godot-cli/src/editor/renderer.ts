@@ -1,5 +1,5 @@
 // What an editor draws with, read from the line its Godot logs as it opens its renderer.
-import { alive, followLog, waitForLog, type Workspace } from '@benfeather-skills/engine-runtime'
+import { alive, followLog, waitForLog, type Workspace } from '@agent-tools/engine-runtime'
 
 import { registryEditors } from '../core/editors.ts'
 import type { Context } from '../core/operations.ts'

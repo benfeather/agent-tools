@@ -1,6 +1,6 @@
 // scene walk's input: its flags, the path file narrowed to the segments and states asked for, and
 // the walk's frames and samples worked out from it.
-import { ToolError } from '@benfeather-skills/engine-runtime'
+import { ToolError } from '@agent-tools/engine-runtime'
 import { z } from 'zod'
 
 import type { Context } from '../core/operations.ts'

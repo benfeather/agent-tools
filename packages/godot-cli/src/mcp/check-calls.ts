@@ -1,4 +1,4 @@
-import { ToolError } from '@benfeather-skills/engine-runtime'
+import { ToolError } from '@agent-tools/engine-runtime'
 
 import type { Call } from '../workers/mcp.ts'
 

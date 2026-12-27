@@ -1,4 +1,4 @@
-import { type Workspace } from '@benfeather-skills/engine-runtime'
+import { type Workspace } from '@agent-tools/engine-runtime'
 
 import { changeSet } from '../change/change-set.ts'
 import { type PathChange } from '../change/path-change.ts'

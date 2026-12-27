@@ -1,8 +1,8 @@
 import { chmodSync, existsSync, readFileSync, writeFileSync } from 'node:fs'
 import { join } from 'node:path'
 
-import type * as Runtime from '@benfeather-skills/engine-runtime'
-import { processIdentity } from '@benfeather-skills/engine-runtime'
+import type * as Runtime from '@agent-tools/engine-runtime'
+import { processIdentity } from '@agent-tools/engine-runtime'
 import { expect, it, vi } from 'vitest'
 
 import { checkout } from '../src/checkout.ts'
@@ -14,7 +14,7 @@ import { unhurriedS } from './gui-deadline.ts'
 
 // Whether systemd gives scopes is the machine's: here it does, through a stand-in systemd-run that
 // runs its command and a stand-in systemctl that logs what it was asked to stop.
-vi.mock('@benfeather-skills/engine-runtime', async (original) => ({
+vi.mock('@agent-tools/engine-runtime', async (original) => ({
   ...(await original<typeof Runtime>()),
   scopeSupport: () => 'systemd',
 }))

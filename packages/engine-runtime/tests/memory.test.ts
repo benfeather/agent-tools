@@ -1,6 +1,6 @@
 import { totalmem } from 'node:os'
 
-import { waitLimitMs } from '@benfeather-skills/vitest-setup/waits'
+import { waitLimitMs } from '@agent-tools/vitest-setup/waits'
 import { expect, it } from 'vitest'
 
 import {

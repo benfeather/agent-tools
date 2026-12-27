@@ -4,7 +4,7 @@
 import { existsSync, rmSync, statSync, utimesSync } from 'node:fs'
 import { basename, join } from 'node:path'
 
-import { type Workspace, ownEnv } from '@benfeather-skills/engine-runtime'
+import { type Workspace, ownEnv } from '@agent-tools/engine-runtime'
 import { afterEach, expect, it } from 'vitest'
 
 import { Job } from '../../src/core/jobs.ts'

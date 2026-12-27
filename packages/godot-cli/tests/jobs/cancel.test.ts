@@ -10,7 +10,7 @@ import {
   pidNamespace,
   processIdentity,
   type Workspace,
-} from '@benfeather-skills/engine-runtime'
+} from '@agent-tools/engine-runtime'
 import { afterEach, expect, vi } from 'vitest'
 import { z } from 'zod'
 

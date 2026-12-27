@@ -13,7 +13,7 @@ import {
   unsettled,
   type ChildRecord,
   shortCommand,
-} from '@benfeather-skills/engine-runtime'
+} from '@agent-tools/engine-runtime'
 import { z } from 'zod'
 
 import { verdictLine } from '../verdict/verdict-line.ts'

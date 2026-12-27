@@ -1,7 +1,7 @@
 // The wait for a new editor's first filesystem scan. Godot writes no file as that scan ends: its
 // filesystem_cache10 comes before the script documentation is rebuilt, and its filesystem_update4
 // only once a known file changes. So the editor is asked, through the toolkit's bridge.
-import { ToolError, alive, nextLook } from '@benfeather-skills/engine-runtime'
+import { ToolError, alive, nextLook } from '@agent-tools/engine-runtime'
 
 import { registryBridges } from '../core/editors.ts'
 import type { Context } from '../core/operations.ts'

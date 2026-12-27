@@ -13,7 +13,7 @@ import {
 import { join } from 'node:path'
 import { fileURLToPath } from 'node:url'
 
-import { cleanEnv, type Result, ownEnv } from '@benfeather-skills/engine-runtime'
+import { cleanEnv, type Result, ownEnv } from '@agent-tools/engine-runtime'
 import { z } from 'zod'
 
 import { checkoutEditors } from '../../src/core/editors.ts'

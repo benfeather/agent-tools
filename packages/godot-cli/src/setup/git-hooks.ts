@@ -3,8 +3,8 @@
 import { chmodSync, existsSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs'
 import { join } from 'node:path'
 
-import type { Workspace } from '@benfeather-skills/engine-runtime'
-import { ownEnv } from '@benfeather-skills/engine-runtime'
+import type { Workspace } from '@agent-tools/engine-runtime'
+import { ownEnv } from '@agent-tools/engine-runtime'
 
 import { subfolderRefusal } from '../core/context.ts'
 import { define, z } from '../core/operations.ts'

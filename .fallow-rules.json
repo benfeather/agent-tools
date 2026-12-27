@@ -8,8 +8,8 @@
       "id": "no-deep-package-imports",
       "kind": "banned-import",
       "specifiers": [
-        "@benfeather-skills/engine-runtime/src",
-        "@benfeather-skills/engine-runtime/tests",
+        "@agent-tools/engine-runtime/src",
+        "@agent-tools/engine-runtime/tests",
         "../../engine-runtime",
         "../../../engine-runtime"
       ],

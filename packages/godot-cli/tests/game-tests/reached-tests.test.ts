@@ -1,5 +1,5 @@
 // The tests merge's GUT step picks for a commit, where it picks none.
-import { git } from '@benfeather-skills/engine-runtime'
+import { git } from '@agent-tools/engine-runtime'
 import { expect, it } from 'vitest'
 
 import { reachedTests } from '../../src/game-tests/reached-tests.ts'

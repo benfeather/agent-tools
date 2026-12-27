@@ -1,4 +1,4 @@
-import { ToolError } from '@benfeather-skills/engine-runtime'
+import { ToolError } from '@agent-tools/engine-runtime'
 
 /**
  * The value, or an `INTERNAL_ERROR` naming what was missing when an invariant the types cannot show

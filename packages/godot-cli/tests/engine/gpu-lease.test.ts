@@ -8,8 +8,8 @@ import {
   type Render,
   type Workspace,
   ownEnv,
-} from '@benfeather-skills/engine-runtime'
-import { fakeMachine } from '@benfeather-skills/engine-runtime/testing'
+} from '@agent-tools/engine-runtime'
+import { fakeMachine } from '@agent-tools/engine-runtime/testing'
 import { afterEach, expect, it, vi } from 'vitest'
 
 import { engineCaller } from '../../src/core/engine-admission.ts'

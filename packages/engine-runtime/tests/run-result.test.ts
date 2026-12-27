@@ -3,7 +3,7 @@ import { once } from 'node:events'
 import { appendFileSync, writeFileSync } from 'node:fs'
 import { join } from 'node:path'
 
-import { waitLimitMs } from '@benfeather-skills/vitest-setup/waits'
+import { waitLimitMs } from '@agent-tools/vitest-setup/waits'
 import { afterEach, expect, it } from 'vitest'
 
 import {

@@ -3,7 +3,7 @@
 import { existsSync, readdirSync } from 'node:fs'
 import { join } from 'node:path'
 
-import { admit, gpuPool, readOwner } from '@benfeather-skills/engine-runtime'
+import { admit, gpuPool, readOwner } from '@agent-tools/engine-runtime'
 import { afterEach, expect, it, vi } from 'vitest'
 
 import { claim } from '../../src/core/claim.ts'

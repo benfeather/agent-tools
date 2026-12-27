@@ -1,7 +1,7 @@
 import { existsSync, readFileSync } from 'node:fs'
 import { join } from 'node:path'
 
-import { git, ownEnv } from '@benfeather-skills/engine-runtime'
+import { git, ownEnv } from '@agent-tools/engine-runtime'
 import { expect, it } from 'vitest'
 import { z } from 'zod'
 

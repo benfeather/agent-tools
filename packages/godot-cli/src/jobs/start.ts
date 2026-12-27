@@ -9,7 +9,7 @@ import {
   ToolError,
   unsettled,
   type Workspace,
-} from '@benfeather-skills/engine-runtime'
+} from '@agent-tools/engine-runtime'
 import { z } from 'zod'
 
 import { parseArguments } from '../core/command.ts'

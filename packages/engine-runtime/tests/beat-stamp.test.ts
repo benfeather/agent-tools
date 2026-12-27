@@ -2,7 +2,7 @@ import type * as Fs from 'node:fs'
 import { writeFileSync } from 'node:fs'
 import { join } from 'node:path'
 
-import { freshLoad } from '@benfeather-skills/vitest-setup/fresh-load'
+import { freshLoad } from '@agent-tools/vitest-setup/fresh-load'
 import { expect, it, vi } from 'vitest'
 
 import { bootIdAt, parseStamp } from '../src/beat-stamp.ts'

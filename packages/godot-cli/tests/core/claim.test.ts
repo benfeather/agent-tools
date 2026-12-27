@@ -1,7 +1,7 @@
 import { mkdirSync, readdirSync, writeFileSync } from 'node:fs'
 import { join } from 'node:path'
 
-import { newOwner, readOwner } from '@benfeather-skills/engine-runtime'
+import { newOwner, readOwner } from '@agent-tools/engine-runtime'
 import { afterEach, expect, it, vi } from 'vitest'
 
 import { claim } from '../../src/core/claim.ts'

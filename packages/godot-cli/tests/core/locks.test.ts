@@ -1,7 +1,7 @@
 import { existsSync, mkdirSync, readdirSync } from 'node:fs'
 import { join } from 'node:path'
 
-import { atomicJson, isAbandoned, mutex, stamped } from '@benfeather-skills/engine-runtime'
+import { atomicJson, isAbandoned, mutex, stamped } from '@agent-tools/engine-runtime'
 import { afterEach, expect, it, vi } from 'vitest'
 
 import { claim } from '../../src/core/claim.ts'

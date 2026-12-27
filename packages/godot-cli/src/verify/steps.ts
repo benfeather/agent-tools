@@ -1,4 +1,4 @@
-import { ToolError } from '@benfeather-skills/engine-runtime'
+import { ToolError } from '@agent-tools/engine-runtime'
 
 import { present } from '../core/narrow.ts'
 import type { Context } from '../core/operations.ts'

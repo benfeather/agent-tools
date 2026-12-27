@@ -1,6 +1,6 @@
 import { writeFileSync } from 'node:fs'
 
-import { ToolError } from '@benfeather-skills/engine-runtime'
+import { ToolError } from '@agent-tools/engine-runtime'
 import { z } from 'zod'
 
 import { config } from '../core/config.ts'

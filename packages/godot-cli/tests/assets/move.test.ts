@@ -1,7 +1,7 @@
 import { existsSync, readFileSync } from 'node:fs'
 import { join } from 'node:path'
 
-import { git, ownEnv } from '@benfeather-skills/engine-runtime'
+import { git, ownEnv } from '@agent-tools/engine-runtime'
 // Asset moves, run in this process on a fixture repository.
 import { afterEach, expect, it } from 'vitest'
 

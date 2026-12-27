@@ -1,5 +1,5 @@
 // The attempts of a private import: Godot run headless until one passes, and why each other failed.
-import { fullOutput, ToolError, type ProcessResult } from '@benfeather-skills/engine-runtime'
+import { fullOutput, ToolError, type ProcessResult } from '@agent-tools/engine-runtime'
 
 import { config } from '../core/config.ts'
 import { engine } from '../core/environment.ts'

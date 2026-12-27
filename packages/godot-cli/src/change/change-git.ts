@@ -9,7 +9,7 @@ import {
   ToolError,
   type Workspace,
   ownEnv,
-} from '@benfeather-skills/engine-runtime'
+} from '@agent-tools/engine-runtime'
 import { z } from 'zod'
 
 import { sourceOf } from '../game-tests/reference-graph.ts'

@@ -4,7 +4,7 @@
 import { existsSync, readFileSync } from 'node:fs'
 import { join } from 'node:path'
 
-import { atomicJson } from '@benfeather-skills/engine-runtime'
+import { atomicJson } from '@agent-tools/engine-runtime'
 import { afterEach, expect, it, vi } from 'vitest'
 import { z } from 'zod'
 

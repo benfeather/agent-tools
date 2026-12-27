@@ -10,7 +10,7 @@ import {
 } from 'node:fs'
 import { join } from 'node:path'
 
-import { ownEnv } from '@benfeather-skills/engine-runtime'
+import { ownEnv } from '@agent-tools/engine-runtime'
 import { afterEach, expect } from 'vitest'
 
 import { stacksHeading } from '../../src/game-tests/run.ts'

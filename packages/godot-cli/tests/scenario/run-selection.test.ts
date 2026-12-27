@@ -1,6 +1,6 @@
 // scenario run --since picks by the change alone: an earlier pass changes what it plays, never what
 // it picks, and the result names each pick's reason and each pass it reused (#300).
-import { git } from '@benfeather-skills/engine-runtime'
+import { git } from '@agent-tools/engine-runtime'
 import { expect, it } from 'vitest'
 import { z } from 'zod'
 

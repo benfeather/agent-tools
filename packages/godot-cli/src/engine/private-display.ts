@@ -2,7 +2,7 @@ import { spawn, type ChildProcess } from 'node:child_process'
 import { once } from 'node:events'
 import { basename } from 'node:path'
 
-import { ToolError, gpuDriverProblem, stopGroup } from '@benfeather-skills/engine-runtime'
+import { ToolError, gpuDriverProblem, stopGroup } from '@agent-tools/engine-runtime'
 
 import { godotArgs } from '../core/godot-args.ts'
 import type { Display, DisplayServer } from './display-server.ts'

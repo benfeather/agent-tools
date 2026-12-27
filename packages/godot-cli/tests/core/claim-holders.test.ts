@@ -1,7 +1,7 @@
 import { rmSync, writeFileSync } from 'node:fs'
 import { join } from 'node:path'
 
-import { inspectJob, newOwner, readOwner, ToolError } from '@benfeather-skills/engine-runtime'
+import { inspectJob, newOwner, readOwner, ToolError } from '@agent-tools/engine-runtime'
 import { afterAll, afterEach, beforeAll, expect, it, vi } from 'vitest'
 import { z } from 'zod'
 

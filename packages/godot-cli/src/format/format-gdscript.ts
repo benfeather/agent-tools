@@ -1,12 +1,7 @@
 import { readFileSync } from 'node:fs'
 import { basename, join } from 'node:path'
 
-import {
-  ToolError,
-  type ProcessResult,
-  requireSuccess,
-  run,
-} from '@benfeather-skills/engine-runtime'
+import { ToolError, type ProcessResult, requireSuccess, run } from '@agent-tools/engine-runtime'
 
 import { config } from '../core/config.ts'
 import type { Context } from '../core/operations.ts'

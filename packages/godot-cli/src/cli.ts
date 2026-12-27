@@ -7,7 +7,7 @@ import {
   runCancellation,
   ToolError,
   type Workspace,
-} from '@benfeather-skills/engine-runtime'
+} from '@agent-tools/engine-runtime'
 
 import { helpText, parseArguments, runCommandLine, schemaText } from './core/command.ts'
 import { findWorkspace, workspace } from './core/context.ts'

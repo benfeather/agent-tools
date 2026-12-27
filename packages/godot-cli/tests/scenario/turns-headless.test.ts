@@ -1,6 +1,6 @@
 // A headless play's turn: it is planned again and rebuilt when the tree moved, and takes what its
 // plan then needs.
-import { poolStatus, repositoryPool } from '@benfeather-skills/engine-runtime'
+import { poolStatus, repositoryPool } from '@agent-tools/engine-runtime'
 import { expect, it } from 'vitest'
 
 import type { Plan, ScenarioInput } from '../../src/scenario/plan.ts'

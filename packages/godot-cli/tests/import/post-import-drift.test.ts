@@ -1,7 +1,7 @@
 // A post-import script changed since the cache's import is stale like a changed asset: doctor and
 // the runs before Godot starts name it, and with an editor open, which owns the cache, godot-cli
 // edits none of its files and leaves the script pending, naming the fix.
-import { ownEnv } from '@benfeather-skills/engine-runtime'
+import { ownEnv } from '@agent-tools/engine-runtime'
 import { afterEach, expect, it } from 'vitest'
 
 import { ensureImportCache } from '../../src/engine/godot.ts'

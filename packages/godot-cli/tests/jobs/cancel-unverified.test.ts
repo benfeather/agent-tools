@@ -1,5 +1,5 @@
 // job cancel's answer when it can't observe a job's children (engine-runtime's cancelJob).
-import type * as Runtime from '@benfeather-skills/engine-runtime'
+import type * as Runtime from '@agent-tools/engine-runtime'
 import { expect, it, vi } from 'vitest'
 
 import { Job } from '../../src/core/jobs.ts'
@@ -8,7 +8,7 @@ import { execute } from '../support/in-process.ts'
 
 const setup = useFixtures()
 
-vi.mock('@benfeather-skills/engine-runtime', async (load) => {
+vi.mock('@agent-tools/engine-runtime', async (load) => {
   const own = await load<typeof Runtime>()
   const cancelJob: typeof own.cancelJob = async (...asked) => ({
     ...(await own.cancelJob(...asked)),

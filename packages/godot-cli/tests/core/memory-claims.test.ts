@@ -3,7 +3,7 @@
 import { chmodSync, readFileSync, writeFileSync } from 'node:fs'
 import { join } from 'node:path'
 
-import { memoryPool, poolStatus, ownEnv } from '@benfeather-skills/engine-runtime'
+import { memoryPool, poolStatus, ownEnv } from '@agent-tools/engine-runtime'
 import { afterEach, beforeEach, expect } from 'vitest'
 import { z } from 'zod'
 

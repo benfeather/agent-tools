@@ -12,7 +12,7 @@ import {
   unsettled,
   ToolError,
   type Workspace,
-} from '@benfeather-skills/engine-runtime'
+} from '@agent-tools/engine-runtime'
 
 import { findBlender, pythonDir, type Blender } from './blender.ts'
 import type { Session } from './execute.ts'

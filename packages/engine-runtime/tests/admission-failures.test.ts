@@ -1,7 +1,7 @@
 import { mkdirSync, writeFileSync } from 'node:fs'
 import { join } from 'node:path'
 
-import { until, waitLimitMs } from '@benfeather-skills/vitest-setup/waits'
+import { until, waitLimitMs } from '@agent-tools/vitest-setup/waits'
 import { afterEach, expect, it, vi } from 'vitest'
 
 import type { Caller, CheckoutLease } from '../src/admission-types.ts'

@@ -1,6 +1,6 @@
 // How godot-cli waits on an editor it opened or closes, with the process table stood in for: a new
 // editor that exits before each milestone, one that never registers, and one that survives SIGKILL.
-import { alive, ToolError, ownEnv } from '@benfeather-skills/engine-runtime'
+import { alive, ToolError, ownEnv } from '@agent-tools/engine-runtime'
 import { afterEach, beforeEach, expect, it, vi } from 'vitest'
 
 import type { Context } from '../../src/core/operations.ts'
@@ -8,7 +8,7 @@ import type { ManagedProcess } from '../../src/editor/processes.ts'
 import { awaitAnswer, awaitRegistration, quitEditors } from '../../src/editor/wait.ts'
 import { useFixtures } from '../support/fixtures.ts'
 
-vi.mock(import('@benfeather-skills/engine-runtime'), async (original) => ({
+vi.mock(import('@agent-tools/engine-runtime'), async (original) => ({
   ...(await original()),
   alive: vi.fn<() => boolean>(() => true),
 }))

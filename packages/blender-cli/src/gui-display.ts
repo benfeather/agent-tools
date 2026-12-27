@@ -7,7 +7,7 @@
 
 import { closeSync, openSync } from 'node:fs'
 
-import { ToolError } from '@benfeather-skills/engine-runtime'
+import { ToolError } from '@agent-tools/engine-runtime'
 
 import { anyOf, xvfbInstall } from './install.ts'
 

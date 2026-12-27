@@ -3,7 +3,7 @@
 // window on Xvfb and draws on the GPU, so it runs only on request:
 // `BLENDER_CLI_LIVE=1 bun run test tests/gui-live.test.ts`, with Blender and Xvfb on PATH.
 
-import { ownEnv } from '@benfeather-skills/engine-runtime'
+import { ownEnv } from '@agent-tools/engine-runtime'
 import { mkdtempSync } from 'node:fs'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'

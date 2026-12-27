@@ -1,6 +1,6 @@
 // Every refusal a commit guard gives names its fix: an agent reading one alone knows what to run
 // or do next.
-import { git, type Workspace } from '@benfeather-skills/engine-runtime'
+import { git, type Workspace } from '@agent-tools/engine-runtime'
 import { expect, it } from 'vitest'
 
 import { assertHolds } from '../../src/core/held-commit.ts'

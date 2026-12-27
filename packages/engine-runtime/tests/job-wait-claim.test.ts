@@ -1,7 +1,7 @@
 import { mkdirSync, writeFileSync } from 'node:fs'
 import { join } from 'node:path'
 
-import { testLimitMs } from '@benfeather-skills/vitest-setup/waits'
+import { testLimitMs } from '@agent-tools/vitest-setup/waits'
 import { afterEach, expect, it } from 'vitest'
 
 import { admit, settledJob, type JobRecord } from '../src/index.ts'

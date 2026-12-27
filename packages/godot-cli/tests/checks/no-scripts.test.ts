@@ -1,5 +1,5 @@
 // A check of GDScript run where there is none passes without starting the engine.
-import { ownEnv } from '@benfeather-skills/engine-runtime'
+import { ownEnv } from '@agent-tools/engine-runtime'
 import { expect, it } from 'vitest'
 
 import { useFixtures } from '../support/fixtures.ts'

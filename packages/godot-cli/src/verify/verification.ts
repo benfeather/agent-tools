@@ -1,6 +1,6 @@
 import { relative } from 'node:path'
 
-import type { Workspace } from '@benfeather-skills/engine-runtime'
+import type { Workspace } from '@agent-tools/engine-runtime'
 
 import { describedFiles } from '../checks/checks.ts'
 import { define, z } from '../core/operations.ts'

@@ -3,7 +3,7 @@
 import { existsSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs'
 import { join } from 'node:path'
 
-import { ToolError } from '@benfeather-skills/engine-runtime'
+import { ToolError } from '@agent-tools/engine-runtime'
 import { expect, it } from 'vitest'
 
 import { restoreExtensionInstall } from '../../src/mcp-extension/restore-extension-install.ts'

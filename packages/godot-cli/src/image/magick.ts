@@ -1,6 +1,6 @@
 // ImageMagick as the image commands run it: in the checkout, under the run's environment and
 // signal.
-import { requireSuccess, run } from '@benfeather-skills/engine-runtime'
+import { requireSuccess, run } from '@agent-tools/engine-runtime'
 
 import { present } from '../core/narrow.ts'
 import type { Context } from '../core/operations.ts'

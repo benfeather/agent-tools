@@ -1,7 +1,7 @@
 // A worktree editor's private display, run in this process so coverage sees it.
 import { rmSync, writeFileSync } from 'node:fs'
 
-import { alive } from '@benfeather-skills/engine-runtime'
+import { alive } from '@agent-tools/engine-runtime'
 import { afterEach, expect, vi } from 'vitest'
 
 import { workspace } from '../../src/core/context.ts'

@@ -1,4 +1,4 @@
-import { fullOutput, type ProcessResult } from '@benfeather-skills/engine-runtime'
+import { fullOutput, type ProcessResult } from '@agent-tools/engine-runtime'
 
 import { engineErrors } from '../core/engine-errors.ts'
 import { withoutKnownErrors } from '../core/known-errors.ts'

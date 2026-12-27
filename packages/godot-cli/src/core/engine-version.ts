@@ -5,7 +5,7 @@
 import { closeSync, openSync, readSync, realpathSync, statSync } from 'node:fs'
 import { basename, join } from 'node:path'
 
-import { atomicJson, readJson, type Workspace } from '@benfeather-skills/engine-runtime'
+import { atomicJson, readJson, type Workspace } from '@agent-tools/engine-runtime'
 import { z } from 'zod'
 
 const fileSchema = z.object({

@@ -1,4 +1,4 @@
-import { testLimitMs } from '@benfeather-skills/vitest-setup/waits'
+import { testLimitMs } from '@agent-tools/vitest-setup/waits'
 import { defineConfig } from 'vitest/config'
 
 // Run through Bun (`bun --bun vitest`): the test spawns the installed command with Bun's APIs.

@@ -14,7 +14,7 @@ import { basename, dirname, join } from 'node:path'
 // withDisplay starts Xvfb or sway by name, so a stand-in first on PATH plays it: one that prints its
 // display (a number, as Xvfb -displayfd does, or a socket's name, as sway's configured exec does)
 // and waits, or one that exits first.
-import { ownEnv } from '@benfeather-skills/engine-runtime'
+import { ownEnv } from '@agent-tools/engine-runtime'
 import { afterEach, expect, it } from 'vitest'
 
 import { onPath } from '../../src/core/on-path.ts'

@@ -2,7 +2,7 @@
 import { chmodSync, writeFileSync } from 'node:fs'
 import { join } from 'node:path'
 
-import { poolStatus, ownEnv } from '@benfeather-skills/engine-runtime'
+import { poolStatus, ownEnv } from '@agent-tools/engine-runtime'
 import { afterEach, beforeEach, expect } from 'vitest'
 
 import { godotPool } from '../../src/core/engine-limits.ts'

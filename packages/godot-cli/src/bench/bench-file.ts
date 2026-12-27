@@ -1,6 +1,6 @@
 // A bench file: a path file of scene walk's (its scene, hook, lens, states and segments), with the
 // warm-up each segment gets and the targets its numbers are held to. scene bench reads it.
-import { ToolError } from '@benfeather-skills/engine-runtime'
+import { ToolError } from '@agent-tools/engine-runtime'
 import { z } from 'zod'
 
 import { frameForward, pathFile, walkFrames } from '../scene/walk-path.ts'

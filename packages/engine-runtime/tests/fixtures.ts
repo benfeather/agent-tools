@@ -1,7 +1,7 @@
 // Test helpers: a scratch checkout, and a wait for a condition.
 import { poolsRoot, type PoolPlace } from '../src/slot-pool.ts'
 
-export { until } from '@benfeather-skills/vitest-setup/waits'
+export { until } from '@agent-tools/vitest-setup/waits'
 
 export { checkout } from '../src/scratch-checkout.ts'
 

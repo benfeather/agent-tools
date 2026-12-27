@@ -1,7 +1,7 @@
 import { existsSync, mkdirSync, symlinkSync } from 'node:fs'
 import { basename, join, relative, sep } from 'node:path'
 
-import { ToolError } from '@benfeather-skills/engine-runtime'
+import { ToolError } from '@agent-tools/engine-runtime'
 
 import { localPath } from '../core/context.ts'
 import type { Context } from '../core/operations.ts'

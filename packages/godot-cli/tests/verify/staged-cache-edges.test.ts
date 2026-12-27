@@ -3,7 +3,7 @@
 import { existsSync, mkdirSync, writeFileSync } from 'node:fs'
 import { join } from 'node:path'
 
-import { git, processIdentity } from '@benfeather-skills/engine-runtime'
+import { git, processIdentity } from '@agent-tools/engine-runtime'
 import { expect, it } from 'vitest'
 
 import { useFixtures } from '../support/fixtures.ts'

@@ -3,7 +3,7 @@
 import { writeFileSync } from 'node:fs'
 import { join } from 'node:path'
 
-import { readJson } from '@benfeather-skills/engine-runtime'
+import { readJson } from '@agent-tools/engine-runtime'
 import { afterEach, expect, it, vi } from 'vitest'
 
 import { editorProject } from '../support/editor-project.ts'

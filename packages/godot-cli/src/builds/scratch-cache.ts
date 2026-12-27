@@ -2,7 +2,7 @@
 import { constants, cpSync, existsSync, lstatSync, utimesSync } from 'node:fs'
 import { join } from 'node:path'
 
-import { git } from '@benfeather-skills/engine-runtime'
+import { git } from '@agent-tools/engine-runtime'
 
 import type { Context } from '../core/operations.ts'
 import { importProject } from '../engine/godot.ts'

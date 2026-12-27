@@ -11,7 +11,7 @@ import {
   scopeSupport,
   ToolError,
   type Workspace,
-} from '@benfeather-skills/engine-runtime'
+} from '@agent-tools/engine-runtime'
 
 import { entryPointPath } from './entry-point.ts'
 import type { Session } from './execute.ts'

@@ -1,7 +1,7 @@
 import { readFileSync, rmSync, writeFileSync } from 'node:fs'
 import { join } from 'node:path'
 
-import type { Workspace } from '@benfeather-skills/engine-runtime'
+import type { Workspace } from '@agent-tools/engine-runtime'
 import { afterEach, describe, expect, it } from 'vitest'
 
 import { workspace } from '../../src/core/context.ts'

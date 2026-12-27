@@ -9,7 +9,7 @@ import { join } from 'node:path'
 import { expect } from 'vitest'
 import { z } from 'zod'
 
-import { run } from '@benfeather-skills/engine-runtime'
+import { run } from '@agent-tools/engine-runtime'
 
 import { execute } from '../../src/core/operations.ts'
 import { loadOperations } from '../../src/registry.ts'

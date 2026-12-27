@@ -4,7 +4,7 @@
 import { chmodSync, existsSync, readdirSync, rmSync, writeFileSync } from 'node:fs'
 import { join } from 'node:path'
 
-import { ownEnv } from '@benfeather-skills/engine-runtime'
+import { ownEnv } from '@agent-tools/engine-runtime'
 import { afterEach } from 'vitest'
 
 import { fixture } from './fixtures.ts'
@@ -50,7 +50,7 @@ export async function holdGpu(): Promise<{ release: () => Promise<void> }> {
  * @returns Whether anyone waits in the machine's GPU queue.
  */
 export async function gpuQueued(): Promise<() => boolean> {
-  const { gpuPool } = await import('@benfeather-skills/engine-runtime')
+  const { gpuPool } = await import('@agent-tools/engine-runtime')
   const waiting = join(gpuPool().directory, 'waiting')
   return () => existsSync(waiting) && readdirSync(waiting).length > 0
 }

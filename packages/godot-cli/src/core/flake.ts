@@ -1,7 +1,7 @@
 import { existsSync } from 'node:fs'
 import { join } from 'node:path'
 
-import type { Workspace } from '@benfeather-skills/engine-runtime'
+import type { Workspace } from '@agent-tools/engine-runtime'
 
 import { config } from './config.ts'
 

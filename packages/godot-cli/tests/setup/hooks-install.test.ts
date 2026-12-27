@@ -11,7 +11,7 @@ import {
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 
-import { cleanEnv, git, ownEnv } from '@benfeather-skills/engine-runtime'
+import { cleanEnv, git, ownEnv } from '@agent-tools/engine-runtime'
 import { afterAll, expect, it } from 'vitest'
 import { z } from 'zod'
 

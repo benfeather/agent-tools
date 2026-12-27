@@ -1,5 +1,5 @@
 // The runtimes doctor probes: each one's version against its floor, or how to install it.
-import { run } from '@benfeather-skills/engine-runtime'
+import { run } from '@agent-tools/engine-runtime'
 
 import { config } from '../core/config.ts'
 import { parseVersion, versionAtLeast } from '../core/environment.ts'

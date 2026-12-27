@@ -6,7 +6,7 @@ import {
   unsettled,
   cancelJob,
   describeWait,
-} from '@benfeather-skills/engine-runtime'
+} from '@agent-tools/engine-runtime'
 import { z } from 'zod'
 
 import { godotPool } from '../core/engine-limits.ts'

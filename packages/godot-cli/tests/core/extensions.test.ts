@@ -9,7 +9,7 @@ import {
 } from 'node:fs'
 import { join } from 'node:path'
 
-import { listJobs } from '@benfeather-skills/engine-runtime'
+import { listJobs } from '@agent-tools/engine-runtime'
 import { afterEach, expect, it } from 'vitest'
 
 import { loadExtensions } from '../../src/core/extensions.ts'

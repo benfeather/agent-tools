@@ -1,7 +1,7 @@
 import { closeSync, existsSync, openSync, readFileSync, readSync } from 'node:fs'
 import { join, posix } from 'node:path'
 
-import { files, type Workspace } from '@benfeather-skills/engine-runtime'
+import { files, type Workspace } from '@agent-tools/engine-runtime'
 import { z } from 'zod'
 
 import { importedIn, inCheckout } from '../change/place.ts'

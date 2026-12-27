@@ -2,7 +2,7 @@
 import { existsSync } from 'node:fs'
 import { join } from 'node:path'
 
-import { cleanEnv, ToolError, type Workspace, ownEnv } from '@benfeather-skills/engine-runtime'
+import { cleanEnv, ToolError, type Workspace, ownEnv } from '@agent-tools/engine-runtime'
 
 import { config } from './config.ts'
 import { flakeDir, flakeRef } from './flake.ts'

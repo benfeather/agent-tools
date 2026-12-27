@@ -1,6 +1,6 @@
 // How many shards a wide run plays: bounded by the profile, the engine slots and the claims the
 // machine's engine memory has room for.
-import { ownEnv } from '@benfeather-skills/engine-runtime'
+import { ownEnv } from '@agent-tools/engine-runtime'
 import { afterEach, expect, it } from 'vitest'
 
 import { planShards } from '../../src/game-tests/shard-plan.ts'

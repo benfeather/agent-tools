@@ -1,12 +1,7 @@
 import { existsSync, readFileSync } from 'node:fs'
 import { dirname, join } from 'node:path'
 
-import {
-  limitSetting,
-  ToolError,
-  readJson,
-  type Workspace,
-} from '@benfeather-skills/engine-runtime'
+import { limitSetting, ToolError, readJson, type Workspace } from '@agent-tools/engine-runtime'
 import { z } from 'zod'
 
 import { toolRoot } from '../entry-point.ts'

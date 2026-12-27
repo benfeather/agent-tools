@@ -1,4 +1,4 @@
-import type { ProcessResult } from '@benfeather-skills/engine-runtime'
+import type { ProcessResult } from '@agent-tools/engine-runtime'
 import { expect, it } from 'vitest'
 
 import { assertEngine } from '../../src/core/engine-errors.ts'

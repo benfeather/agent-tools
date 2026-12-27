@@ -2,7 +2,7 @@
 // session the editor drops as it loads, an editor that ends or never finishes.
 import { join } from 'node:path'
 
-import { ownEnv, processIdentity } from '@benfeather-skills/engine-runtime'
+import { ownEnv, processIdentity } from '@agent-tools/engine-runtime'
 import { afterEach, beforeEach, expect, it, vi } from 'vitest'
 
 import { godotDataRoot } from '../../src/core/godot-data.ts'

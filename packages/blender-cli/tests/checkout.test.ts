@@ -1,7 +1,7 @@
 // Where a run keeps its state: its checkout's .tmp/blender-cli, or the loose workspace outside git.
 import { join } from 'node:path'
 
-import { repo } from '@benfeather-skills/engine-runtime/testing'
+import { repo } from '@agent-tools/engine-runtime/testing'
 import { afterEach, expect, it, vi } from 'vitest'
 
 import { checkout } from '../src/checkout.ts'

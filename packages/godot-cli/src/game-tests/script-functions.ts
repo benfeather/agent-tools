@@ -4,7 +4,7 @@
 import { existsSync, readFileSync } from 'node:fs'
 import { join, posix } from 'node:path'
 
-import type { Workspace } from '@benfeather-skills/engine-runtime'
+import type { Workspace } from '@agent-tools/engine-runtime'
 
 import { present } from '../core/narrow.ts'
 import { declaredClasses } from '../import/class-cache.ts'

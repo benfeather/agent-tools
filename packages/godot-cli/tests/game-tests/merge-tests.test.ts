@@ -2,7 +2,7 @@
 import { writeFileSync } from 'node:fs'
 import { join } from 'node:path'
 
-import { git, ownEnv } from '@benfeather-skills/engine-runtime'
+import { git, ownEnv } from '@agent-tools/engine-runtime'
 import { afterEach, expect, it } from 'vitest'
 import { z } from 'zod'
 

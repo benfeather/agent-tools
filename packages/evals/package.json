@@ -5,7 +5,7 @@
   "license": "MIT",
   "repository": {
     "type": "git",
-    "url": "https://github.com/benfeather/benfeather-skills",
+    "url": "https://github.com/benfeather/agent-tools",
     "directory": "packages/evals"
   },
   "bin": {
@@ -33,7 +33,7 @@
     "typecheck": "tsc --noEmit"
   },
   "devDependencies": {
-    "@benfeather-skills/vitest-setup": "workspace:*",
+    "@agent-tools/vitest-setup": "workspace:*",
     "@types/bun": "catalog:",
     "@vitest/coverage-v8": "catalog:",
     "typescript": "catalog:",

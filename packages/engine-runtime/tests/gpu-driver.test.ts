@@ -1,4 +1,4 @@
-import { freshLoad } from '@benfeather-skills/vitest-setup/fresh-load'
+import { freshLoad } from '@agent-tools/vitest-setup/fresh-load'
 import { beforeEach, expect, it, vi } from 'vitest'
 
 import type { GpuCard } from '../src/gpu-card.ts'

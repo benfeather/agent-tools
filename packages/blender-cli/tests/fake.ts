@@ -7,12 +7,12 @@ import { createServer, type Server } from 'node:net'
 import { tmpdir } from 'node:os'
 import { dirname, join } from 'node:path'
 
-import { ownEnv, processIdentity } from '@benfeather-skills/engine-runtime'
+import { ownEnv, processIdentity } from '@agent-tools/engine-runtime'
 
 import type { Session } from '../src/execute.ts'
 import type { OwnedGui } from '../src/gui-owned.ts'
 
-export { until, waitLimitMs } from '@benfeather-skills/vitest-setup/waits'
+export { until, waitLimitMs } from '@agent-tools/vitest-setup/waits'
 
 // fakeAddon: a stand-in for GUI Blender with the MCP add-on, which the fake Blender runs as the GUI: FILE?
 // --python gui_start.py -- PORT STATUS. FAKE_GUI_MODE picks what it does: `listen` answers the

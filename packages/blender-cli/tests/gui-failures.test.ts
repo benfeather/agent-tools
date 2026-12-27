@@ -2,7 +2,7 @@
 // stuck in, with what it started closed.
 import { join } from 'node:path'
 
-import { alive, processIdentity, readJson } from '@benfeather-skills/engine-runtime'
+import { alive, processIdentity, readJson } from '@agent-tools/engine-runtime'
 import { afterEach, describe, expect, it, vi } from 'vitest'
 
 import { checkout } from '../src/checkout.ts'

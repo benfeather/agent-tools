@@ -10,7 +10,7 @@ import {
   type Engine,
   type Machine,
   type Render,
-} from '@benfeather-skills/engine-runtime'
+} from '@agent-tools/engine-runtime'
 
 import { memoryFloor } from './engine-limits.ts'
 import type { Context } from './operations.ts'

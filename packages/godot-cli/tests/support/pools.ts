@@ -2,8 +2,8 @@
 // reads a machine config of its own (XDG_CONFIG_HOME), never the machine's nor another test's, and
 // keeps loose runs' jobs in a cache of its own (XDG_CACHE_HOME): a fake engine never queues behind a
 // real run or a sibling test file's, nor a real run behind a test.
-import { ownEnv } from '@benfeather-skills/engine-runtime'
-import { isolateTests } from '@benfeather-skills/engine-runtime/testing'
+import { ownEnv } from '@agent-tools/engine-runtime'
+import { isolateTests } from '@agent-tools/engine-runtime/testing'
 import { afterAll, afterEach, beforeEach, expect } from 'vitest'
 
 import { testFileVariable } from './leftovers.ts'

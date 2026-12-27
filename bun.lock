@@ -20,8 +20,8 @@
         "blender-cli": "dist/cli.js",
       },
       "devDependencies": {
-        "@benfeather-skills/engine-runtime": "workspace:*",
-        "@benfeather-skills/vitest-setup": "workspace:*",
+        "@agent-tools/engine-runtime": "workspace:*",
+        "@agent-tools/vitest-setup": "workspace:*",
         "@types/bun": "catalog:",
         "@vitest/coverage-v8": "catalog:",
         "typescript": "catalog:",
@@ -30,13 +30,13 @@
       },
     },
     "packages/engine-runtime": {
-      "name": "@benfeather-skills/engine-runtime",
+      "name": "@agent-tools/engine-runtime",
       "version": "0.0.0",
       "dependencies": {
         "zod": "catalog:",
       },
       "devDependencies": {
-        "@benfeather-skills/vitest-setup": "workspace:*",
+        "@agent-tools/vitest-setup": "workspace:*",
         "@types/bun": "catalog:",
         "@vitest/coverage-v8": "catalog:",
         "typescript": "catalog:",
@@ -50,7 +50,7 @@
         "skill-evals": "dist/cli.js",
       },
       "devDependencies": {
-        "@benfeather-skills/vitest-setup": "workspace:*",
+        "@agent-tools/vitest-setup": "workspace:*",
         "@types/bun": "catalog:",
         "@vitest/coverage-v8": "catalog:",
         "typescript": "catalog:",
@@ -70,8 +70,8 @@
         "zod": "catalog:",
       },
       "devDependencies": {
-        "@benfeather-skills/engine-runtime": "workspace:*",
-        "@benfeather-skills/vitest-setup": "workspace:*",
+        "@agent-tools/engine-runtime": "workspace:*",
+        "@agent-tools/vitest-setup": "workspace:*",
         "@modelcontextprotocol/sdk": "catalog:",
         "@types/bun": "catalog:",
         "@types/mdast": "catalog:",
@@ -86,22 +86,8 @@
         "vitest": "catalog:",
       },
     },
-    "packages/skill-lint": {
-      "name": "@benfeather-skills/skill-lint",
-      "version": "0.0.0",
-      "dependencies": {
-        "zod": "catalog:",
-      },
-      "devDependencies": {
-        "@benfeather-skills/vitest-setup": "workspace:*",
-        "@types/bun": "catalog:",
-        "@vitest/coverage-v8": "catalog:",
-        "typescript": "catalog:",
-        "vitest": "catalog:",
-      },
-    },
     "packages/vitest-setup": {
-      "name": "@benfeather-skills/vitest-setup",
+      "name": "@agent-tools/vitest-setup",
       "version": "0.0.0",
       "dependencies": {
         "@vitest/coverage-v8": "catalog:",
@@ -132,6 +118,10 @@
     "zod": "^4.6.7",
   },
   "packages": {
+    "@agent-tools/engine-runtime": ["@agent-tools/engine-runtime@workspace:packages/engine-runtime"],
+
+    "@agent-tools/vitest-setup": ["@agent-tools/vitest-setup@workspace:packages/vitest-setup"],
+
     "@babel/helper-string-parser": ["@babel/helper-string-parser@7.29.17", "", {}, "sha512-iY5lvqFhfgMXp4o4zWads4NvQZXizBxzCoADPOgFMcMwk1XefAdBJbc9i1y94aflY57lokjOjRTa3AOOW9R7BQ=="],
 
     "@babel/helper-validator-identifier": ["@babel/helper-validator-identifier@7.29.17", "", {}, "sha512-AG+olLB+teKhkQ2WYJeaZqJwNLjtWTz1waQIP/tEYITzVzpdHLP7IXx2c/bH2JTsNCgvWlkqdCv91xcb8lul8Q=="],
@@ -141,12 +131,6 @@
     "@babel/types": ["@babel/types@7.29.17", "", { "dependencies": { "@babel/helper-string-parser": "^7.29.17", "@babel/helper-validator-identifier": "^7.29.17" } }, "sha512-kzo3lZUbI0gARA4QvhmOTH/aws2SrZ880ECQRIjPPSrdfBM0bZCkj1U7UN2fB0GNeXayqCiLVXa2+1jAhn377Q=="],
 
     "@bcoe/v8-coverage": ["@bcoe/v8-coverage@1.0.2", "", {}, "sha512-6zABk/ECA/QYSCQ1NGiVwwbQerUCZ+TQbp64Q3AgmfNvurHH0j8TtXa1qbShXA6qqkpAj4V5W8pP6mLe1mcMqA=="],
-
-    "@benfeather-skills/engine-runtime": ["@benfeather-skills/engine-runtime@workspace:packages/engine-runtime"],
-
-    "@benfeather-skills/skill-lint": ["@benfeather-skills/skill-lint@workspace:packages/skill-lint"],
-
-    "@benfeather-skills/vitest-setup": ["@benfeather-skills/vitest-setup@workspace:packages/vitest-setup"],
 
     "@benfeather/blender-cli": ["@benfeather/blender-cli@workspace:packages/blender-cli"],
 

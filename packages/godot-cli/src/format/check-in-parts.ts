@@ -4,7 +4,7 @@ import { readFileSync, rmSync, statSync, writeFileSync } from 'node:fs'
 import { availableParallelism } from 'node:os'
 import { join } from 'node:path'
 
-import { type ProcessResult, run } from '@benfeather-skills/engine-runtime'
+import { type ProcessResult, run } from '@agent-tools/engine-runtime'
 
 import { valueAt } from '../core/narrow.ts'
 import type { Context } from '../core/operations.ts'

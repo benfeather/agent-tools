@@ -3,7 +3,7 @@
 import { chmodSync, readFileSync, statSync } from 'node:fs'
 import { join } from 'node:path'
 
-import { ownEnv, run } from '@benfeather-skills/engine-runtime'
+import { ownEnv, run } from '@agent-tools/engine-runtime'
 import { expect, it } from 'vitest'
 
 import { checkInParts, joinOutputs } from '../../src/format/check-in-parts.ts'

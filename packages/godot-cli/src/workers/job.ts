@@ -5,7 +5,7 @@ import {
   dedicateToJob,
   runCancellation,
   ownEnv,
-} from '@benfeather-skills/engine-runtime'
+} from '@agent-tools/engine-runtime'
 
 import { present } from '../core/narrow.ts'
 import { execute } from '../core/operations.ts'

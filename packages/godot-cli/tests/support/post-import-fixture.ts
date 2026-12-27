@@ -1,5 +1,5 @@
 // A checkout whose assets import through a post-import script, as the post-import tests share it.
-import { type Workspace, ownEnv } from '@benfeather-skills/engine-runtime'
+import { type Workspace, ownEnv } from '@agent-tools/engine-runtime'
 
 import { workspace } from '../../src/core/context.ts'
 import { Job } from '../../src/core/jobs.ts'

@@ -26,7 +26,7 @@ const engineRuntime: Plugin = {
   resolveId: {
     order: 'pre',
     handler: (id) =>
-      id === '@benfeather-skills/engine-runtime'
+      id === '@agent-tools/engine-runtime'
         ? join(declarations, 'engine-runtime', 'src', 'index.d.ts')
         : null,
   },

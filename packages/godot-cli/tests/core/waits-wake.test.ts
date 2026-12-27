@@ -2,7 +2,7 @@
 // else ends one.
 import { join } from 'node:path'
 
-import { watchReady } from '@benfeather-skills/engine-runtime/testing'
+import { watchReady } from '@agent-tools/engine-runtime/testing'
 import { afterEach, beforeEach, expect, it, vi } from 'vitest'
 
 import { useFixtures } from '../support/fixtures.ts'

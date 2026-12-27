@@ -1,8 +1,8 @@
 import { writeFileSync } from 'node:fs'
 import { join } from 'node:path'
 
-import { atomicJson, Job, listJobs, readJson } from '@benfeather-skills/engine-runtime'
-import { steppedClock } from '@benfeather-skills/engine-runtime/testing'
+import { atomicJson, Job, listJobs, readJson } from '@agent-tools/engine-runtime'
+import { steppedClock } from '@agent-tools/engine-runtime/testing'
 import { describe, expect, it, vi } from 'vitest'
 
 import { checkout } from '../src/checkout.ts'

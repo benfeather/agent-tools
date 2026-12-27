@@ -1,7 +1,7 @@
 import { chmodSync, readFileSync } from 'node:fs'
 import { join } from 'node:path'
 
-import { ToolError, ownEnv } from '@benfeather-skills/engine-runtime'
+import { ToolError, ownEnv } from '@agent-tools/engine-runtime'
 import { afterEach, expect, it } from 'vitest'
 
 import { bareLoad, parseBareLoad } from '../../src/checks/bare-load.ts'

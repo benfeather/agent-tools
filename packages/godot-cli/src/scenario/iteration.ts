@@ -1,7 +1,7 @@
 import { existsSync, mkdirSync, readdirSync, rmSync } from 'node:fs'
 import { join } from 'node:path'
 
-import { atomicJson, readJson, type Render } from '@benfeather-skills/engine-runtime'
+import { atomicJson, readJson, type Render } from '@agent-tools/engine-runtime'
 
 import { config } from '../core/config.ts'
 import { type Context, jobOf } from '../core/operations.ts'

@@ -13,8 +13,8 @@ import {
   scopeVerdict,
   run,
   ownEnv,
-} from '@benfeather-skills/engine-runtime'
-import { memoryReadable } from '@benfeather-skills/engine-runtime/testing'
+} from '@agent-tools/engine-runtime'
+import { memoryReadable } from '@agent-tools/engine-runtime/testing'
 import { afterEach, expect, it, vi } from 'vitest'
 import { z } from 'zod'
 

@@ -1,5 +1,5 @@
 // An editor holds an engine slot and a drawn memory claim while it runs, like any engine.
-import { memoryPool, poolStatus } from '@benfeather-skills/engine-runtime'
+import { memoryPool, poolStatus } from '@agent-tools/engine-runtime'
 import { afterEach, expect, it } from 'vitest'
 
 import { workspace } from '../../src/core/context.ts'

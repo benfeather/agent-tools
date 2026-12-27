@@ -1,6 +1,6 @@
 // How much memory a run claims by how it draws: a drawn copy its whole limit, a learned peak its
 // headroom, a headless copy the default, and none more than its limit.
-import { ownEnv } from '@benfeather-skills/engine-runtime'
+import { ownEnv } from '@agent-tools/engine-runtime'
 import { afterEach, beforeEach, expect, it } from 'vitest'
 
 import type { ClaimBasis } from '../../src/core/engine-limits.ts'

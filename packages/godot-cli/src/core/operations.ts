@@ -6,7 +6,7 @@ import {
   ToolError,
   type Workspace,
   type Result,
-} from '@benfeather-skills/engine-runtime'
+} from '@agent-tools/engine-runtime'
 import { z } from 'zod'
 
 import { claimFor, type HeldLease } from './checkout-lease.ts'

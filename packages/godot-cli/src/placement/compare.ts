@@ -1,6 +1,6 @@
 // The scene placement-audit compare command: two reports of one scene and seed, before and after a
 // change, and the findings the change fixed and made.
-import { ToolError } from '@benfeather-skills/engine-runtime'
+import { ToolError } from '@agent-tools/engine-runtime'
 import { z } from 'zod'
 
 import { define, type Context } from '../core/operations.ts'

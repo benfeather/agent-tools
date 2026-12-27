@@ -2,7 +2,7 @@
 // that matches the scripts.
 import { basename, dirname, join } from 'node:path'
 
-import { changeOf, nextLook, ToolError, type Workspace } from '@benfeather-skills/engine-runtime'
+import { changeOf, nextLook, ToolError, type Workspace } from '@agent-tools/engine-runtime'
 
 import { changeSet } from '../change/change-set.ts'
 import { editorPids } from '../core/editors.ts'

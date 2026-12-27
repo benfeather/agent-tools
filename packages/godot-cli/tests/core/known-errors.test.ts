@@ -1,5 +1,5 @@
 // A project's known engine errors (engine.knownErrors): what each verdict on a run makes of them.
-import type { ProcessResult } from '@benfeather-skills/engine-runtime'
+import type { ProcessResult } from '@agent-tools/engine-runtime'
 import { describe, expect, it } from 'vitest'
 
 import { projectConfigSchema } from '../../src/core/config.ts'

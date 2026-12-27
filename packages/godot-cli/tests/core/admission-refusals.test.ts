@@ -2,7 +2,7 @@
 // meets it at: each names what was refused, who holds it when anyone does, and what to run instead.
 import { join } from 'node:path'
 
-import { ToolError } from '@benfeather-skills/engine-runtime'
+import { ToolError } from '@agent-tools/engine-runtime'
 import { afterEach, expect, it, vi } from 'vitest'
 import { z } from 'zod'
 

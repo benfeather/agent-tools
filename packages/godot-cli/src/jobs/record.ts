@@ -1,6 +1,6 @@
 // A godot-cli job's record: engine-runtime's, with the evidence and merge bookkeeping godot-cli keeps.
 
-import type { JobRecord as RuntimeRecord } from '@benfeather-skills/engine-runtime'
+import type { JobRecord as RuntimeRecord } from '@agent-tools/engine-runtime'
 
 /**
  * A godot-cli job's record: engine-runtime's, its provenance the checkout's mark (`readMark` reads

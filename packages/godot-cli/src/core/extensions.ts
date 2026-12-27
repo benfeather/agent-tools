@@ -2,7 +2,7 @@ import { lstatSync, mkdirSync, readFileSync, rmSync, writeFileSync } from 'node:
 import { join } from 'node:path'
 import { pathToFileURL } from 'node:url'
 
-import { ToolError, type Workspace } from '@benfeather-skills/engine-runtime'
+import { ToolError, type Workspace } from '@agent-tools/engine-runtime'
 
 import { entryPointPath, entryPoints } from '../entry-point.ts'
 import { config } from './config.ts'

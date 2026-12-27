@@ -1,4 +1,4 @@
-import { ToolError } from '@benfeather-skills/engine-runtime'
+import { ToolError } from '@agent-tools/engine-runtime'
 
 import { config, type ProjectConfig } from '../core/config.ts'
 import { localPath } from '../core/context.ts'

@@ -1,4 +1,4 @@
-import { ToolError, type ProcessResult, type Workspace } from '@benfeather-skills/engine-runtime'
+import { ToolError, type ProcessResult, type Workspace } from '@agent-tools/engine-runtime'
 
 import { config } from '../core/config.ts'
 import { engineErrors } from '../core/engine-errors.ts'

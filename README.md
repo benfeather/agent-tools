@@ -1,53 +1,44 @@
-# benfeather-skills
+# agent-tools
 
-My agent skills for engineering and game-dev work, packaged as a plugin for Claude Code and Codex. They build on [Matt Pocock's skills](https://github.com/mattpocock/skills) and [pstack](https://github.com/cursor/plugins/tree/main/pstack), adapted to my workflow.
+My agent-first tools: CLIs that coding agents run across many projects, in one Bun workspace. Each prints a structured result with a short text summary. The skills that teach agents to use them live in [benfeather/skills](https://github.com/benfeather/skills).
+
+## Tools
+
+| Package                                           | Command       | Does                                                                                                  |
+| ------------------------------------------------- | ------------- | ----------------------------------------------------------------------------------------------------- |
+| [`@benfeather/godot-cli`](packages/godot-cli)     | `godot-cli`   | Runs a Godot 4 project's workflows: setup, checks, tests, scenarios, captures, the editor and its MCP |
+| [`@benfeather/blender-cli`](packages/blender-cli) | `blender-cli` | Runs headless Blender under the machine's engine controls                                             |
+| [`@benfeather/skill-evals`](packages/evals)       | `skill-evals` | Runs a task fixture under a condition in a headless agent, and grades the runs                        |
+
+They run on Bun 1.4 or later, on Linux and macOS.
 
 ## Install
 
-**Claude Code**
+Add a tool to a project as a devDependency and run it from there:
 
 ```sh
-/plugin marketplace add benfeather/benfeather-skills
-/plugin install benfeather-skills@benfeather
+bun add -d @benfeather/godot-cli
+bunx --no-install godot-cli --help
 ```
 
-**Codex**
-
-Codex reads the repo marketplace at `.agents/plugins/marketplace.json`. Run `codex` in a clone of this repo, open `/plugins` and install `benfeather-skills`.
-
-## Skills
-
-| Group         | Skills                                                                                                                                  |
-| ------------- | --------------------------------------------------------------------------------------------------------------------------------------- |
-| Entry         | `start`                                                                                                                                 |
-| Workflow      | `grilling`, `prototype`, `to-spec`, `to-tickets`, `verify`, `code-review`, `diagnosing-bugs`, `tdd`, `correct`, `wrap-up`, `contribute` |
-| Design        | `domain-modeling`, `codebase-design`, `improve-codebase-architecture`                                                                   |
-| Delegation    | `orchestrator`                                                                                                                          |
-| Repo and meta | `writing-for-agents`, `writing-for-humans`, `no-prose`, `no-comments`                                                                   |
-| Domain        | `game-dev`, `godot`, `blender`, `asset-pipeline`, `image`, `coding-standards`                                                           |
-
-Each skill is still the verbatim text of its source (see [Credits](#credits)), moved into the `scripts/`, `references/` and `assets/` layout. Rewrites follow, each one measured against this baseline.
+Keep `--no-install`: plain `bunx godot-cli` fetches an unrelated npm package when the project's install is missing.
 
 ## Layout
 
-| Path                       | Holds                                                     |
-| -------------------------- | --------------------------------------------------------- |
-| `skills/<name>/SKILL.md`   | One skill per folder                                      |
-| `packages/skill-lint/`     | The skill checks `bun run skills` runs                    |
-| `packages/evals/`          | skill-evals, the eval harness                             |
-| `packages/blender-cli/`    | Headless Blender under the machine's engine controls      |
-| `packages/godot-cli/`      | godot-cli: Godot 4 projects' workflows, on engine-runtime |
-| `packages/engine-runtime/` | The engine controls godot-cli and blender-cli share       |
-| `packages/vitest-setup/`   | The test setup the engine packages share                  |
-| `LICENSES/`                | Licence texts and notices for the sources absorbed here   |
-| `plugin.json`              | Portable plugin manifest                                  |
-| `.claude-plugin/`          | Claude Code manifest and marketplace                      |
-| `.codex-plugin/`           | Codex manifest                                            |
-| `.agents/plugins/`         | Codex marketplace                                         |
+| Path                       | Holds                                               |
+| -------------------------- | --------------------------------------------------- |
+| `packages/godot-cli/`      | godot-cli, on engine-runtime                        |
+| `packages/blender-cli/`    | blender-cli, on engine-runtime                      |
+| `packages/evals/`          | skill-evals, the eval harness                       |
+| `packages/engine-runtime/` | The engine controls godot-cli and blender-cli share |
+| `packages/vitest-setup/`   | The test setup the packages share                   |
+
+engine-runtime and vitest-setup are private: the published tools bundle what they use of them.
 
 ## Development
 
 ```sh
+nix develop       # every program the gate and the engine tests run
 bun install
 bun run check     # the gate
 bun run fmt:fix   # format in place
@@ -58,37 +49,27 @@ bun run fmt:fix   # format in place
 1. `fmt`: oxfmt, in check mode.
 2. `lint`: oxlint.
 3. `typecheck`: tsc in every workspace package.
-4. `python`: ruff and basedpyright on blender-cli's Python, through `packages/blender-cli/scripts/check-python.sh`. A missing tool fails it with the command that installs it.
-5. `gdscript`: gdformat and gdlint on godot-cli's GDScript, through `packages/godot-cli/scripts/check-gdscript.sh`. A missing tool fails it with the command that gives it.
-6. `test`: Vitest in every workspace package, with coverage held at each package's thresholds. For the packages on [vitest-setup](packages/vitest-setup/README.md), coverage counts what their tests' Bun child processes run.
-7. `fallow`: dead code, complexity, duplication, and the import boundaries: engine-runtime imports none of this repo's packages, and blender-cli and godot-cli only engine-runtime's entry.
-8. `skills`: skill-lint, which runs `skills-ref validate` and the house rules on every skill, held to the ratchet allowlist. See [packages/skill-lint/README.md](packages/skill-lint/README.md).
+4. `shellcheck`: shellcheck on skill-evals' `doctor.sh`.
+5. `python`: ruff and basedpyright on blender-cli's Python, through `packages/blender-cli/scripts/check-python.sh`. A missing tool fails it with the command that installs it.
+6. `gdscript`: gdformat and gdlint on godot-cli's GDScript, through `packages/godot-cli/scripts/check-gdscript.sh`. A missing tool fails it with the command that gives it.
+7. `test`: Vitest in every workspace package, with coverage held at each package's thresholds. For the packages on [vitest-setup](packages/vitest-setup/README.md), coverage counts what their tests' Bun child processes run.
+8. `fallow`: dead code, complexity, duplication, and the import boundaries: engine-runtime imports none of this repo's packages, and blender-cli and godot-cli only engine-runtime's entry.
 9. `release`: `scripts/release_test.sh`, which runs the release scripts against throwaway repositories.
-10. `tarball`: `scripts/pack-release.sh`, which packs every public package and runs its tarball test on the tarball it packed.
+10. `hooks`: `scripts/pre_commit_test.sh`, which runs the pre-commit hook in one.
+11. `tarball`: `scripts/pack-release.sh`, which packs every public package and runs its tarball test on the tarball it packed.
+
+[docs/agents/landing.md](docs/agents/landing.md) covers CI, the selftests on real engines, and how a change lands.
 
 ### Releasing
 
 `scripts/release.sh <version>`, on an up-to-date and clean `master`, adds the commits since the previous tag to `CHANGELOG.md`, commits that, tags it `v<version>` and pushes both. The tag starts [`.github/workflows/release.yml`](.github/workflows/release.yml), which packs every package not marked `private` at that version, runs each one's tarball test, and publishes them to npm through trusted publishing, with provenance and no token. A version can be released once: a second run for it fails. Pull requests that change the release path, and manual runs of the workflow, dry-run the publish.
 
-## Credits
+npm binds each package's trusted publisher to this repository and to `release.yml`'s name, so a new package, or a renamed repository or workflow, needs its publisher set before it can release:
 
-Thanks to Matt Pocock and Lauren Tan (poteto), whose skills and method this set is built from.
-
-| Source                                                                                         | Revision  | Licence                                                                                                     | Became                                                                                                                                                                                                                                                                                                                                                                                                        |
-| ---------------------------------------------------------------------------------------------- | --------- | ----------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| My Dotfiles skills                                                                             | `397378e` | MIT ([LICENSE](LICENSE))                                                                                    | `asset-pipeline`, `blender`, `coding-standards`, `game-dev`, `godot`, `image`, `orchestrator`, `contribute` (from `upstream-bug`), `wrap-up`                                                                                                                                                                                                                                                                  |
-| [mattpocock/skills](https://github.com/mattpocock/skills)                                      | `f72828b` | MIT ([notice](LICENSES/MIT-Matt-Pocock.txt))                                                                | `grilling`, `prototype`, `to-spec`, `to-tickets`, `code-review`, `diagnosing-bugs`, `tdd`, `contribute`'s pull request template (from `pr`), `domain-modeling`, `codebase-design`, `improve-codebase-architecture`, and `writing-for-agents`                                                                                                                                                                  |
-| [pstack](https://github.com/cursor/plugins/tree/main/pstack), in cursor/plugins                | `ab87fbc` | MIT ([notice](LICENSES/MIT-Lauren-Tan.txt))                                                                 | `start` (rewritten from `poteto-mode` and five `principle-*` skills), `verify` (rewritten from `principle-prove-it-works`, `principle-build-the-lever`, `create-verification-skill` and `maintain-verification-skill`), `correct`, `no-prose`, `no-comments` (its `comment-sicko` agent rewritten as the comment auditor role), `writing-for-humans` (from `technical-writing`, with `unslop` as a reference) |
-| [awesome-gamedev-agent-skills](https://github.com/gamedev-skills/awesome-gamedev-agent-skills) | per skill | Apache-2.0 ([licence](LICENSES/Apache-2.0.txt), [notice](LICENSES/NOTICE-awesome-gamedev-agent-skills.txt)) | References under `game-dev` (`router`, `procedural-gen`, `level-design`, `game-ai`, `ai-behavior-trees-utility-ai`, `puzzle`, `game-feel`, `create-game-assets`) and `godot` (`godot-multiplayer`, `godot-3d-essentials`), each listed with its revision and changes in the `NOTICE` beside it                                                                                                                |
-
-### Not imported
-
-| Source                                                                                                                                                                                                                                                                                                                                                                                                  | Why                                                                                           |
-| ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | --------------------------------------------------------------------------------------------- |
-| [Tripo-Studio-MCP](https://github.com/Tripo-Developer/Tripo-Studio-MCP)'s `tripo-studio-mcp` skill (`338300b`)                                                                                                                                                                                                                                                                                          | It has no licence, so it can't be redistributed. Install it from Tripo alongside this plugin. |
-| `asset-cleanup`                                                                                                                                                                                                                                                                                                                                                                                         | No skill of that name exists in any source.                                                   |
-| awesome-gamedev-agent-skills: `audio-design`, `camera-systems`, `fps-shooter`, `game-ui-ux`, `godot-animation`, `godot-audio`, `godot-export`, `godot-gdscript`, `godot-nodes-scenes`, `godot-physics`, `godot-resources`, `godot-shaders`, `godot-signals-groups`, `godot-ui-control`, `input-systems`, `performance-optimization`, `physics-tuning`, `save-systems`, `steam-publish`, `tower-defense` | `game-dev`, `godot` and `blender` already cover them, and none earned a reference.            |
+```sh
+npm trust github @benfeather/<name> --repo benfeather/agent-tools --file release.yml --allow-publish
+```
 
 ## License
 
-MIT for my own work ([LICENSE](LICENSE)). Text absorbed from other sources keeps its licence, as listed in [Credits](#credits).
+MIT ([LICENSE](LICENSE)).

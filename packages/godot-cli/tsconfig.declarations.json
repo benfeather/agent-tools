@@ -9,7 +9,7 @@
     "emitDeclarationOnly": true,
     "rootDir": "..",
     "outDir": ".tmp/declarations",
-    "paths": { "@benfeather-skills/engine-runtime": ["../engine-runtime/src/index.ts"] }
+    "paths": { "@agent-tools/engine-runtime": ["../engine-runtime/src/index.ts"] }
   },
   "files": ["src/extension.ts", "src/core/staged-definitions.ts"]
 }

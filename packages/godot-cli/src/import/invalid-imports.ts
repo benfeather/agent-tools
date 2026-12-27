@@ -1,7 +1,7 @@
 import { existsSync, readFileSync } from 'node:fs'
 import { join } from 'node:path'
 
-import { git, type Workspace } from '@benfeather-skills/engine-runtime'
+import { git, type Workspace } from '@agent-tools/engine-runtime'
 
 import { changeSet } from '../change/change-set.ts'
 

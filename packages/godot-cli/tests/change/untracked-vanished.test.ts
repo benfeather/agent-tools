@@ -1,6 +1,6 @@
 // An untracked file deleted between git listing it and the listing's stat is left out, rather than
 // failing the change set: a build or an editor may remove its scratch files at any moment.
-import { repo } from '@benfeather-skills/engine-runtime/testing'
+import { repo } from '@agent-tools/engine-runtime/testing'
 import { expect, it, vi } from 'vitest'
 
 import { untrackedChanges } from '../../src/change/change-git.ts'

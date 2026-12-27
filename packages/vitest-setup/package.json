@@ -1,5 +1,5 @@
 {
-  "name": "@benfeather-skills/vitest-setup",
+  "name": "@agent-tools/vitest-setup",
   "version": "0.0.0",
   "private": true,
   "description": "The Vitest setup engine-runtime, blender-cli and godot-cli share, with coverage of the Bun processes their tests start.",

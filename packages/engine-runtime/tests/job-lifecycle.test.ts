@@ -1,7 +1,7 @@
 import { mkdirSync, renameSync } from 'node:fs'
 import { join } from 'node:path'
 
-import { freshLoad } from '@benfeather-skills/vitest-setup/fresh-load'
+import { freshLoad } from '@agent-tools/vitest-setup/fresh-load'
 import { afterEach, expect, it, vi } from 'vitest'
 
 import { Job, readJson, type JobRecord } from '../src/index.ts'

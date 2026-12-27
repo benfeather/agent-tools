@@ -1,7 +1,7 @@
 import { existsSync, mkdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs'
 import { dirname, join } from 'node:path'
 
-import { errorCode } from '@benfeather-skills/engine-runtime'
+import { errorCode } from '@agent-tools/engine-runtime'
 
 import { x11Sockets } from '../core/desktop-display.ts'
 

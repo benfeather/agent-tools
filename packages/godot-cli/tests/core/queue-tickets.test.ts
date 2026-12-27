@@ -2,8 +2,8 @@
 import { mkdirSync, readdirSync, rmSync, statSync, utimesSync, writeFileSync } from 'node:fs'
 import { join } from 'node:path'
 
-import { newOwner, processIdentity, readOwner } from '@benfeather-skills/engine-runtime'
-import { heartbeatWatches } from '@benfeather-skills/engine-runtime/testing'
+import { newOwner, processIdentity, readOwner } from '@agent-tools/engine-runtime'
+import { heartbeatWatches } from '@agent-tools/engine-runtime/testing'
 import { afterAll, afterEach, beforeAll, expect, it, vi } from 'vitest'
 
 import { claim } from '../../src/core/claim.ts'

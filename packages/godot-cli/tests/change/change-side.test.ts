@@ -2,8 +2,8 @@
 import { symlinkSync } from 'node:fs'
 import { join } from 'node:path'
 
-import { ToolError } from '@benfeather-skills/engine-runtime'
-import { repo } from '@benfeather-skills/engine-runtime/testing'
+import { ToolError } from '@agent-tools/engine-runtime'
+import { repo } from '@agent-tools/engine-runtime/testing'
 import { expect, it } from 'vitest'
 
 import { type Side, sideHolds, sideText } from '../../src/change/change-side.ts'

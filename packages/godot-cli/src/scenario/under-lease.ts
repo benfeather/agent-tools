@@ -1,7 +1,7 @@
 // The turns of a run that keeps its checkout lease throughout, as verify's does: verify judges the
 // one tree its other steps read, so nothing is planned again, and the project is built once.
 
-import { admit } from '@benfeather-skills/engine-runtime'
+import { admit } from '@agent-tools/engine-runtime'
 
 import { insideOf } from '../core/engine-admission.ts'
 import type { Context } from '../core/operations.ts'

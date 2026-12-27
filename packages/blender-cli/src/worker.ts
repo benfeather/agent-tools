@@ -14,7 +14,7 @@ import {
   ToolError,
   type Result,
   type Workspace,
-} from '@benfeather-skills/engine-runtime'
+} from '@agent-tools/engine-runtime'
 
 import { parseCommand } from './args.ts'
 import { checkout } from './checkout.ts'

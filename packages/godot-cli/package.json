@@ -5,7 +5,7 @@
   "license": "MIT",
   "repository": {
     "type": "git",
-    "url": "https://github.com/benfeather/benfeather-skills",
+    "url": "https://github.com/benfeather/agent-tools",
     "directory": "packages/godot-cli"
   },
   "bin": {
@@ -39,8 +39,8 @@
     "zod": "catalog:"
   },
   "devDependencies": {
-    "@benfeather-skills/engine-runtime": "workspace:*",
-    "@benfeather-skills/vitest-setup": "workspace:*",
+    "@agent-tools/engine-runtime": "workspace:*",
+    "@agent-tools/vitest-setup": "workspace:*",
     "@modelcontextprotocol/sdk": "catalog:",
     "@types/bun": "catalog:",
     "@types/mdast": "catalog:",

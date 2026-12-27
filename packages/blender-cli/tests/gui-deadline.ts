@@ -2,8 +2,8 @@
 // the start is in the phase it is about. The call's deadline is on Date's clock.
 import { existsSync, readFileSync } from 'node:fs'
 
-import { readJson } from '@benfeather-skills/engine-runtime'
-import { until, waitLimitMs } from '@benfeather-skills/vitest-setup/waits'
+import { readJson } from '@agent-tools/engine-runtime'
+import { until, waitLimitMs } from '@agent-tools/vitest-setup/waits'
 import { vi } from 'vitest'
 
 import type { Session } from '../src/execute.ts'

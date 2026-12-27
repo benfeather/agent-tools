@@ -3,7 +3,7 @@
 // decoded, beside what the process did (exit, timeout, signal). Its output is its log; the result
 // travels with --json as that output's last line, which only this file knows.
 
-import { run, ToolError } from '@benfeather-skills/engine-runtime'
+import { run, ToolError } from '@agent-tools/engine-runtime'
 import type { z } from 'zod'
 
 import { entryPointPath } from '../../entry-point.ts'

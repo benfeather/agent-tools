@@ -1,4 +1,4 @@
-import { testLimitMs } from '@benfeather-skills/vitest-setup/waits'
+import { testLimitMs } from '@agent-tools/vitest-setup/waits'
 import { configDefaults, defineConfig } from 'vitest/config'
 
 export default defineConfig({

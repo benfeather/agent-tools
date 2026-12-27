@@ -1,5 +1,5 @@
 // `gui stop` on the user's own systemd; gui-scopes.test.ts has a stand-in for the rest.
-import { ownEnv, scopeSupport } from '@benfeather-skills/engine-runtime'
+import { ownEnv, scopeSupport } from '@agent-tools/engine-runtime'
 import { expect, it } from 'vitest'
 
 import { own } from '../src/gui-owned.ts'

@@ -1,7 +1,7 @@
 import { existsSync, readFileSync, readdirSync, realpathSync } from 'node:fs'
 import { isAbsolute, join, resolve } from 'node:path'
 
-import { ownEnv, type Workspace } from '@benfeather-skills/engine-runtime'
+import { ownEnv, type Workspace } from '@agent-tools/engine-runtime'
 import { z } from 'zod'
 
 import { godotArgs, type GodotArgs } from './godot-args.ts'

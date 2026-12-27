@@ -1,4 +1,4 @@
-import { ToolError } from '@benfeather-skills/engine-runtime'
+import { ToolError } from '@agent-tools/engine-runtime'
 
 import type { DisplayServer } from './display-server.ts'
 import type { Environment } from './visuals.ts'

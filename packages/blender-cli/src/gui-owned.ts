@@ -7,7 +7,7 @@ import { existsSync, mkdirSync, readdirSync, rmSync } from 'node:fs'
 import { homedir } from 'node:os'
 import { join } from 'node:path'
 
-import { alive, atomicJson, mutex, readJson } from '@benfeather-skills/engine-runtime'
+import { alive, atomicJson, mutex, readJson } from '@agent-tools/engine-runtime'
 
 /** A GUI Blender blender-cli started on `port`. */
 export interface OwnedGui {

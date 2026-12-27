@@ -1,6 +1,6 @@
 import { join } from 'node:path'
 
-import { atomicJson, readJson, runCancellation, ownEnv } from '@benfeather-skills/engine-runtime'
+import { atomicJson, readJson, runCancellation, ownEnv } from '@agent-tools/engine-runtime'
 
 import { present } from '../core/narrow.ts'
 import { scenarioWorker, type ScenarioWork } from '../scenario/copies.ts'

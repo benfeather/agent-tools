@@ -4,7 +4,7 @@ import {
   runAdmitted,
   type Admission,
   type Render,
-} from '@benfeather-skills/engine-runtime'
+} from '@agent-tools/engine-runtime'
 import { z } from 'zod'
 
 import { config } from '../core/config.ts'

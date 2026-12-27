@@ -2,12 +2,7 @@
 // run keeps its checkout lease throughout, which its other plays read the tree under, so a join
 // may wait for nothing: it holds what the holder of the engines it lacks may be waiting for.
 
-import {
-  admit,
-  enclosingAdmission,
-  ToolError,
-  type Caller,
-} from '@benfeather-skills/engine-runtime'
+import { admit, enclosingAdmission, ToolError, type Caller } from '@agent-tools/engine-runtime'
 
 import { engineCaller, insideOf } from '../core/engine-admission.ts'
 import { present } from '../core/narrow.ts'

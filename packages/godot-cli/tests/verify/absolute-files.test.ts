@@ -1,6 +1,6 @@
 import { join } from 'node:path'
 
-import { git, ownEnv } from '@benfeather-skills/engine-runtime'
+import { git, ownEnv } from '@agent-tools/engine-runtime'
 import { expect, it } from 'vitest'
 
 import { useFixtures } from '../support/fixtures.ts'

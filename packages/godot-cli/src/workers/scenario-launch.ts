@@ -1,12 +1,7 @@
 // Starting the scenario worker on a work record, admitted to the machine's engine pool: the job's
 // side of a scenario run. The worker's own side is workers/scenario.ts, an entry point that nothing
 // imports, so its bundle runs its main block.
-import {
-  admit,
-  runAdmitted,
-  type ProcessResult,
-  type Render,
-} from '@benfeather-skills/engine-runtime'
+import { admit, runAdmitted, type ProcessResult, type Render } from '@agent-tools/engine-runtime'
 
 import { config } from '../core/config.ts'
 import { holderName, insideOf } from '../core/engine-admission.ts'

@@ -1,4 +1,4 @@
-import { ToolError } from '@benfeather-skills/engine-runtime'
+import { ToolError } from '@agent-tools/engine-runtime'
 
 import { config } from '../core/config.ts'
 import { displayOf, editorPids } from '../core/editors.ts'

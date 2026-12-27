@@ -1,7 +1,7 @@
 // A step runner's steps as the verdict module reads them, a case a step, and
 // the refusal of a run whose steps only gave up on the machine.
 
-import { ToolError } from '@benfeather-skills/engine-runtime'
+import { ToolError } from '@agent-tools/engine-runtime'
 import { z } from 'zod'
 
 import { present } from '../core/narrow.ts'

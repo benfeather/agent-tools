@@ -5,7 +5,7 @@ import { once } from 'node:events'
 import { mkdirSync, mkdtempSync, realpathSync, rmSync, symlinkSync, writeFileSync } from 'node:fs'
 import { join } from 'node:path'
 
-import type { ProcessEntry } from '@benfeather-skills/engine-runtime'
+import type { ProcessEntry } from '@agent-tools/engine-runtime'
 import { afterEach, expect, it, vi } from 'vitest'
 
 import { checkoutEditors, displayOf, editorPids } from '../../src/core/editors.ts'

@@ -1,5 +1,5 @@
 // A GUT run and its files' verdicts, as tests of merged and settled shards build them.
-import type { Result } from '@benfeather-skills/engine-runtime'
+import type { Result } from '@agent-tools/engine-runtime'
 import { expect } from 'vitest'
 import { z } from 'zod'
 

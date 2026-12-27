@@ -1,7 +1,7 @@
 // The install of godot-cli's toolkit extension by setup and mcp addon --extension-only, the places
 // it is written into a checkout: editor routes only check it, and the project gitignores it, as each
 // checkout gets its own copy.
-import type { Workspace } from '@benfeather-skills/engine-runtime'
+import type { Workspace } from '@agent-tools/engine-runtime'
 
 import {
   installMcpExtension,

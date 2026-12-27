@@ -2,7 +2,7 @@ import { mkdtempSync, rmSync, writeFileSync } from 'node:fs'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 
-import { readJson } from '@benfeather-skills/engine-runtime'
+import { readJson } from '@agent-tools/engine-runtime'
 import { afterEach, expect, it, vi } from 'vitest'
 
 import { relay, type Report, type Request, type ToolResult } from '../../src/workers/mcp.ts'

@@ -4,12 +4,7 @@
 import { existsSync } from 'node:fs'
 import { join, resolve } from 'node:path'
 
-import {
-  asToolError,
-  ToolError,
-  type Result,
-  type Workspace,
-} from '@benfeather-skills/engine-runtime'
+import { asToolError, ToolError, type Result, type Workspace } from '@agent-tools/engine-runtime'
 
 import type { Command } from './args.ts'
 import { check } from './checks.ts'

@@ -6,7 +6,7 @@ import { mkdirSync } from 'node:fs'
 import { homedir } from 'node:os'
 import { join } from 'node:path'
 
-import { gitCheckout, ownEnv, type Workspace } from '@benfeather-skills/engine-runtime'
+import { gitCheckout, ownEnv, type Workspace } from '@agent-tools/engine-runtime'
 
 /**
  * The folder of a checkout's blender-cli state: its jobs and run logs.

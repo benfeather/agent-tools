@@ -3,7 +3,7 @@
 
 import { relative } from 'node:path'
 
-import { type Workspace } from '@benfeather-skills/engine-runtime'
+import { type Workspace } from '@agent-tools/engine-runtime'
 import { z } from 'zod'
 
 import { changeSet } from '../change/change-set.ts'

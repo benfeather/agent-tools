@@ -8,8 +8,8 @@ import {
   type Machine,
   type MemoryMachine,
   ownEnv,
-} from '@benfeather-skills/engine-runtime'
-import { fakeMachine } from '@benfeather-skills/engine-runtime/testing'
+} from '@agent-tools/engine-runtime'
+import { fakeMachine } from '@agent-tools/engine-runtime/testing'
 import { afterEach, beforeEach, expect, it } from 'vitest'
 
 import { engineCaller } from '../../src/core/engine-admission.ts'

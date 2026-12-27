@@ -1,7 +1,7 @@
 // The real Godot, drawing on a Mac while a person works: it stays out of their way.
 import { setTimeout as sleep } from 'node:timers/promises'
 
-import { macProcesses } from '@benfeather-skills/engine-runtime'
+import { macProcesses } from '@agent-tools/engine-runtime'
 import { expect } from 'vitest'
 
 import { execute } from '../../src/core/operations.ts'

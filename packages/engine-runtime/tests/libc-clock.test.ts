@@ -1,4 +1,4 @@
-import { freshLoad } from '@benfeather-skills/vitest-setup/fresh-load'
+import { freshLoad } from '@agent-tools/vitest-setup/fresh-load'
 import { expect, it, vi } from 'vitest'
 
 import { libcClock } from '../src/libc.ts'

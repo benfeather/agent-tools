@@ -1,7 +1,7 @@
 import { realpathSync, rmSync, utimesSync, writeFileSync } from 'node:fs'
 import { join, resolve } from 'node:path'
 
-import { git } from '@benfeather-skills/engine-runtime'
+import { git } from '@agent-tools/engine-runtime'
 import { expect, it } from 'vitest'
 
 import {

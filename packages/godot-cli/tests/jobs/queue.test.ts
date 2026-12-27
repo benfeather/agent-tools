@@ -1,7 +1,7 @@
 // Jobs queued for the checkout lease, a start that would duplicate one, and evidence pin's default.
 import { join } from 'node:path'
 
-import { listJobs } from '@benfeather-skills/engine-runtime'
+import { listJobs } from '@agent-tools/engine-runtime'
 import { afterEach, expect, it } from 'vitest'
 
 import { Job } from '../../src/core/jobs.ts'

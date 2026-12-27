@@ -11,7 +11,7 @@ import {
 } from 'node:fs'
 import { dirname } from 'node:path'
 
-import { mutex } from '@benfeather-skills/engine-runtime'
+import { mutex } from '@agent-tools/engine-runtime'
 
 /** Past `trimBytes`, the history keeps only its newest `keptLines`. */
 export type HistorySize = Readonly<{ trimBytes: number; keptLines: number }>

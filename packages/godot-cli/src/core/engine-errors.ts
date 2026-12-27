@@ -3,7 +3,7 @@ import {
   requireSuccess,
   ToolError,
   type ProcessResult,
-} from '@benfeather-skills/engine-runtime'
+} from '@agent-tools/engine-runtime'
 
 import { withoutKnownErrors, type KnownErrors } from './known-errors.ts'
 

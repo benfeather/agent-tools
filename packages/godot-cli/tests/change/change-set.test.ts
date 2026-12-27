@@ -8,7 +8,7 @@ import {
   refusal,
   repo,
   type Repo,
-} from '@benfeather-skills/engine-runtime/testing'
+} from '@agent-tools/engine-runtime/testing'
 import { expect, it, vi } from 'vitest'
 
 import { changeSet, type ChangeSet, type ChangeSource } from '../../src/change/change-set.ts'

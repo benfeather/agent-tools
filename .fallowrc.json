@@ -29,10 +29,6 @@
       {
         "name": "evals",
         "patterns": ["packages/evals/**"]
-      },
-      {
-        "name": "skill-lint",
-        "patterns": ["packages/skill-lint/**"]
       }
     ],
     "rules": [

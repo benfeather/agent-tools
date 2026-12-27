@@ -1,6 +1,6 @@
 import { existsSync } from 'node:fs'
 
-import { ownEnv, type Workspace } from '@benfeather-skills/engine-runtime'
+import { ownEnv, type Workspace } from '@agent-tools/engine-runtime'
 
 import { gitPath } from '../core/context.ts'
 

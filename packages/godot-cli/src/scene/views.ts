@@ -1,6 +1,6 @@
 // The scene views command: a photo shoot. Draws each named view of a views file offscreen, settled
 // on convergence, and tiles concept | before | after rows into one sheet.
-import { ToolError } from '@benfeather-skills/engine-runtime'
+import { ToolError } from '@agent-tools/engine-runtime'
 import { z } from 'zod'
 
 import { define, jobOf } from '../core/operations.ts'

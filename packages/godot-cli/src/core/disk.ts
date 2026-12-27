@@ -4,7 +4,7 @@
 import { existsSync, lstatSync, readdirSync, statfsSync } from 'node:fs'
 import { join } from 'node:path'
 
-import { git, ToolError, type Workspace } from '@benfeather-skills/engine-runtime'
+import { git, ToolError, type Workspace } from '@agent-tools/engine-runtime'
 
 import { config } from './config.ts'
 import { checkoutPaths } from './context.ts'

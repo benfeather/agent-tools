@@ -2,7 +2,7 @@
 // libSystem on macOS.
 import { readFileSync, readdirSync, realpathSync } from 'node:fs'
 
-import { macProcesses, type ProcessEntry } from '@benfeather-skills/engine-runtime'
+import { macProcesses, type ProcessEntry } from '@agent-tools/engine-runtime'
 
 /**
  * The parent's pid in a /proc stat line: the second field after the command name, which is in

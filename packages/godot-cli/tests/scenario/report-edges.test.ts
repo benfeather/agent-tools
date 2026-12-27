@@ -1,5 +1,5 @@
 // What scenario run's verdict says of recordings, bare failures, imports and passes it reused.
-import { ToolError } from '@benfeather-skills/engine-runtime'
+import { ToolError } from '@agent-tools/engine-runtime'
 import { expect, it } from 'vitest'
 
 import type { ScenarioRun } from '../../src/scenario/iteration.ts'

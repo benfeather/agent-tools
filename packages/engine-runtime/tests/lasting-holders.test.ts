@@ -1,6 +1,6 @@
 // An editor drawing on the GPU, which holds its slot until somebody closes it: no launch queues
 // behind it, and it leaves a slot to the runs that end.
-import { waitLimitMs } from '@benfeather-skills/vitest-setup/waits'
+import { waitLimitMs } from '@agent-tools/vitest-setup/waits'
 import { afterEach, expect, it, vi } from 'vitest'
 
 import { admit, gpuPool, poolStatus, type Caller, type Workspace } from '../src/index.ts'

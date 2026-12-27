@@ -1,4 +1,4 @@
-import { packageConfig } from '@benfeather-skills/vitest-setup'
+import { packageConfig } from '@agent-tools/vitest-setup'
 
 // Run through Bun (`bun --bun vitest`): the package calls Bun's APIs.
 export default packageConfig({

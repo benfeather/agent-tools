@@ -15,7 +15,7 @@ import {
   alive,
   mutex,
   poolDirectory,
-} from '@benfeather-skills/engine-runtime'
+} from '@agent-tools/engine-runtime'
 
 import type { Context } from '../core/operations.ts'
 

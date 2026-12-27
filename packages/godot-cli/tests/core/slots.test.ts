@@ -1,7 +1,7 @@
 import { chmodSync, mkdirSync, writeFileSync } from 'node:fs'
 import { join } from 'node:path'
 
-import { admit, Job, poolReport, poolStatus, ownEnv } from '@benfeather-skills/engine-runtime'
+import { admit, Job, poolReport, poolStatus, ownEnv } from '@agent-tools/engine-runtime'
 import { afterEach, beforeEach, expect, it } from 'vitest'
 import { z } from 'zod'
 

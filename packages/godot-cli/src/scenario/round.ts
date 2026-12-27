@@ -1,7 +1,7 @@
 // One round of a scenario run: each of its scenarios played once, side by side as far as the
 // engines free allow, and played again alone when their company may be why it failed.
 
-import type { Render } from '@benfeather-skills/engine-runtime'
+import type { Render } from '@agent-tools/engine-runtime'
 
 import { present } from '../core/narrow.ts'
 import type { Context } from '../core/operations.ts'

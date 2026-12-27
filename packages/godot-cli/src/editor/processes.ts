@@ -10,7 +10,7 @@ import {
   type Workspace,
   alive,
   processIdentity,
-} from '@benfeather-skills/engine-runtime'
+} from '@agent-tools/engine-runtime'
 
 import { present } from '../core/narrow.ts'
 import type { Context } from '../core/operations.ts'

@@ -10,7 +10,7 @@ import {
 } from 'node:fs'
 import { join } from 'node:path'
 
-import { alive, ownEnv } from '@benfeather-skills/engine-runtime'
+import { alive, ownEnv } from '@agent-tools/engine-runtime'
 import { afterEach, expect, it, vi } from 'vitest'
 import { z } from 'zod'
 

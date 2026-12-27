@@ -1,6 +1,6 @@
 // A foreground run that records a job waits for its slots only as long as its own wait.
 
-import { ownEnv } from '@benfeather-skills/engine-runtime'
+import { ownEnv } from '@agent-tools/engine-runtime'
 import { afterEach, beforeEach, expect, it } from 'vitest'
 
 import { engineCaller } from '../../src/core/engine-admission.ts'

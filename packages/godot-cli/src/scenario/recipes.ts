@@ -1,6 +1,6 @@
 import { relative } from 'node:path'
 
-import { readJson, ToolError } from '@benfeather-skills/engine-runtime'
+import { readJson, ToolError } from '@agent-tools/engine-runtime'
 import { z } from 'zod'
 
 import { config, type ProjectConfig } from '../core/config.ts'

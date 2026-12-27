@@ -1,8 +1,8 @@
 import { existsSync, readFileSync, writeFileSync } from 'node:fs'
 import { join } from 'node:path'
 
-import type * as Runtime from '@benfeather-skills/engine-runtime'
-import { gib, memoryPool, poolStatus, run } from '@benfeather-skills/engine-runtime'
+import type * as Runtime from '@agent-tools/engine-runtime'
+import { gib, memoryPool, poolStatus, run } from '@agent-tools/engine-runtime'
 import { afterEach, describe, expect, it, vi } from 'vitest'
 
 import { checkout } from '../src/checkout.ts'
@@ -13,7 +13,7 @@ import { fakeBlender, freePort, scratch, until, withFakes } from './fake.ts'
 import { holdPool, slotsHeld, testMachine } from './held.ts'
 
 // A run is the process boundary: one test has it end without ever starting.
-vi.mock('@benfeather-skills/engine-runtime', async (original) => {
+vi.mock('@agent-tools/engine-runtime', async (original) => {
   const actual = await original<typeof Runtime>()
   return { ...actual, run: vi.fn<typeof actual.run>(actual.run) }
 })

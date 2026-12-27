@@ -1,6 +1,6 @@
 // A run of several scenarios plays them at once, as far as the engine slots allow, and its result
 // is the one they give in turn.
-import { ownEnv, ToolError } from '@benfeather-skills/engine-runtime'
+import { ownEnv, ToolError } from '@agent-tools/engine-runtime'
 import { afterEach, expect, vi } from 'vitest'
 
 import { runScenarios } from '../../src/scenario/scenarios.ts'

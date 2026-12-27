@@ -1,6 +1,6 @@
 // The selftest's tally: each check a case of its verdict, and the command a check runs in the
 // fixture.
-import type { Result } from '@benfeather-skills/engine-runtime'
+import type { Result } from '@agent-tools/engine-runtime'
 
 import { entryPointPath } from '../entry-point.ts'
 import { verdictData, verdictOf, type Case, type Verdict } from '../verdict/verdict.ts'

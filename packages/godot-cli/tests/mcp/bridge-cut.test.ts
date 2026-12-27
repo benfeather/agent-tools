@@ -3,7 +3,7 @@
 // host the toolkit: it ends as the real process does, so godotCall's own error codes reach the call.
 import { writeFileSync } from 'node:fs'
 
-import { ToolError, type ProcessResult } from '@benfeather-skills/engine-runtime'
+import { ToolError, type ProcessResult } from '@agent-tools/engine-runtime'
 import { afterEach, expect, it, vi } from 'vitest'
 
 import { editorProject } from '../support/editor-project.ts'
@@ -46,7 +46,7 @@ function fakeRelay(command: readonly string[]): ProcessResult {
   throw new DOMException('This operation was aborted', 'AbortError')
 }
 
-vi.mock(import('@benfeather-skills/engine-runtime'), async (original) => {
+vi.mock(import('@agent-tools/engine-runtime'), async (original) => {
   const actual = await original()
   return {
     ...actual,

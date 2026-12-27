@@ -1,5 +1,5 @@
 // The image crop command: its arguments, read into what crop.ts cuts.
-import { ToolError } from '@benfeather-skills/engine-runtime'
+import { ToolError } from '@agent-tools/engine-runtime'
 import { z } from 'zod'
 
 import { define } from '../core/operations.ts'

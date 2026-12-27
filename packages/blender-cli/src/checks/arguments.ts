@@ -4,7 +4,7 @@
 import { existsSync } from 'node:fs'
 import { resolve } from 'node:path'
 
-import { asToolError, ToolError } from '@benfeather-skills/engine-runtime'
+import { asToolError, ToolError } from '@agent-tools/engine-runtime'
 
 /** What an option's word must be: any text unless told, or a file that exists. */
 export type WordType = 'whole' | 'number' | 'file'

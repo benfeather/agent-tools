@@ -1,7 +1,7 @@
 import { chmodSync, readFileSync, rmSync, writeFileSync } from 'node:fs'
 import { join } from 'node:path'
 
-import { ownEnv } from '@benfeather-skills/engine-runtime'
+import { ownEnv } from '@agent-tools/engine-runtime'
 import { afterEach, expect, it } from 'vitest'
 import { z } from 'zod'
 
@@ -276,7 +276,7 @@ inIsolation(
   async () => {
     const { execute } = await import('../../src/core/operations.ts')
     const { fixture } = await import('../support/fixtures.ts')
-    const { poolStatus } = await import('@benfeather-skills/engine-runtime')
+    const { poolStatus } = await import('@agent-tools/engine-runtime')
     const { godotPool } = await import('../../src/core/engine-limits.ts')
     const f = fixture({
       'project.godot': '[application]\n',

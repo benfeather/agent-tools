@@ -2,7 +2,7 @@
 // globs are, when that directory lies in the checkout.
 import { isAbsolute, relative, resolve, sep } from 'node:path'
 
-import type { Workspace } from '@benfeather-skills/engine-runtime'
+import type { Workspace } from '@agent-tools/engine-runtime'
 
 const within = (folder: string, path: string) => path.startsWith(folder + sep)
 

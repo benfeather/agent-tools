@@ -2,7 +2,7 @@
 // the admission's machine, inside that admission only while it is held; and a GPU wait inside a run holding the checkout lease sets it down when
 // the caller holds that lease itself, but is refused for a lease a parent process handed down; and a
 // run under a handed-down lease is refused once the admission that held it has ended.
-import { testLimitMs } from '@benfeather-skills/vitest-setup/waits'
+import { testLimitMs } from '@agent-tools/vitest-setup/waits'
 import { expect, it, vi } from 'vitest'
 
 import type { CheckoutLease } from '../src/admission-types.ts'

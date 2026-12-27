@@ -1,4 +1,4 @@
-import { ToolError } from '@benfeather-skills/engine-runtime'
+import { ToolError } from '@agent-tools/engine-runtime'
 import { describe, expect, it } from 'vitest'
 
 import { shotMemoryLimit } from '../../src/scene/shot-memory-limit.ts'

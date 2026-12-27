@@ -20,7 +20,7 @@ import {
   ToolError,
   type Workspace,
   ownEnv,
-} from '@benfeather-skills/engine-runtime'
+} from '@agent-tools/engine-runtime'
 
 import { config, defaultHeadlessClaimGB, defaultMemoryFloorGB, defaultMemoryGB } from './config.ts'
 import { assertDiskRoom } from './disk.ts'

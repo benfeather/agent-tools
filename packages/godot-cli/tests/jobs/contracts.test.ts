@@ -1,7 +1,7 @@
 import { existsSync, readdirSync, readFileSync, writeFileSync } from 'node:fs'
 import { basename, dirname, join } from 'node:path'
 
-import { git, inspectJob } from '@benfeather-skills/engine-runtime'
+import { git, inspectJob } from '@agent-tools/engine-runtime'
 import { expect, it } from 'vitest'
 import { z } from 'zod'
 

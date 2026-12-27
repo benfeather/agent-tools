@@ -1,7 +1,7 @@
 // merge check runs the GUT tests a branch's diff reaches, through the real merge-tests on the
 // stand-in engine, and refuses a branch whose tests fail.
 
-import { git, listJobs } from '@benfeather-skills/engine-runtime'
+import { git, listJobs } from '@agent-tools/engine-runtime'
 import { afterEach, expect, it } from 'vitest'
 import { z } from 'zod'
 

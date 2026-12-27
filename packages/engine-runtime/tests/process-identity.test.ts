@@ -4,7 +4,7 @@ import { mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'nod
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 
-import { freshLoad } from '@benfeather-skills/vitest-setup/fresh-load'
+import { freshLoad } from '@agent-tools/vitest-setup/fresh-load'
 import { expect, it, onTestFinished, vi } from 'vitest'
 
 import { alive, parseStat, processIdentity } from '../src/process-identity.ts'

@@ -1,6 +1,6 @@
 // The target sets godot-cli's own operations select by change: tests, check scenarios, scripts.
 
-import { files } from '@benfeather-skills/engine-runtime'
+import { files } from '@agent-tools/engine-runtime'
 
 import { firstParty } from '../core/context.ts'
 import { reached, referenceGraph, sourceOf } from '../game-tests/reference-graph.ts'

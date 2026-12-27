@@ -16,7 +16,7 @@ import {
   type MemoryLimit,
   type Pool,
   type Workspace,
-} from '@benfeather-skills/engine-runtime'
+} from '@agent-tools/engine-runtime'
 
 /**
  * One Blender process's resident limit, in GB, when BLENDER_CLI_MEMORY_GB doesn't set one. Measured

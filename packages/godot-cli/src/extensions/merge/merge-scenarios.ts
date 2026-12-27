@@ -1,4 +1,4 @@
-import { ToolError } from '@benfeather-skills/engine-runtime'
+import { ToolError } from '@agent-tools/engine-runtime'
 
 import { changeSet } from '../../change/change-set.ts'
 import { config } from '../../core/config.ts'

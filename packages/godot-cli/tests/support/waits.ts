@@ -8,7 +8,7 @@ import {
   processIdentity,
   releaseLock,
   takeLock,
-} from '@benfeather-skills/engine-runtime'
+} from '@agent-tools/engine-runtime'
 
 import { claim } from '../../src/core/claim.ts'
 import { registryFolder } from '../../src/core/editors.ts'

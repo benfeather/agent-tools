@@ -1,6 +1,6 @@
 // The scene bench compare command: two reports of one bench, before and after a change, and which
 // numbers the change moved by more than the runs' own noise.
-import { ToolError } from '@benfeather-skills/engine-runtime'
+import { ToolError } from '@agent-tools/engine-runtime'
 import { z } from 'zod'
 
 import { define, type Context } from '../core/operations.ts'

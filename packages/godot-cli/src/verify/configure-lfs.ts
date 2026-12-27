@@ -1,6 +1,6 @@
 import { join, resolve } from 'node:path'
 
-import { cleanEnv } from '@benfeather-skills/engine-runtime'
+import { cleanEnv } from '@agent-tools/engine-runtime'
 
 import { lfsProcess } from './lfs-process.ts'
 import { stagedGit } from './staged-git.ts'

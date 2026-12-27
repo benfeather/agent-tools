@@ -1,23 +1,20 @@
 {
-  "name": "benfeather-skills",
-  "version": "0.1.0",
+  "name": "agent-tools",
   "private": true,
-  "description": "Ben Feather's agent skills, packaged as a Claude Code and Codex plugin.",
+  "description": "Ben Feather's agent-first tools: the CLIs his agents run, published to npm under @benfeather.",
   "license": "MIT",
   "workspaces": [
     "packages/*"
   ],
   "type": "module",
   "scripts": {
-    "check": "bun run fmt && bun run lint && bun run typecheck && bun run shellcheck && bun run python && bun run gdscript && bun run eval-fixtures && bun run test && bun run fallow && bun run skills && bun run release && bun run land-test && bun run hooks && bun run tarball",
-    "eval-fixtures": "evals/scripts/check.sh",
+    "check": "bun run fmt && bun run lint && bun run typecheck && bun run shellcheck && bun run python && bun run gdscript && bun run test && bun run fallow && bun run release && bun run hooks && bun run tarball",
     "evals": "bun packages/evals/src/cli.ts",
     "fallow": "bash scripts/fallow_audit_test.sh && scripts/merge-coverage.sh && scripts/fallow-audit.sh",
     "fmt": "oxfmt --check",
     "fmt:fix": "oxfmt",
     "gdscript": "bun run --filter @benfeather/godot-cli gdscript",
     "hooks": "bash scripts/pre_commit_test.sh",
-    "land-test": "bash skills/orchestrator/scripts/land_test.sh",
     "lint": "oxlint",
     "lint:fix": "oxlint --fix",
     "prepare": "scripts/install-hooks.sh",
@@ -25,7 +22,6 @@
     "release": "bash scripts/release_test.sh",
     "selftests": "scripts/selftests.sh",
     "shellcheck": "shellcheck packages/evals/scripts/doctor.sh",
-    "skills": "bun packages/skill-lint/src/cli.ts",
     "tarball": "scripts/pack-release.sh 0.0.0 .tmp/release",
     "test": "bun run --sequential --filter '*' test",
     "typecheck": "bun run --filter '*' typecheck"

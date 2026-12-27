@@ -1,6 +1,6 @@
 // merge's judge of its checks: a check that fails on the branch carries the verdict so far, beside
 // its own details.
-import { ToolError } from '@benfeather-skills/engine-runtime'
+import { ToolError } from '@agent-tools/engine-runtime'
 import { expect, it } from 'vitest'
 
 import { checksJudge } from '../../../src/extensions/merge/merge-judge.ts'

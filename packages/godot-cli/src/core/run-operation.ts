@@ -3,7 +3,7 @@ import {
   slotWaitVariable,
   type Workspace,
   ownEnv,
-} from '@benfeather-skills/engine-runtime'
+} from '@agent-tools/engine-runtime'
 
 import type { HeldLease } from './checkout-lease.ts'
 import { devEnvironment } from './dev-shell.ts'

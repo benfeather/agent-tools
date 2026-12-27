@@ -1,6 +1,6 @@
 // What the command line prints of an operation's result: as JSON, as the commit hook's short text, or
 // as its full text.
-import { inCommitHook, type Result } from '@benfeather-skills/engine-runtime'
+import { inCommitHook, type Result } from '@agent-tools/engine-runtime'
 import { z } from 'zod'
 
 import { present } from './narrow.ts'

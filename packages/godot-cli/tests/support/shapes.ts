@@ -1,5 +1,5 @@
 // Values the tests read untyped (a child's JSON, a caught error) checked into the types they hold.
-import type { Result } from '@benfeather-skills/engine-runtime'
+import type { Result } from '@agent-tools/engine-runtime'
 import { z } from 'zod'
 
 import { resultSchema } from '../../src/core/operations.ts'

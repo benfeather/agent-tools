@@ -1,4 +1,4 @@
-import { git, type Workspace } from '@benfeather-skills/engine-runtime'
+import { git, type Workspace } from '@agent-tools/engine-runtime'
 import { expect, it } from 'vitest'
 
 import type { ChangeFlags } from '../../src/change/flags.ts'

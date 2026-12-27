@@ -16,7 +16,7 @@ import {
   fullOutput,
   type ProcessResult,
   type Workspace,
-} from '@benfeather-skills/engine-runtime'
+} from '@agent-tools/engine-runtime'
 import { z } from 'zod'
 
 import { localPath } from '../core/context.ts'

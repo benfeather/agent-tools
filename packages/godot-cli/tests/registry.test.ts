@@ -1,5 +1,5 @@
 // The table that lets a command load its own operation alone.
-import { freshLoad } from '@benfeather-skills/vitest-setup/fresh-load'
+import { freshLoad } from '@agent-tools/vitest-setup/fresh-load'
 import { expect, it } from 'vitest'
 
 import { builtInNames } from '../src/registry.ts'

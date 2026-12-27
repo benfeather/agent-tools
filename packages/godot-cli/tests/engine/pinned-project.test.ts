@@ -13,7 +13,7 @@ import {
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 
-import { git } from '@benfeather-skills/engine-runtime'
+import { git } from '@agent-tools/engine-runtime'
 import { afterEach, beforeAll, expect, it, vi } from 'vitest'
 
 import { Job } from '../../src/core/jobs.ts'

@@ -3,8 +3,8 @@
 import { readFileSync, writeFileSync } from 'node:fs'
 import { dirname } from 'node:path'
 
-import { nextLook, readJson } from '@benfeather-skills/engine-runtime'
-import { watchReady } from '@benfeather-skills/engine-runtime/testing'
+import { nextLook, readJson } from '@agent-tools/engine-runtime'
+import { watchReady } from '@agent-tools/engine-runtime/testing'
 import { afterEach, expect, it, vi } from 'vitest'
 
 import { checkout } from '../src/checkout.ts'
@@ -13,7 +13,7 @@ import { launchGui } from '../src/gui.ts'
 import { freePort, guiSession, replyOn } from './fake.ts'
 import { reported, startAt, unhurriedS } from './gui-deadline.ts'
 
-vi.mock(import('@benfeather-skills/engine-runtime'), async (original) => {
+vi.mock(import('@agent-tools/engine-runtime'), async (original) => {
   const own = await original()
   return {
     ...own,

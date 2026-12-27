@@ -13,7 +13,7 @@ export {
   ToolError,
   type ProcessResult,
   type Workspace,
-} from '@benfeather-skills/engine-runtime'
+} from '@agent-tools/engine-runtime'
 export { changeSet, type ChangeSet, type ChangeSource } from './change/change-set.ts'
 export type { PathChange } from './change/path-change.ts'
 // What a change reaches, and selection by it: an extension's own Targets select as test does.

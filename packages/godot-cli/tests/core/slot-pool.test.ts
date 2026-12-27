@@ -14,7 +14,7 @@ import {
   poolStatus,
   stamped,
   ownEnv,
-} from '@benfeather-skills/engine-runtime'
+} from '@agent-tools/engine-runtime'
 import { afterEach, beforeEach, expect, it } from 'vitest'
 
 import { workspace } from '../../src/core/context.ts'

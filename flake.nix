@@ -1,5 +1,5 @@
 {
-  description = "benfeather-skills: the dev shell holding every program the gate and the engine tests run";
+  description = "agent-tools: the dev shell holding every program the gate and the engine tests run";
 
   inputs.nixpkgs.url = "github:NixOS/nixpkgs/nixos-unstable";
 

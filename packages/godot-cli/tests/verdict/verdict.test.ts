@@ -1,5 +1,5 @@
 // The verdict module: cases in, a run's verdict out, with no engine on the path.
-import { ToolError } from '@benfeather-skills/engine-runtime'
+import { ToolError } from '@agent-tools/engine-runtime'
 import { expect, it } from 'vitest'
 
 import { renderError } from '../../src/core/render.ts'

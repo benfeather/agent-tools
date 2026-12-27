@@ -1,7 +1,7 @@
 import { readdirSync, readFileSync } from 'node:fs'
 import { join } from 'node:path'
 
-import { atomicJson, readJson, run } from '@benfeather-skills/engine-runtime'
+import { atomicJson, readJson, run } from '@agent-tools/engine-runtime'
 import { afterEach, expect, it } from 'vitest'
 import { z } from 'zod'
 

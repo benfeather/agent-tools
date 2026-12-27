@@ -1,6 +1,6 @@
 import { readFileSync } from 'node:fs'
 
-import type { Workspace } from '@benfeather-skills/engine-runtime'
+import type { Workspace } from '@agent-tools/engine-runtime'
 
 import { localPath } from '../core/context.ts'
 import { lineWidth, type LintConfig } from './line-limit.ts'

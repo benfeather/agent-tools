@@ -2,7 +2,7 @@
 
 import { existsSync, readFileSync, writeFileSync } from 'node:fs'
 
-import { asToolError, ToolError } from '@benfeather-skills/engine-runtime'
+import { asToolError, ToolError } from '@agent-tools/engine-runtime'
 
 import { type Context, jobOf } from '../core/operations.ts'
 import { inEngineProject } from '../engine/godot.ts'

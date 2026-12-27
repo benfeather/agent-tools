@@ -1,4 +1,4 @@
-import { followLog } from '@benfeather-skills/engine-runtime'
+import { followLog } from '@agent-tools/engine-runtime'
 
 import { softwareStall, type Stall } from './stall.ts'
 

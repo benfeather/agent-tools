@@ -1,7 +1,7 @@
 // What one play of a scenario needs of the machine: the turn it asks for, and whether the turn it
 // got is enough once the tree has been read again.
 
-import type { Engine } from '@benfeather-skills/engine-runtime'
+import type { Engine } from '@agent-tools/engine-runtime'
 
 import { holderName, type Turn } from '../core/engine-admission.ts'
 import { engineClaims } from '../core/engine-limits.ts'

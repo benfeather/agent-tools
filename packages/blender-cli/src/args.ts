@@ -2,7 +2,7 @@
 // arguments are parsed as it declares them (checks/); run's options sit before `--`, the script's
 // after it.
 
-import { ToolError } from '@benfeather-skills/engine-runtime'
+import { ToolError } from '@agent-tools/engine-runtime'
 
 import { check, isCheck, type CheckName } from './checks.ts'
 import { asksHelp, parseCheck, type CheckValues } from './checks/arguments.ts'

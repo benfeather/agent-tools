@@ -1,7 +1,7 @@
 import { existsSync, readdirSync, readFileSync, readlinkSync } from 'node:fs'
 import { basename, join } from 'node:path'
 
-import { run } from '@benfeather-skills/engine-runtime'
+import { run } from '@agent-tools/engine-runtime'
 
 import { workspace } from '../core/context.ts'
 import { flakeDir, flakeRef } from '../core/flake.ts'

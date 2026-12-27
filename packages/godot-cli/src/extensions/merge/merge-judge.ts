@@ -1,6 +1,6 @@
 // merge's checks as the verdict module reads them: a case each check that ran.
 
-import { ToolError } from '@benfeather-skills/engine-runtime'
+import { ToolError } from '@agent-tools/engine-runtime'
 
 import { verdictData, verdictOf, type Case, type VerdictData } from '../../verdict/verdict.ts'
 

@@ -1,3 +1,3 @@
-import { packageConfig } from '@benfeather-skills/vitest-setup'
+import { packageConfig } from '@agent-tools/vitest-setup'
 
 export default packageConfig({ setupFiles: [] })

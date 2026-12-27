@@ -3,7 +3,7 @@ import { mkdirSync, mkdtempSync, writeFileSync } from 'node:fs'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 
-import { newOwner } from '@benfeather-skills/engine-runtime'
+import { newOwner } from '@agent-tools/engine-runtime'
 import { expect, it } from 'vitest'
 
 import { ownerNotice } from '../../src/core/lease-owner.ts'

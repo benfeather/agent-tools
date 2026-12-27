@@ -1,10 +1,4 @@
-import {
-  ToolError,
-  alive,
-  awaitEnd,
-  nextLook,
-  processIdentity,
-} from '@benfeather-skills/engine-runtime'
+import { ToolError, alive, awaitEnd, nextLook, processIdentity } from '@agent-tools/engine-runtime'
 
 import { registryEditors, registryFolder } from '../core/editors.ts'
 import type { Context } from '../core/operations.ts'

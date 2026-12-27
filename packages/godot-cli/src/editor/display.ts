@@ -6,7 +6,7 @@
 // a free port and registers it under the checkout's own path, which is how the server finds it.
 import { readFileSync } from 'node:fs'
 
-import { alive, waitForLog } from '@benfeather-skills/engine-runtime'
+import { alive, waitForLog } from '@agent-tools/engine-runtime'
 
 import { desktopEnvironment, x11Sockets } from '../core/desktop-display.ts'
 import { editorPids } from '../core/editors.ts'

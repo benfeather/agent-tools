@@ -2,7 +2,7 @@
 import { chmodSync, readFileSync } from 'node:fs'
 import { join } from 'node:path'
 
-import { git, jobDirectory, ownEnv } from '@benfeather-skills/engine-runtime'
+import { git, jobDirectory, ownEnv } from '@agent-tools/engine-runtime'
 import { afterAll, expect, it } from 'vitest'
 import { z } from 'zod'
 

@@ -3,7 +3,7 @@
 import { existsSync, readdirSync, readFileSync } from 'node:fs'
 import { join } from 'node:path'
 
-import type { LockOwner } from '@benfeather-skills/engine-runtime'
+import type { LockOwner } from '@agent-tools/engine-runtime'
 import { z } from 'zod'
 
 type Owner = LockOwner

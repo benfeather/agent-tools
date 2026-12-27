@@ -1,6 +1,6 @@
 // A scenario's copies whose memory claim tops the machine's whole engine memory budget: refused up
 // front, as taking all of it they would still not fit (#213).
-import { ToolError } from '@benfeather-skills/engine-runtime'
+import { ToolError } from '@agent-tools/engine-runtime'
 import { afterEach, expect, it, vi } from 'vitest'
 
 import { engineClaims, refuseOversizeClaim } from '../../src/core/engine-limits.ts'

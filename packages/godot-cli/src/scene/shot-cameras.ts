@@ -1,6 +1,6 @@
 // The cameras a scene shot draws from: the scene's own by path, or temporary ones placed by
 // --at and aimed by --look (gd/shot_camera.gd rolls them).
-import { ToolError } from '@benfeather-skills/engine-runtime'
+import { ToolError } from '@agent-tools/engine-runtime'
 import { z } from 'zod'
 
 import { present } from '../core/narrow.ts'

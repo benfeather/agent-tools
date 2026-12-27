@@ -2,8 +2,8 @@ import { existsSync } from 'node:fs'
 import type * as Os from 'node:os'
 import { join } from 'node:path'
 
-import type * as Runtime from '@benfeather-skills/engine-runtime'
-import { alive, processIdentity } from '@benfeather-skills/engine-runtime'
+import type * as Runtime from '@agent-tools/engine-runtime'
+import { alive, processIdentity } from '@agent-tools/engine-runtime'
 import { expect, it, vi } from 'vitest'
 
 import { own, ownedOn } from '../src/gui-owned.ts'
@@ -16,7 +16,7 @@ vi.mock('node:os', async (original) => ({
   ...(await original<typeof Os>()),
   homedir: () => home.dir,
 }))
-vi.mock('@benfeather-skills/engine-runtime', async (original) => {
+vi.mock('@agent-tools/engine-runtime', async (original) => {
   const actual = await original<typeof Runtime>()
   return { ...actual, alive: vi.fn<typeof actual.alive>(actual.alive) }
 })

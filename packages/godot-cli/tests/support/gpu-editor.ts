@@ -1,5 +1,5 @@
 // A worktree whose fake editor names the device it draws with, and who holds the GPU lease.
-import { gpuPool, poolStatus, type Result } from '@benfeather-skills/engine-runtime'
+import { gpuPool, poolStatus, type Result } from '@agent-tools/engine-runtime'
 import { z } from 'zod'
 
 import { editorWorktree, type editorProject } from './editor-project.ts'

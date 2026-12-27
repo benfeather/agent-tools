@@ -1,6 +1,6 @@
 // Which checks a deleted file affects: those whose run loaded it before the change (#454).
 
-import { git } from '@benfeather-skills/engine-runtime'
+import { git } from '@agent-tools/engine-runtime'
 import { expect, it } from 'vitest'
 import { z } from 'zod'
 

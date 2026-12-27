@@ -1,14 +1,14 @@
 // The same waits where the system's file watch says nothing: each still goes on, on its timer.
 import { join } from 'node:path'
 
-import { nextLook } from '@benfeather-skills/engine-runtime'
+import { nextLook } from '@agent-tools/engine-runtime'
 import { afterEach, beforeEach, expect, it, vi } from 'vitest'
 
 import { useFixtures } from '../support/fixtures.ts'
 import { useFolders } from '../support/temp-folders.ts'
 import { contextOf, waits } from '../support/waits.ts'
 
-vi.mock(import('@benfeather-skills/engine-runtime'), async (original) => {
+vi.mock(import('@agent-tools/engine-runtime'), async (original) => {
   const own = await original()
   return {
     ...own,

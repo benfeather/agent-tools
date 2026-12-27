@@ -3,7 +3,7 @@
 import { chmodSync, mkdirSync, writeFileSync } from 'node:fs'
 import { join } from 'node:path'
 
-import { ToolError, ownEnv } from '@benfeather-skills/engine-runtime'
+import { ToolError, ownEnv } from '@agent-tools/engine-runtime'
 import { afterEach, expect } from 'vitest'
 import { z } from 'zod'
 

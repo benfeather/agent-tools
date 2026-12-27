@@ -5,7 +5,7 @@ import { existsSync, mkdirSync, writeFileSync } from 'node:fs'
 import { createServer } from 'node:net'
 import { join } from 'node:path'
 
-import { processIdentity, ownEnv } from '@benfeather-skills/engine-runtime'
+import { processIdentity, ownEnv } from '@agent-tools/engine-runtime'
 import { expect, it } from 'vitest'
 
 import type { Context } from '../../src/core/operations.ts'

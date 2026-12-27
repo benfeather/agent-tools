@@ -3,7 +3,7 @@
 import { writeFileSync } from 'node:fs'
 import { join } from 'node:path'
 
-import { run } from '@benfeather-skills/engine-runtime'
+import { run } from '@agent-tools/engine-runtime'
 
 import { valueAt } from '../core/narrow.ts'
 import { onPath } from '../core/on-path.ts'

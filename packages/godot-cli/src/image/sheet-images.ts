@@ -1,7 +1,7 @@
 // The images a contact sheet tiles, found before anything is drawn, so a sheet never replaces one.
 import { existsSync, realpathSync } from 'node:fs'
 
-import { ToolError } from '@benfeather-skills/engine-runtime'
+import { ToolError } from '@agent-tools/engine-runtime'
 
 import type { Context } from '../core/operations.ts'
 import { imageArgument } from './paths.ts'

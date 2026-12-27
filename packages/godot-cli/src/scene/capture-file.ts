@@ -2,7 +2,7 @@
 // the lens and the settle's tuning, and how either file is read.
 import { readFileSync } from 'node:fs'
 
-import { ToolError } from '@benfeather-skills/engine-runtime'
+import { ToolError } from '@agent-tools/engine-runtime'
 import { z } from 'zod'
 
 import { localPath } from '../core/context.ts'

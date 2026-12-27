@@ -1,4 +1,4 @@
-import { ownEnv } from '@benfeather-skills/engine-runtime'
+import { ownEnv } from '@agent-tools/engine-runtime'
 import { afterEach, expect, it } from 'vitest'
 
 import { checkLinks } from '../../src/checks/links.ts'

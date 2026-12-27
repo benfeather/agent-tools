@@ -4,7 +4,7 @@ import { spawn } from 'node:child_process'
 import { mkdirSync, writeFileSync } from 'node:fs'
 import { join } from 'node:path'
 
-import { processIdentity, ownEnv } from '@benfeather-skills/engine-runtime'
+import { processIdentity, ownEnv } from '@agent-tools/engine-runtime'
 import { afterEach, expect, it, vi } from 'vitest'
 
 import type { Context } from '../../src/core/operations.ts'

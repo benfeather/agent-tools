@@ -1,6 +1,6 @@
 // A GPU run's lease: held while it runs, and never queued for from inside a run that would deadlock.
-import { gpuPool, poolReport, poolStatus, type Workspace } from '@benfeather-skills/engine-runtime'
-import { testLimitMs, until } from '@benfeather-skills/vitest-setup/waits'
+import { gpuPool, poolReport, poolStatus, type Workspace } from '@agent-tools/engine-runtime'
+import { testLimitMs, until } from '@agent-tools/vitest-setup/waits'
 import { expect, it, vi } from 'vitest'
 
 import { checkout } from '../src/checkout.ts'

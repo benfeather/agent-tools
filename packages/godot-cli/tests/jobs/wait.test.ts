@@ -1,7 +1,7 @@
 import { join } from 'node:path'
 
-import { atomicJson, run } from '@benfeather-skills/engine-runtime'
-import { steppedClock } from '@benfeather-skills/engine-runtime/testing'
+import { atomicJson, run } from '@agent-tools/engine-runtime'
+import { steppedClock } from '@agent-tools/engine-runtime/testing'
 import { afterEach, expect, it, vi } from 'vitest'
 import { z } from 'zod'
 

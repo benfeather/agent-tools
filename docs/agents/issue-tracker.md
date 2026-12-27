@@ -1,6 +1,6 @@
 # Issue tracker: GitHub
 
-Issues and specs for this repo live as GitHub issues on `benfeather/benfeather-skills`, the only tracker. Use the `gh` CLI for all operations, and read with `--json`: in an agent's shell, a plain `gh issue view` prints nothing.
+Issues and specs for this repo live as GitHub issues on `benfeather/agent-tools`, the only tracker. Use the `gh` CLI for all operations, and read with `--json`: in an agent's shell, a plain `gh issue view` prints nothing.
 
 ## Conventions
 
@@ -14,7 +14,11 @@ Issues and specs for this repo live as GitHub issues on `benfeather/benfeather-s
 - **Apply / remove labels**: `gh issue edit <number> --add-label "..."` / `--remove-label "..."`
 - **Close**: post the explanation with `gh issue comment <number> --body "..."`, then `gh issue close <number>`. On an already-closed issue, `gh issue close --comment` drops the comment and still exits 0.
 
-Infer the repo from `git remote -v`; `gh` does this automatically when run inside a clone. File issues only into `benfeather/benfeather-skills`, never into `mattpocock/skills`, the repo the baseline skills come from.
+Infer the repo from `git remote -v`; `gh` does this automatically when run inside a clone. File an issue about a skill, or about an eval's fixture, on [benfeather/skills](https://github.com/benfeather/skills), where they live, not here.
+
+## Numbers from before the split
+
+These packages lived in [benfeather/skills](https://github.com/benfeather/skills) until v0.8.1. A `skills#<n>` in a commit message, and a bare `#<n>` in code or docs written before then, is an issue there. GitHub redirects the ones moved here.
 
 ## When a skill says "publish to the issue tracker"
 

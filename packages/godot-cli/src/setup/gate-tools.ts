@@ -1,4 +1,4 @@
-import { asToolError } from '@benfeather-skills/engine-runtime'
+import { asToolError } from '@agent-tools/engine-runtime'
 
 import { config } from '../core/config.ts'
 import { devEnvironment, usesNix } from '../core/dev-shell.ts'

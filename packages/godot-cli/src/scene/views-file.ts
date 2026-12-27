@@ -1,6 +1,6 @@
 // A views file: the scene a photo shoot draws and its named views, each a camera and the project
 // state the setup hook applies for it. scene views reads it.
-import { ToolError } from '@benfeather-skills/engine-runtime'
+import { ToolError } from '@agent-tools/engine-runtime'
 import { z } from 'zod'
 
 import { anglesOf, forwardOf, towards, type Vec3 } from './camera-aim.ts'

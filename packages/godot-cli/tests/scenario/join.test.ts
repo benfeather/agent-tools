@@ -1,5 +1,5 @@
 // Which plays may join a run's others, and what a join holds of the machine and the checkout.
-import { ownEnv, poolStatus, repositoryPool, ToolError } from '@benfeather-skills/engine-runtime'
+import { ownEnv, poolStatus, repositoryPool, ToolError } from '@agent-tools/engine-runtime'
 import { afterEach, expect, it, vi } from 'vitest'
 
 import { engineClaims } from '../../src/core/engine-limits.ts'

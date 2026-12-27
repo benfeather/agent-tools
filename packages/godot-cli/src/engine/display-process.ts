@@ -1,4 +1,4 @@
-import { fullOutput, ToolError, type ProcessResult } from '@benfeather-skills/engine-runtime'
+import { fullOutput, ToolError, type ProcessResult } from '@agent-tools/engine-runtime'
 
 import type { Display } from './display-server.ts'
 import { withDisplay } from './private-display.ts'

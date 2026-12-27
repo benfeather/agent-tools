@@ -9,7 +9,7 @@ import {
   type ProcessResult,
   type Workspace,
   ownEnv,
-} from '@benfeather-skills/engine-runtime'
+} from '@agent-tools/engine-runtime'
 
 import { config } from './config.ts'
 import { holderName, insideOf, type AdmissionContext } from './engine-admission.ts'

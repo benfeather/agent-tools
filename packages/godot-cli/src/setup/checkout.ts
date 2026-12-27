@@ -1,7 +1,7 @@
 import { existsSync } from 'node:fs'
 import { join } from 'node:path'
 
-import { atomicJson, ToolError } from '@benfeather-skills/engine-runtime'
+import { atomicJson, ToolError } from '@agent-tools/engine-runtime'
 import { z } from 'zod'
 
 import { projectConfigSchema } from '../core/config.ts'

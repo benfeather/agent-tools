@@ -15,7 +15,7 @@ import {
   type ProcessResult,
   type Run,
   type Workspace,
-} from '@benfeather-skills/engine-runtime'
+} from '@agent-tools/engine-runtime'
 
 import { blenderCommand, locateBlender, tooOldRefusal, type ScriptRun } from './blender.ts'
 import { blenderCaller, blenderEngine, threadEnv } from './limits.ts'

@@ -1,5 +1,5 @@
 // Godot's embedded mode, which draws a run on macOS with no window: what each version needs for it.
-import { ownEnv } from '@benfeather-skills/engine-runtime'
+import { ownEnv } from '@agent-tools/engine-runtime'
 import { expect, it } from 'vitest'
 
 import { embeddedArgs, embeddedVersion } from '../../src/engine/mac-embedded.ts'

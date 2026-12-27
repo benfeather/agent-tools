@@ -25,7 +25,7 @@ import {
   ToolError,
   type LockOwner,
   ownEnv,
-} from '@benfeather-skills/engine-runtime'
+} from '@agent-tools/engine-runtime'
 
 import { stateFolder } from './context.ts'
 import type { HeldLease } from './held-lease.ts'

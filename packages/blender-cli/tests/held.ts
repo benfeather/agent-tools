@@ -12,12 +12,12 @@ import {
   type PoolReport,
   type Run,
   type Workspace,
-} from '@benfeather-skills/engine-runtime'
+} from '@agent-tools/engine-runtime'
 import {
   fakeMachine,
   heldLaunch,
   type FakeMachineOptions,
-} from '@benfeather-skills/engine-runtime/testing'
+} from '@agent-tools/engine-runtime/testing'
 
 import { blenderCaller, blenderPool } from '../src/limits.ts'
 

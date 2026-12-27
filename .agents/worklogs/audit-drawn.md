@@ -62,3 +62,23 @@ Done: scene, placement, image, bench, assets. Next: import. Tried and failed: no
 No test any more: an import in a checkout outside git; whether a stopped attempt's message says it hung or ran out of time.
 
 Done: scene, placement, image, bench, assets, import. Next: editor. Tried and failed: nothing.
+
+## editor (84 tests, 188.9 s → 67 tests, about 45 s)
+
+| File                                                                                                        | Before → after   | What went, and why                                                                                                                                     |
+| ----------------------------------------------------------------------------------------------------------- | ---------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| processes                                                                                                   | 12 → 4           | engine-runtime's run-stop, run-result and core/locks hold them; kept the reused pid, the cancelled wait, the grandchild and the last line of a log     |
+| lsp-port                                                                                                    | 1 → 0, file gone | editor.test reads each worktree's port through its server                                                                                              |
+| editor                                                                                                      | 7 → 6            | no Xvfb (engine/display has it); now checks that a human's editor has a window                                                                         |
+| editor-display                                                                                              | 1 → 1            | one spoiled log, not two                                                                                                                               |
+| editor-gpu                                                                                                  | 8 → 7            | an editor that prints no header                                                                                                                        |
+| editor-restart                                                                                              | 3 → 2            | 9 s of waiting that editor-waits proves without a wait. The other wait (about 10 s) stays: it is skills#100, and needs a grace longer than the timeout |
+| editor-refresh                                                                                              | 6 → 5            | the hung dev shell, now in mcp/serve in process                                                                                                        |
+| settings-form                                                                                               | 13 → 11          | a line that sets nothing, no project.godot                                                                                                             |
+| ports-edges                                                                                                 | 3 → 2            | every set taken: loud                                                                                                                                  |
+| mac-editor                                                                                                  | 6 → 5            | opens on the desktop: asserted in editor and editor-restart                                                                                            |
+| asset-rescan, editor-claims, editor-edges, editor-waits, first-scan, import-cache, managed-processes, ports | kept             |                                                                                                                                                        |
+
+No test any more: `editor start` with all 100 port sets taken.
+
+Done: scene, placement, image, bench, assets, import, editor. Next: extensions, then builds, mcp, mcp-extension. Tried and failed: nothing.

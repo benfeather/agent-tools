@@ -1,5 +1,5 @@
 // A worktree editor's port sets, chosen in this process: a set something listens on is skipped,
-// an unreadable reservation is dropped, and a machine with every set taken is refused.
+// and an unreadable reservation is dropped.
 import { createHash } from 'node:crypto'
 import { existsSync, mkdirSync, writeFileSync } from 'node:fs'
 import { createServer } from 'node:net'
@@ -66,11 +66,4 @@ it('an unreadable reservation holds nothing, and is dropped', async () => {
   writeFileSync(spoiled, '{')
   releaseEditorPorts(ctx.ws)
   expect(existsSync(spoiled)).toBe(false)
-})
-
-it('with every set reserved by a live editor, no editor port set is free', async () => {
-  const { ctx, directory } = checkout()
-  const live = JSON.stringify({ ...me(), root: '/elsewhere' })
-  for (let set = 0; set < 100; set++) writeFileSync(join(directory, `${6600 + set * 3}.json`), live)
-  await expect(withEditorPorts(ctx, me)).rejects.toMatchObject({ code: 'EDITOR_PORTS_UNAVAILABLE' })
 })

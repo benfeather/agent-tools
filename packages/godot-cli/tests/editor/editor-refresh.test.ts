@@ -1,9 +1,7 @@
-// What reaches an open editor through its MCP server: a refresh, the scripts written to it, and the
-// dev shell the server starts in.
-import { readFileSync, writeFileSync } from 'node:fs'
+// What reaches an open editor through its MCP server: a refresh, and the scripts written to it.
+import { readFileSync } from 'node:fs'
 import { join } from 'node:path'
 
-import { ownEnv } from '@agent-tools/engine-runtime'
 import { afterEach, expect, it } from 'vitest'
 import { z } from 'zod'
 
@@ -107,23 +105,4 @@ it('script-write stops at the first call that fails, before writing the next scr
   expect(cli(root, ['mcp', 'script-write', '.tmp/a.gd'], f.env()).error?.code).toBe(
     'INVALID_ARGUMENT',
   )
-})
-
-it('the Godot server gives up on an offline dev shell after its cap and enters it online', async () => {
-  const { root, f } = project()
-  // The profile asks for Nix; the fake one hangs offline and answers online.
-  writeFileSync(
-    join(root, 'godot-cli.json'),
-    JSON.stringify({ version: 1, devShell: 'nix', editor: { mainCheckoutOnly: true } }),
-  )
-  await humanEditor(f, root)
-  // The cap is 10 s; a second keeps the test short.
-  const env = f.env({ PATH: `${f.bin}:${ownEnv()['PATH']}`, GODOT_CLI_OFFLINE_SHELL_MS: '1000' })
-  const calls = join(f.dir, 'calls.json')
-  writeFileSync(calls, JSON.stringify({ calls: [{ name: 'editor_get_console' }] }))
-  expect(cli(root, ['mcp', 'call', '--input', calls], env).error).toBeNull()
-  const log = readFileSync(join(root, '.tmp/logs/mcp.log'), 'utf8')
-  expect(log).toContain('dev shell not ready offline (took over 1 s); entering it online')
-  expect(log).toContain('dev shell ready online')
-  expect(recordedCalls(f).map((c) => c.name)).toContain('editor_get_console')
 })

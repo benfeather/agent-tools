@@ -3,7 +3,7 @@
   "configVersion": 1,
   "workspaces": {
     "": {
-      "name": "benfeather-skills",
+      "name": "agent-tools",
       "devDependencies": {
         "@eslint-community/eslint-plugin-eslint-comments": "^4.8.1",
         "fallow": "^3.54.0",

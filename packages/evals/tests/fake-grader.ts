@@ -1,4 +1,4 @@
-import { waitLimitMs } from '@benfeather-skills/vitest-setup/waits'
+import { waitLimitMs } from '@agent-tools/vitest-setup/waits'
 import { writeFile } from 'node:fs/promises'
 import { join } from 'node:path'
 

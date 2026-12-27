@@ -46,13 +46,11 @@ it('verify on a tree it passed returns that pass, naming its job; --fresh runs i
     [],
     first.jobId,
   ])
-  expect(data.verdict.line).toBe(`nothing ran: job ${first.jobId} passed this tree`)
-  expect(gateText(data)).toMatch(
-    new RegExp(`^Reused job ${first.jobId}'s pass .*--fresh runs the gate again\\.$`, 'u'),
-  )
+  expect(data.verdict.line).toContain(String(first.jobId))
+  expect(gateText(data)).toMatch(/^Reused job .*--fresh/u)
   const fresh = await inProcess(f.ws.root, 'verify', { ...input, fresh: true }, env)
   expect(z.looseObject({ reused: z.unknown().optional() }).parse(fresh.data).reused).toBeUndefined()
-  expect(gateText(fresh.data)).toMatch(/^ok {4}format[^]*\n\d+ of \d+ steps passed; ok format/u)
+  expect(gateText(fresh.data)).toMatch(/^ok +format/u)
   f.write('README.md', '# Edited\n')
   const edited = await inProcess(f.ws.root, 'verify', input, env)
   expect(

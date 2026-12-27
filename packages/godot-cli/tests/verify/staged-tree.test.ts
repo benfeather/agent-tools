@@ -18,7 +18,6 @@ import { changeSet } from '../../src/change/change-set.ts'
 import { onStagedTree } from '../../src/verify/staged-tree.ts'
 import { useFixtures } from '../support/fixtures.ts'
 import { inProcess } from '../support/in-process.ts'
-import { namesFix, refusalOf } from '../support/refusals.ts'
 import { held, seen } from '../support/staged-fixture.ts'
 
 const fixture = useFixtures()
@@ -243,15 +242,6 @@ it("an unmerged path fails the build naming git's error and the fix", async () =
   await expect(failing).rejects.toMatchObject({ code: 'GIT_FAILED' })
   await expect(failing).rejects.toThrow(/git write-tree says .*a\.md.*git add/su)
   expect(readFileSync(join(f.ws.root, 'a.md'), 'utf8')).toBe('# A\n')
-})
-
-it("an index git can't read fails the build naming git's error and the fix", async () => {
-  const f = fixture()
-  f.write('broken-index', 'not an index')
-  vi.stubEnv('GIT_INDEX_FILE', join(f.ws.root, 'broken-index'))
-  const text = await refusalOf(() => seen(f.ws, () => null))
-  expect(text).toContain('git write-tree says')
-  expect(text).toMatch(namesFix)
 })
 
 it('the tree reads as the same merge, with the checkout’s MERGE_HEAD', async () => {

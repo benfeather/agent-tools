@@ -35,6 +35,7 @@ afterAll(() => {
  */
 async function answered(argv: readonly string[]) {
   rmSync(startNote, { force: true })
+  process.exitCode = 0
   vi.stubEnv('GODOT', godot)
   const printed: unknown[] = []
   for (const method of ['log', 'error'] as const)
@@ -72,10 +73,17 @@ const helps = [
   ...builtInNames.map((name) => name.split(' ').concat('--schema')),
 ]
 
-it.each(helps.map((argv) => [argv]))('%j prints help and starts no Godot', async (argv) => {
-  const { code, printed, started } = await answered(argv)
-  expect({ code, started }).toEqual({ code: 0, started: false })
-  expect(printed).not.toBe('')
+it('every help and schema request prints and starts no Godot', async () => {
+  for (const argv of helps) {
+    // oxlint-disable-next-line eslint/no-await-in-loop -- one at a time: each call owns the console and the exit code
+    const { code, printed, started } = await answered(argv)
+    expect({ argv, code, started, silent: printed === '' }).toEqual({
+      argv,
+      code: 0,
+      started: false,
+      silent: false,
+    })
+  }
 })
 
 const mistakes = [
@@ -98,8 +106,15 @@ it('a word short of its group is told the operations that end in it, though none
   expect(printed).toContain('Did you mean: scene shot?')
 })
 
-it.each(mistakes.map((argv) => [argv]))('%j is refused and starts no Godot', async (argv) => {
-  const { code, printed, started } = await answered(argv)
-  expect({ refused: code !== 0, started }).toEqual({ refused: true, started: false })
-  expect(printed).not.toBe('')
+it('every mistake is refused and starts no Godot', async () => {
+  for (const argv of mistakes) {
+    // oxlint-disable-next-line eslint/no-await-in-loop -- one at a time: each call owns the console and the exit code
+    const { code, printed, started } = await answered(argv)
+    expect({ argv, refused: code !== 0, started, silent: printed === '' }).toEqual({
+      argv,
+      refused: true,
+      started: false,
+      silent: false,
+    })
+  }
 })

@@ -10,6 +10,9 @@ import { spawnExec } from '../src/exec.ts'
 import { git, makeRepo, skillFile, writeFiles } from './git-repo.ts'
 import { CONDITIONS, FIXTURES } from './harness-fixtures.ts'
 
+/** A fixture that keeps the shared instructions. */
+const NO_LINE = { headlessLine: undefined }
+
 let root = ''
 let context: BuildContext | undefined
 let pluginCommit = ''
@@ -285,10 +288,14 @@ describe('buildCondition', () => {
 describe('withCondition', () => {
   it('builds a named condition with its planted skills, and removes it afterwards', async () => {
     const canary = join(FIXTURES, 'skills', 'canary-7c1e')
-    const seen = await withCondition({ condition: 'none', plant: [canary] }, async (condition) => {
-      await access(join(condition.skillsDir, 'canary-7c1e', 'SKILL.md'))
-      return condition
-    })
+    const seen = await withCondition(
+      { condition: 'none', plant: [canary] },
+      NO_LINE,
+      async (condition) => {
+        await access(join(condition.skillsDir, 'canary-7c1e', 'SKILL.md'))
+        return condition
+      },
+    )
     expect(seen.skills).toEqual(['canary-7c1e'])
     await expect(access(seen.skillsDir)).rejects.toMatchObject({ code: 'ENOENT' })
   })
@@ -296,6 +303,7 @@ describe('withCondition', () => {
   it('reads any other condition as a folder', async () => {
     const seen = await withCondition(
       { condition: join(CONDITIONS, 'greeting-style'), plant: [] },
+      NO_LINE,
       async (condition) => condition,
     )
     expect(seen.name).toBe('greeting-style')
@@ -306,7 +314,7 @@ describe('withCondition', () => {
     ['a commit', { commit: 'HEAD' }],
   ])('refuses %s for a condition other than ours', async (_, given) => {
     const seen = async (condition: string) =>
-      withCondition({ condition, plant: [], ...given }, async (each) => each)
+      withCondition({ condition, plant: [], ...given }, NO_LINE, async (each) => each)
     await expect(seen('none')).rejects.toMatchObject({ reason: 'bad-condition' })
     await expect(seen(join(CONDITIONS, 'greeting-style'))).rejects.toMatchObject({
       reason: 'bad-condition',
@@ -315,14 +323,18 @@ describe('withCondition', () => {
 
   it('refuses to add a line to a condition folder’s instructions', async () => {
     const request = { condition: join(CONDITIONS, 'greeting-style'), plant: [], instruct: 'Hi.' }
-    await expect(withCondition(request, async (condition) => condition)).rejects.toMatchObject({
+    await expect(
+      withCondition(request, NO_LINE, async (condition) => condition),
+    ).rejects.toMatchObject({
       reason: 'bad-condition',
     })
   })
 
   it('refuses to plant skills in a condition folder', async () => {
     const request = { condition: join(CONDITIONS, 'greeting-style'), plant: [root] }
-    await expect(withCondition(request, async (condition) => condition)).rejects.toMatchObject({
+    await expect(
+      withCondition(request, NO_LINE, async (condition) => condition),
+    ).rejects.toMatchObject({
       reason: 'bad-condition',
     })
   })

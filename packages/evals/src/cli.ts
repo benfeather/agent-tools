@@ -143,6 +143,7 @@ try {
     const { condition: chosen, plant, runs, skills, commit, as, instruct } = values
     const { dir, run, ending } = await withCondition(
       { condition: chosen, plant, skills, commit, as, instruct },
+      fixture,
       (condition) =>
         runFixture(
           {

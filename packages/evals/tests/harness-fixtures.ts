@@ -1,6 +1,7 @@
+import { cp, readFile, writeFile } from 'node:fs/promises'
 import { join } from 'node:path'
 
-import { spawnExec } from '../src/exec.ts'
+import { type Exec, spawnExec } from '../src/exec.ts'
 import { type Condition, loadCondition } from '../src/load-condition.ts'
 import { type Fixture, loadFixture } from '../src/load-fixture.ts'
 import type { HostState } from '../src/run-record.ts'
@@ -26,6 +27,26 @@ export async function loadGreet(): Promise<{ fixture: Fixture; condition: Condit
     loadCondition(join(CONDITIONS, 'greeting-style')),
   ])
   return { fixture, condition }
+}
+
+/**
+ * Loads a copy of the synthetic greet task whose `fixture.json` has more fields.
+ *
+ * @param parent - The folder the copy goes in.
+ * @param fields - The fields.
+ * @param exec - Runs git.
+ * @returns The fixture.
+ */
+export async function greetWith(
+  parent: string,
+  fields: object,
+  exec: Exec = spawnExec,
+): Promise<Fixture> {
+  const dir = join(parent, 'synthetic-greet')
+  await cp(join(TASKS, 'synthetic-greet'), dir, { recursive: true })
+  const json: unknown = JSON.parse(await readFile(join(dir, 'fixture.json'), 'utf8'))
+  await writeFile(join(dir, 'fixture.json'), JSON.stringify(Object.assign({}, json, fields)))
+  return loadFixture(dir, exec)
 }
 
 /**

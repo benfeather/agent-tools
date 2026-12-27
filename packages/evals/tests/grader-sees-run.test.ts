@@ -1,4 +1,4 @@
-import { cp, mkdtemp, readFile, rm, writeFile } from 'node:fs/promises'
+import { mkdtemp, rm } from 'node:fs/promises'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 
@@ -9,7 +9,7 @@ import { type Fixture, loadFixture } from '../src/load-fixture.ts'
 import { registrationOf } from '../src/registration.ts'
 import { fakeGradingContext, inProcessExec } from './fake-grader.ts'
 import { writeFakeRuns } from './fake-runs.ts'
-import { GREET_FIX, TASKS } from './harness-fixtures.ts'
+import { GREET_FIX, greetWith, TASKS } from './harness-fixtures.ts'
 
 const GREET = join(TASKS, 'synthetic-greet')
 
@@ -24,21 +24,6 @@ beforeAll(async () => {
 afterAll(async () => {
   await rm(work, { recursive: true, force: true })
 })
-
-/**
- * Loads a copy of the greet fixture whose `fixture.json` has more fields.
- *
- * @param name - The copy's folder, under the test's work folder.
- * @param fields - The fields.
- * @returns The fixture.
- */
-async function greetWith(name: string, fields: object): Promise<Fixture> {
-  const dir = join(work, name, 'synthetic-greet')
-  await cp(GREET, dir, { recursive: true })
-  const json: object = JSON.parse(await readFile(join(GREET, 'fixture.json'), 'utf8'))
-  await writeFile(join(dir, 'fixture.json'), JSON.stringify({ ...json, ...fields }))
-  return loadFixture(dir, inProcessExec)
-}
 
 /**
  * Grades a run of a skill, whose transcript holds a reply naming it, against one of no skill.
@@ -61,7 +46,10 @@ async function inputsOf(fixture: Fixture, name: string): Promise<string[]> {
 
 describe('a fixture whose grader sees the runs', () => {
   it('shows it each run’s reply, blinded', async () => {
-    const inputs = await inputsOf(await greetWith('opted-in', { graderSeesRun: true }), 'opted-in')
+    const inputs = await inputsOf(
+      await greetWith(join(work, 'opted-in'), { graderSeesRun: true }, inProcessExec),
+      'opted-in',
+    )
     expect(inputs.length).toBeGreaterThan(0)
     for (const input of inputs) {
       expect(input).toContain('Greets by name.\n')
@@ -72,8 +60,8 @@ describe('a fixture whose grader sees the runs', () => {
   it('is registered apart from one whose grader does not', async () => {
     const [asShipped, off, on] = await Promise.all([
       loadFixture(GREET, inProcessExec),
-      greetWith('off', { graderSeesRun: false }),
-      greetWith('on', { graderSeesRun: true }),
+      greetWith(join(work, 'off'), { graderSeesRun: false }, inProcessExec),
+      greetWith(join(work, 'on'), { graderSeesRun: true }, inProcessExec),
     ])
     expect(registrationOf(off)).toBe(registrationOf(asShipped))
     expect(registrationOf(on)).not.toBe(registrationOf(asShipped))

@@ -26,7 +26,8 @@ at its repo's HEAD (default: skills/ at the root of the current repo), or at
 --commit. --as names that build, so one cohort can hold two: --as current
 --commit <rev>, and --as rewritten. --plant adds a skill folder to a built
 condition, and --instruct a line to its user-level instructions; any other
---condition is a condition folder. The harness's
+--condition is a condition folder. A fixture's "headlessLine" replaces a built
+condition's shared instructions. The harness's
 credential comes from the environment: CLAUDE_CODE_OAUTH_TOKEN (claude
 setup-token) or ANTHROPIC_API_KEY for claude, CODEX_API_KEY or
 CODEX_ACCESS_TOKEN for codex. On Linux the agent is sealed: it sees its clone, its
@@ -51,7 +52,7 @@ Grades every run of the fixture under <runs>/<fixture>/: replays the fixture's
 checks and counts on each run that has no recorded results, has a grader judge each
 cross-condition pair of runs blind, at medium effort, and writes scorecard.json and
 scorecard.md there. Prints the scorecard. Refuses runs made under another
-rubric, keep rule, checks, check scripts or counts. Needs the grader's credential.
+rubric, keep rule, checks, check scripts, counts or headlessLine. Needs the grader's credential.
 A check that asks a question is answered by the default grader, whatever --grader
 says. When it can't answer, the command exits 2 and that run's checks stay unrecorded.
 A fixture with "graderSeesRun": true also shows the grader each run's final
@@ -120,8 +121,8 @@ Replays the fixture's checks and behaviour counts on its recorded runs, for one
 that misread the outcome or gave way on a busy machine, or a count just declared,
 and records what they find beside what they found before. Runs made before the
 checks or counts changed are amended to them, and scorecard then grades them, naming the amendment, on the judgements they have.
-Refuses, changing nothing, when the rubric, keep rule or graderSeesRun changed
-too, or when no commit of the fixture's repo holds the version a run was made
+Refuses, changing nothing, when the rubric, keep rule, graderSeesRun or
+headlessLine changed too, or when no commit of the fixture's repo holds the version a run was made
 under. When no run needs amending, replays every run's. Existing scorecards
 and pools are renamed superseded-<time>-…; make them again with scorecard. Needs the
 grader's credential only when a check asks a question.

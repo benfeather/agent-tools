@@ -15,6 +15,7 @@ import { EvalsError } from './evals-error.ts'
 import { type Exec, spawnExec } from './exec.ts'
 import { git } from './git.ts'
 import { type Condition, loadCondition } from './load-condition.ts'
+import type { Fixture } from './load-fixture.ts'
 
 /** The conditions every skill is judged against: no skills, the pinned third-party skills, and ours. */
 export const BUILT_CONDITIONS = ['none', 'upstream', 'ours'] as const
@@ -42,6 +43,8 @@ export interface BuildRequest extends OursBuild {
   readonly plant: readonly string[]
   /** A line added to the shared instructions, standing in for what a user would type first. */
   readonly instruct?: string | undefined
+  /** What the instructions say in place of the shared ones; undefined keeps those. */
+  readonly headlessLine?: string | undefined
   /** An empty or missing folder to build the condition in. */
   readonly dir: string
 }
@@ -297,8 +300,8 @@ async function addSource(
 
 /**
  * Builds a condition folder from its pinned sources: each source's skills but those it excludes,
- * namespaced `<source>:<skill>`, the planted skills as they are, and the shared instructions
- * with the line the request adds. `ours` is its skills folder at a commit of its repo, HEAD by default. Every condition built from the same config and commits is the same.
+ * namespaced `<source>:<skill>`, the planted skills as they are, and the shared instructions,
+ * or the headless line replacing them, with the line the request adds. `ours` is its skills folder at a commit of its repo, HEAD by default. Every condition built from the same config and commits is the same.
  *
  * @param request - The condition, the skills to plant, the folder, and which build `ours` is.
  * @param context - The config, git and the folder it is run in.
@@ -311,7 +314,7 @@ export async function buildCondition(
   request: BuildRequest,
   context: BuildContext,
 ): Promise<Condition> {
-  const { plant, dir, instruct } = request
+  const { plant, dir, instruct, headlessLine } = request
   const name = nameOf(request)
   const sources = await sourcesOf(request, context)
   const skillsDir = join(dir, 'skills')
@@ -330,7 +333,8 @@ export async function buildCondition(
       }),
     ),
   )
-  const { instructions } = context.config
+  const instructions =
+    headlessLine === undefined ? context.config.instructions : `${headlessLine}\n`
   await writeFile(
     join(dir, 'AGENTS.md'),
     instruct === undefined ? instructions : `${instructions}\n${instruct}\n`,
@@ -358,6 +362,8 @@ export interface ConditionChoice extends OursBuild {
  * reads a condition folder, and hands it to `use`. A built condition is deleted afterwards.
  *
  * @param choice - The condition and the skills to plant.
+ * @param fixture - The fixture it is for, whose headless line a built condition takes; a condition
+ *   folder states its own instructions.
  * @param use - What to do with it.
  * @returns What `use` returns.
  * @throws EvalsError `bad-condition` when a condition folder is given skills to plant, a line, a
@@ -365,6 +371,7 @@ export interface ConditionChoice extends OursBuild {
  */
 export async function withCondition<T>(
   choice: ConditionChoice,
+  fixture: Pick<Fixture, 'headlessLine'>,
   use: (condition: Condition) => Promise<T>,
 ): Promise<T> {
   const { condition, plant, instruct, ...build } = choice
@@ -389,7 +396,9 @@ export async function withCondition<T>(
   try {
     const config = await loadConditionsConfig(CONDITIONS_DIR)
     const context = { exec: spawnExec, config, cwd: process.cwd() }
-    return await use(await buildCondition({ name, plant, instruct, dir, ...build }, context))
+    const { headlessLine } = fixture
+    const request = { name, plant, instruct, headlessLine, dir, ...build }
+    return await use(await buildCondition(request, context))
   } finally {
     await rm(dir, { recursive: true, force: true })
   }

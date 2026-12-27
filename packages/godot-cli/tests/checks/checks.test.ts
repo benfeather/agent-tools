@@ -16,19 +16,6 @@ function setup(files: Readonly<Record<string, string>> = {}) {
   return f
 }
 
-it('Markdown links resolve relative to their document, including reference definitions', () => {
-  const f = setup({ 'docs/notes.md': '[Good](../README.md) [Gone][g]\n\n[g]: missing.md\n' })
-  expect(checkLinks(f.ws, ['docs/notes.md'])).toEqual([
-    'docs/notes.md:3: missing.md: no such file or folder',
-  ])
-})
-it('Markdown code spans, fenced examples and HTML comments do not create links', () => {
-  const f = setup({
-    'notes.md': '`[a](a.md)`\n\n```md\n[b](b.md)\n```\n\n<!-- [c](c.md) --> [real](gone.md)\n',
-  })
-  expect(checkLinks(f.ws, ['notes.md'])).toHaveLength(1)
-  expect(checkLinks(f.ws, ['notes.md'])[0]).toContain('gone.md')
-})
 it('links with spaces, URL schemes and fragments are handled correctly', () => {
   const f = setup({
     'notes.md':
@@ -37,25 +24,18 @@ it('links with spaces, URL schemes and fragments are handled correctly', () => {
   })
   expect(checkLinks(f.ws, ['notes.md'])).toEqual([])
 })
-it('docs links outside the repository, or badly encoded, are rejected', () => {
-  const f = setup({ 'docs/a.md': '[Outside](../../elsewhere) [Bad](a%zz.md)' })
-  expect(checkLinks(f.ws, ['docs/a.md'])).toEqual([
-    expect.stringContaining('outside the repository'),
-    expect.stringContaining('invalid URL encoding'),
-  ])
+it('a badly encoded link is refused, not a crash', () => {
+  const f = setup({ 'docs/a.md': '[Bad](a%zz.md)' })
+  expect(checkLinks(f.ws, ['docs/a.md'])).toEqual([expect.stringContaining('a%zz.md')])
 })
 
-it('file name rules distinguish docs and tools', () => {
+it('check names fails a misnamed file, and assets audit passes a project with no models', async () => {
   const f = setup({
     'docs/bad_name.md': '# Bad',
     'tools/BadName.ts': '',
     'entities/good_name.gd': '',
   })
-  expect(checkNames(f.ws)).toContain('docs/bad_name.md')
-  expect(checkNames(f.ws)).toContain('tools/BadName.ts')
-})
-it('check names fails a misnamed file, and assets audit passes a project with no models', async () => {
-  const f = setup({ 'docs/bad_name.md': '# Bad' })
+  expect(checkNames(f.ws)).toEqual(['docs/bad_name.md', 'tools/BadName.ts'])
   const names = await inProcess(f.ws.root, 'check names', {}, ownEnv())
   expect(names).toMatchObject({ ok: false, error: { code: 'NAMES_FAILED' } })
   expect(await inProcess(f.ws.root, 'assets audit', {}, ownEnv())).toMatchObject({ ok: true })

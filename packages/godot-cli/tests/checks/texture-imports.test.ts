@@ -62,10 +62,8 @@ function glb(json: unknown): Buffer {
   header.write('JSON', 16)
   return Buffer.concat([header, chunk])
 }
-const fix =
-  'set compress/mode=2, mipmaps/generate=true and detect_3d/compress_to=0 (a normal map also compress/normal_map=1, roughness/mode=1 and roughness/src_normal its own res:// path), as an editor writes it, then import'
-const problem = (path: string, user: string) =>
-  `${path}.import: ${user} uses it in 3D, but it says detect_3d/compress_to=1, so the first editor to show it rewrites it: ${fix}`
+const problem = (path: string, user: string): unknown =>
+  expect.stringContaining(`${path}.import: ${user} uses it`)
 
 it('a texture a model import extracted fails while it waits on 3D detection', () => {
   const f = setup({

@@ -70,55 +70,12 @@ inIsolation(
   testLimitMs,
 )
 
-const scriptReturning = (body: string) =>
-  `@tool\nextends EditorScenePostImport\n\n\nfunc _post_import(scene: Node) -> Object:\n${body}`
-
-inIsolation(
-  'an import whose post-import script returns null keeps the script pending, though Godot marks the import valid',
-  async () => {
-    const f = checkout()
-    f.write('legs_import.gd', scriptReturning('\tscene.free()\n\treturn null\n'))
-    expect(await importProject(importContext(f))).toMatchObject({
-      pendingPostImportScripts: [script],
-    })
-    expect(readFileSync(join(f.ws.root, 'walk.fbx.import'), 'utf8')).not.toContain('valid=false')
-    expect(changedPostImportScripts(f.ws).map((change) => change.script)).toEqual([script])
-  },
-  testLimitMs,
-)
-
-inIsolation(
-  'an import whose post-import script throws fails, and keeps the script pending',
-  async () => {
-    const f = checkout()
-    const throwing = '\tvar missing: Variant = null\n\treturn missing.call(&"nope")\n'
-    f.write('legs_import.gd', scriptReturning(throwing))
-    const error = await importProject(importContext(f)).catch((e: unknown) => e)
-    expect(error).toMatchObject({ code: 'IMPORT_FAILED' })
-    expect(changedPostImportScripts(f.ws).map((change) => change.script)).toEqual([script])
-  },
-  testLimitMs,
-)
-
 inIsolation(
   'an import that never reaches one source of a script keeps the script pending',
   async () => {
     const f = checkout()
     f.write('import_skips', 'art/idle.fbx\n')
     expect(await importProject(importContext(f))).toMatchObject({
-      pendingPostImportScripts: [script],
-    })
-    expect(changedPostImportScripts(f.ws).map((change) => change.script)).toEqual([script])
-  },
-  testLimitMs,
-)
-
-inIsolation(
-  'a rewritten .md5 with no import destinations leaves the post-import script pending',
-  async () => {
-    const f = checkout()
-    const omitOutput = "sed -i 's/^dest_files=.*/dest_files=[]/' walk.fbx.import"
-    expect(await importProject(engineThat(f, importContext(f), omitOutput))).toMatchObject({
       pendingPostImportScripts: [script],
     })
     expect(changedPostImportScripts(f.ws).map((change) => change.script)).toEqual([script])

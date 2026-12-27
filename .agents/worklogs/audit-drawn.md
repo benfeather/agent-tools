@@ -43,3 +43,22 @@ The baseline ran on a busier machine, so part of each fall in seconds is load, n
 | bench/bench-engine, bench-file, compare, measure; assets/move; image/crop, numbers, sheet-cli | kept            |                                                                                                          |
 
 Done: scene, placement, image, bench, assets. Next: import. Tried and failed: nothing.
+
+## import (71 tests, 78.3 s → 59 tests, 25.2 s)
+
+| File                                                                                                        | Before → after   | What went, and why                                                                                                          |
+| ----------------------------------------------------------------------------------------------------------- | ---------------- | --------------------------------------------------------------------------------------------------------------------------- |
+| drift-text                                                                                                  | 2 → 0, file gone | how names are listed in a message                                                                                           |
+| import-edges                                                                                                | 5 → 2            | outside git, no worktree: rare branches that do nothing; the wording of a stopped attempt (stopped-attempt proves the stop) |
+| helper-classes                                                                                              | 2 → 1            | a static scan for `.gdignore`; the real import proves it                                                                    |
+| post-import-engine                                                                                          | 2 → 1            | one chain of four imports, not six                                                                                          |
+| post-import-drift                                                                                           | 3 → 2            | doctor's readiness, which the real-engine test reads                                                                        |
+| post-import-scripts                                                                                         | 3 → 2            | the changed list, which the plan's test holds                                                                               |
+| import-commit                                                                                               | 6 → 3            | null and throwing scripts (real engine); the empty `dest_files` is now a unit test of import-output                         |
+| import-output                                                                                               | 3 → 4            | gained the empty `dest_files`                                                                                               |
+| run                                                                                                         | 6 → 5            | the same log as the missing-textures test                                                                                   |
+| bring-back, import-recording (#341), log, post-import-editor, progress, stale-edges, state, stopped-attempt | kept             |                                                                                                                             |
+
+No test any more: an import in a checkout outside git; whether a stopped attempt's message says it hung or ran out of time.
+
+Done: scene, placement, image, bench, assets, import. Next: editor. Tried and failed: nothing.

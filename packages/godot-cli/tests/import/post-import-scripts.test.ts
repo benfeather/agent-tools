@@ -23,13 +23,6 @@ const onClose = (close: () => void) => {
 const checkout = () => postImportCheckout(onClose)
 const importContext = (f: Readonly<ReturnType<typeof checkout>>) => contextOf(f, onClose)
 
-it('a script with no recorded hash counts as changed, with every source that uses it', () => {
-  const f = checkout()
-  expect(changedPostImportScripts(f.ws)).toMatchObject([
-    { script, sources: expect.arrayContaining(['walk.fbx', 'art/idle.fbx']) as unknown },
-  ])
-})
-
 it("a warm cache's import plan reimports the sources of a changed script, and no others", () => {
   const f = checkout()
   const { assets, scripts } = planImport(rootContext(f.ws), f.ws.root)

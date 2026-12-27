@@ -113,7 +113,6 @@ inIsolation(
     process.kill(worker, 'SIGKILL')
     await until(() => gone(worker))
     // Nothing stops the copy when its supervisor dies: it runs on in its own process group.
-    await Bun.sleep(300)
     expect(alive(defined(copy))).toBe(true)
     // Starting another job finds the first interrupted and reaps the groups it recorded.
     const next = new Job(f.ws, 'fixture', {})

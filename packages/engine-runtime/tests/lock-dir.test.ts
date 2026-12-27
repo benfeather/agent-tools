@@ -13,10 +13,8 @@ import { join } from 'node:path'
 
 import { afterEach, expect, it, vi } from 'vitest'
 
-import { heartbeatWatches } from '../src/heartbeat-watches.ts'
 import { mutex, newOwner, readOwner, recoverLock, takeLock } from '../src/index.ts'
-import { isAbandoned, releaseLock } from '../src/lock-dir.ts'
-import { staleHeartbeat } from '../src/stale-heartbeat.ts'
+import { releaseLock } from '../src/lock-dir.ts'
 
 // The file system is the seam: a waiter's recovery runs once, just before or just after the taker
 // writes its owner record, as a slow or full disk lets it.
@@ -131,19 +129,6 @@ it("a recovery that finds another's fresh take leaves it whole, though a third w
   expect(readOwner(lock)?.token).toBe(first.token)
 })
 
-it('a stale take recovered here is watched no more', () => {
-  const lock = lockDirectory()
-  const stale = { ...newOwner('dead holder'), pid: 2147483647, namespace: '0:1' }
-  expect(takeLock(lock, stale)).toBe(true)
-  const file = `${lock}/owner.json`
-  const long = new Date(Date.now() - 10 * 60_000)
-  utimesSync(file, long, long)
-  staleHeartbeat(file)
-  recoverLock(lock, stale)
-  expect(existsSync(lock)).toBe(false)
-  expect(heartbeatWatches.has(file)).toBe(false)
-})
-
 it('a recovery leaves the lock while another recovery holds the guard', () => {
   const lock = lockDirectory()
   const stale = { ...newOwner('dead holder'), pid: 2147483647 }
@@ -213,7 +198,7 @@ it('a recovery whose holder released the lock meanwhile has nothing left to remo
   expect(existsSync(`${lock}.recovering`)).toBe(false)
 })
 
-it('a recovery or a take the file system refuses fails with its error, its guard given up', () => {
+it('a recovery the file system refuses fails with its error, its guard given up', () => {
   const lock = lockDirectory()
   deadTake(lock)
   race.beforeRename = () => {
@@ -223,19 +208,6 @@ it('a recovery or a take the file system refuses fails with its error, its guard
     recoverLock(lock, readOwner(lock))
   }).toThrow('EACCES')
   expect(existsSync(`${lock}.recovering`)).toBe(false)
-
-  const other = lockDirectory()
-  race.beforeWrite = () => {
-    throw fsError('EACCES')
-  }
-  expect(() => takeLock(other, newOwner('test'))).toThrow('EACCES')
-  expect(() => takeLock(join(other, 'missing', 'lock'), newOwner('test'))).toThrow(/ENOENT/u)
-})
-
-it('a lock under a file is neither abandoned nor gone, but an error', () => {
-  const file = `${lockDirectory()}.file`
-  writeFileSync(file, '')
-  expect(() => isAbandoned(join(file, 'lock'))).toThrow(/ENOTDIR/u)
 })
 
 it("a release by a take that lost the lock leaves the new holder's take", () => {
@@ -257,16 +229,6 @@ it('a mutex takes over a lock whose holder died, and gives it back', async () =>
   expect(existsSync(lock)).toBe(false)
 })
 
-it('a mutex past its deadline behind a take still writing its owner names no holder', async () => {
-  const lock = lockDirectory()
-  mkdirSync(lock)
-  const waiting = mutex(lock, 'test', undefined, performance.now() - 1)
-  await expect(waiting).rejects.toMatchObject({
-    message: expect.stringContaining('a process starting'),
-    details: { heldBy: [], holder: null },
-  })
-})
-
 it('a recovery whose guard another took between its mkdir and its token backs off', () => {
   const lock = lockDirectory()
   deadTake(lock)
@@ -275,10 +237,4 @@ it('a recovery whose guard another took between its mkdir and its token backs of
   }
   recoverLock(lock, readOwner(lock))
   expect(existsSync(lock)).toBe(true)
-})
-
-it('a recovery of an ownerless lock already gone leaves it gone', () => {
-  const lock = lockDirectory()
-  recoverLock(lock, undefined)
-  expect(existsSync(lock)).toBe(false)
 })

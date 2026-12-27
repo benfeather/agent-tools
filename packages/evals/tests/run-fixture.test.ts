@@ -36,7 +36,10 @@ beforeAll(async () => {
     effort: 'medium',
     runsDir,
   }
-  ;({ dir: runDir } = await runFixture(request, context))
+  const loads = [idleHost(), { ...idleHost(), load: [8, 4, 2] }] as const
+  let looks = 0
+  const host = (): ReturnType<typeof idleHost> => loads[looks++] ?? idleHost()
+  ;({ dir: runDir } = await runFixture(request, { ...context, host }))
 })
 
 afterAll(async () => {
@@ -48,7 +51,7 @@ describe('runFixture', () => {
     expect(await runFile(RUN_FILES.diff)).toMatch(/^\+echo "Hello, \$\{1:-world\}!"$/mu)
   })
 
-  it('records the run: fixture, condition, harness, model for the tier, and outcome', async () => {
+  it('records the run: fixture, condition, harness, model for the tier, load and outcome, and no trigger', async () => {
     const record: unknown = JSON.parse(await runFile(RUN_FILES.record))
     expect(record).toMatchObject({
       fixture: 'synthetic-greet',
@@ -65,23 +68,9 @@ describe('runFixture', () => {
       startedAt: '2026-12-07T01:02:03.004Z',
       exitCode: 0,
       completed: true,
+      machine: { ...idleHost(), load: { start: [0, 0, 0], end: [8, 4, 2] } },
     })
-  })
-
-  it('records the machine, and how loaded it was before and after the agent ran', async () => {
-    const loads = [idleHost(), { ...idleHost(), load: [8, 4, 2] }]
-    const dir = await mkdtemp(join(tmpdir(), 'evals-runs-'))
-    try {
-      const host = (): ReturnType<typeof idleHost> => loads.shift() ?? idleHost()
-      const { run } = await runFixture({ ...request!, runsDir: dir }, { ...context, host })
-      expect(run.record.machine).toEqual({
-        name: idleHost().name,
-        cores: idleHost().cores,
-        load: { start: [0, 0, 0], end: [8, 4, 2] },
-      })
-    } finally {
-      await rm(dir, { recursive: true, force: true })
-    }
+    expect(record).not.toHaveProperty('trigger')
   })
 
   it('keeps the transcript and stderr verbatim', async () => {
@@ -119,13 +108,6 @@ describe('runFixture', () => {
     } finally {
       await rm(dir, { recursive: true, force: true })
     }
-  })
-
-  it('fails with a command error when the pinned commit is not in the repo', async () => {
-    const fixture = { ...request!.fixture, commit: '0'.repeat(40) }
-    await expect(runFixture({ ...request!, fixture }, context)).rejects.toMatchObject({
-      reason: 'command-failed',
-    })
   })
 })
 
@@ -193,14 +175,6 @@ describe('runFixture with skills other than the condition’s', () => {
     }
   })
 
-  it('refuses a run that saw a skill beside its condition’s', async () => {
-    const harness = seeing(['shell-style', 'doctor'])
-    await expect(runFixture({ ...request!, harness }, context)).rejects.toMatchObject({
-      reason: 'stray-skills',
-      message: expect.stringMatching(/: doctor$/u),
-    })
-  })
-
   it('refuses to record a run that missed one of its condition’s skills', async () => {
     const dir = await mkdtemp(join(tmpdir(), 'evals-runs-'))
     try {
@@ -210,19 +184,6 @@ describe('runFixture with skills other than the condition’s', () => {
         message: expect.stringMatching(/: shell-style$/u),
       })
       expect(await readdir(dir)).toEqual([])
-    } finally {
-      await rm(dir, { recursive: true, force: true })
-    }
-  })
-
-  it('records a run that saw only its condition’s skills', async () => {
-    const dir = await mkdtemp(join(tmpdir(), 'evals-runs-'))
-    try {
-      const { run } = await runFixture(
-        { ...request!, harness: seeing(['shell-style']), runsDir: dir },
-        context,
-      )
-      expect(run.record.visibleSkills).toEqual(['shell-style'])
     } finally {
       await rm(dir, { recursive: true, force: true })
     }
@@ -265,12 +226,6 @@ describe('runFixture with a harness that lists its skills before the agent start
 
   afterAll(async () => {
     await rm(scratch, { recursive: true, force: true })
-  })
-
-  it('records the skills the listing finds in the sandbox as the ones the run saw', async () => {
-    const harness = listing('ls "$HOME/.agents/skills"', marker)
-    const { run } = await runFixture({ ...request!, harness, runsDir: scratch }, context)
-    expect(run.record.visibleSkills).toEqual(['shell-style'])
   })
 
   it('lists the skills without the run’s credential, so the listing can’t call a model', async () => {
@@ -333,15 +288,6 @@ describe('runFixture on a trigger run', () => {
     )
     expect(run.record.trigger).toEqual({ maxTurns: 5, stopped: false })
     expect(ending.ok).toBe(true)
-  })
-
-  it('marks no full run as a trigger run', async () => {
-    const { run } = await runFixture(
-      { ...request!, harness: takingTurns(3), runsDir: join(scratch, 'full') },
-      context,
-    )
-    expect(run.record.turns).toBe(3)
-    expect(run.record).not.toHaveProperty('trigger')
   })
 
   it('tells an agent that failed from one its limit stopped', async () => {

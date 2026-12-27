@@ -49,9 +49,8 @@ it('a recovery whose guard was cleared under it owns it no more', () => {
   expect(recovery?.owns()).toBe(false)
 })
 
-it('a guard that vanishes as it is looked at is not abandoned, and one that cannot be made is an error', () => {
+it('a guard that vanishes as it is looked at is not abandoned', () => {
   const guard = guardPath()
   symlinkSync(join(guard, '..', 'gone'), guard)
   expect(enterRecovery(guard)).toBeUndefined()
-  expect(() => enterRecovery(join(`${guard}.missing`, 'guard'))).toThrow(/ENOENT/u)
 })

@@ -73,27 +73,20 @@ it("gives a run a scope in the user manager's slice where systemd is older", asy
   expect(memory.memoryScope(['godot'], limit, env)).not.toContain('--slice-inherit')
 })
 
-it('leaves a run to the watchdog where systemd gives no scope, or is not there or Linux', async () => {
-  for (const [platform, env] of [
-    ['linux', systemd('exit 1')],
-    ['linux', {}],
-    ['darwin', systemd('exit 0')],
-  ] as const) {
+it('leaves a run to the watchdog where systemd gives no scope, or is not there', async () => {
+  for (const env of [systemd('exit 1'), {}]) {
     // oxlint-disable-next-line eslint/no-await-in-loop -- each case loads the module afresh, which resets the last case's
     const memory = await fresh()
     // oxlint-disable-next-line eslint/no-await-in-loop -- onPlatform swaps the platform for one call at a time
-    expect(await onPlatform(platform, () => memory.scopeSupport(env))).toBe('watchdog only')
+    expect(await onPlatform('linux', () => memory.scopeSupport(env))).toBe('watchdog only')
     expect(memory.memoryScope(['godot'], limit, env)).toEqual(['godot'])
   }
-  // Unless told, it reads this process's environment.
-  expect((await fresh()).memoryScope(['godot'])).toEqual(['godot'])
 })
 
 it("caps a scope's MemoryMax at the machine's RAM less its reserve, or half a small one's", async () => {
   const { scopeCeiling } = await fresh()
   expect(scopeCeiling(64 * gib)).toBeGreaterThan(32 * gib)
   expect(scopeCeiling(2 * gib)).toBe(gib)
-  expect(scopeCeiling()).toBeGreaterThan(0)
 })
 
 it('claims a learned peak with headroom, in whole steps, at least one', async () => {

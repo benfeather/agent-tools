@@ -11,7 +11,7 @@ import type { StepRunner } from './steps.ts'
  * @param ctx - The operation's context.
  * @param gd - The GDScript files.
  */
-export async function lintScripts(ctx: Context, gd: readonly string[]): Promise<void> {
+async function lintScripts(ctx: Context, gd: readonly string[]): Promise<void> {
   const profile = config(ctx.ws)
   if (gd.length > 0)
     requireSuccess(

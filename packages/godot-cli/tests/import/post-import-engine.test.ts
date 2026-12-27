@@ -1,10 +1,8 @@
 // On the real engine: editing a post-import script has import reimport its scene, which Godot's own
-// staleness check never would, and an unchanged script reimports nothing; a script that returns
-// null or throws leaves the old scene and the script pending.
+// staleness check never would; a script that returns null or throws leaves the old scene and the script pending.
 import { expect } from 'vitest'
 
 import { execute } from '../../src/core/operations.ts'
-import { changedPostImportScripts } from '../../src/import/post-import-scripts.ts'
 import { importReadiness } from '../../src/import/state.ts'
 import { loadOperations } from '../../src/registry.ts'
 import { useFixtures, withGodot, testLimitMs } from '../support/fixtures.ts'
@@ -54,44 +52,32 @@ function importedTags(root: string): string[] {
 }
 
 withGodot(
-  'editing the post-import script reimports its scene with the new value, and an unchanged one nothing',
+  'an edited post-import script reimports its scene, which keeps its old value while the script returns null or throws',
   async () => {
     const f = fixtures(project)
+    const pending = { ready: false, postImportScripts: [importScript] }
     expect((await execute('import', {}, f.ws.root)).error).toBeNull()
     expect(importedTags(f.ws.root)).toEqual(['first_tag'])
     expect(importReadiness(f.ws)).toMatchObject({ ready: true })
-    expect((await execute('import', {}, f.ws.root)).data).not.toHaveProperty('postImportScripts')
+
+    f.write('legs_import.gd', postImport(['\tscene.free()', '\treturn null']))
+    expect(importReadiness(f.ws)).toMatchObject(pending)
+    const returnsNull = await execute('import', {}, f.ws.root)
+    expect(returnsNull.data).toMatchObject({ pendingPostImportScripts: [importScript] })
+    expect(importedTags(f.ws.root)).toEqual(['first_tag'])
+    expect(importReadiness(f.ws)).toMatchObject(pending)
+
+    const throws = ['\tvar missing: Variant = null', '\treturn missing.call(&"nope")']
+    f.write('legs_import.gd', postImport(throws))
+    expect((await execute('import', {}, f.ws.root)).error).toMatchObject({ code: 'IMPORT_FAILED' })
+    expect(importedTags(f.ws.root)).toEqual(['first_tag'])
+    expect(importReadiness(f.ws)).toMatchObject(pending)
 
     f.write('legs_import.gd', tagging('second_tag'))
-    expect(importReadiness(f.ws)).toMatchObject({
-      ready: false,
-      postImportScripts: [importScript],
-    })
     const again = await execute('import', {}, f.ws.root)
     expect(again.data).toMatchObject({ postImportScripts: [{ script: importScript }] })
     expect(importedTags(f.ws.root)).toEqual(['second_tag'])
     expect(importReadiness(f.ws)).toMatchObject({ ready: true })
-  },
-  testLimitMs,
-)
-
-withGodot(
-  'a post-import script that returns null or throws keeps the old scene, and the script pending',
-  async () => {
-    const f = fixtures(project)
-    expect((await execute('import', {}, f.ws.root)).error).toBeNull()
-    f.write('legs_import.gd', postImport(['\tscene.free()', '\treturn null']))
-    const returnsNull = await execute('import', {}, f.ws.root)
-    expect(returnsNull.data).toMatchObject({ pendingPostImportScripts: [importScript] })
-    expect(importedTags(f.ws.root)).toEqual(['first_tag'])
-    expect(changedPostImportScripts(f.ws)).not.toEqual([])
-    f.write(
-      'legs_import.gd',
-      postImport(['\tvar missing: Variant = null', '\treturn missing.call(&"nope")']),
-    )
-    expect((await execute('import', {}, f.ws.root)).error).toMatchObject({ code: 'IMPORT_FAILED' })
-    expect(importedTags(f.ws.root)).toEqual(['first_tag'])
-    expect(changedPostImportScripts(f.ws)).not.toEqual([])
   },
   testLimitMs,
 )

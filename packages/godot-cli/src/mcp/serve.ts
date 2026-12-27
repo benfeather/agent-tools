@@ -55,7 +55,7 @@ function startLog(ws: Workspace): (line: string) => void {
  * @param env - The environment it runs under.
  * @returns The Godot MCP server's entry file.
  */
-export const serverEntry = (env: Readonly<Record<string, string | undefined>>): string =>
+const serverEntry = (env: Readonly<Record<string, string | undefined>>): string =>
   env['GODOT_CLI_GODOT_MCP_SERVER'] ?? dependencyFile('@npgamedev/godot-mcp-server', 'index.js')
 
 /**

@@ -7,7 +7,7 @@ import { expect, it } from 'vitest'
 
 import { Job } from '../../src/core/jobs.ts'
 import { define, execute, z } from '../../src/core/operations.ts'
-import { failedChecks, pinEvidence } from '../../src/jobs/job-evidence.ts'
+import { pinEvidence } from '../../src/jobs/job-evidence.ts'
 import { loadOperations } from '../../src/registry.ts'
 import { useFixtures } from '../support/fixtures.ts'
 
@@ -39,14 +39,6 @@ it('a failed job is pinned only when the caller accepts its failures', () => {
   const job = failedJob(f.ws, 'the door stuck')
   expect(() => pinEvidence(f.ws, [job.record.id])).toThrow('failed')
   expect(pinEvidence(f.ws, [job.record.id], { acceptFailed: true })).toEndWith('manifest.json')
-})
-
-it("a failed job without a tally is named by its error's code and first line", () => {
-  const f = setup()
-  const checks = failedChecks(failedJob(f.ws, 'the door stuck\nat frame 12').record)
-  expect(checks).toContain('FIXTURE_FAILED')
-  expect(checks).toContain('the door stuck')
-  expect(checks).not.toContain('frame 12')
 })
 
 /**
@@ -120,24 +112,6 @@ it('a job that may read Markdown is refused for a doc edited while it ran', () =
     f.write('README.md', '# Fixture\n\nMore.\n')
   })
   expect(() => pinEvidence(f.ws, [job.record.id])).toThrow('README.md')
-})
-
-it('a refusal names the first ten changed files and counts the rest', () => {
-  const f = setup()
-  const job = passedAcross(f.ws, noMarkdown, () => {
-    for (let i = 0; i < 12; i++) f.write(`game/s${String(i).padStart(2, '0')}.gd`, 'extends Node\n')
-  })
-  expect(() => pinEvidence(f.ws, [job.record.id])).toThrow('game/s09.gd and 2 more;')
-})
-
-it('a record from before per-file digests is refused without names', () => {
-  const f = setup()
-  const job = passedAcross(f.ws, noMarkdown, () => {
-    f.write('docs/a.md', '# A\n')
-  })
-  job.record.provenance = { head: null, dirty: true, contentHash: 'old', changedFiles: [] }
-  job.finish('passed', null)
-  expect(() => pinEvidence(f.ws, [job.record.id])).toThrow('while it ran; verify')
 })
 
 it("a project operation's readsMarkdown reaches its job's evidence", async () => {

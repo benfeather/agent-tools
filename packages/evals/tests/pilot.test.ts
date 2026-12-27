@@ -1,4 +1,4 @@
-import { mkdtemp, readFile, rm } from 'node:fs/promises'
+import { mkdtemp, rm } from 'node:fs/promises'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 
@@ -96,13 +96,6 @@ describe('a pilot of recorded runs', () => {
     await piloting(given)
     const { cost } = await piloting({ ...given, changes: { count: 3 } })
     expect(cost.usd).toBeCloseTo(3 * RUN_USD + 3 * JUDGEMENT_USD, 12)
-  })
-
-  it('writes its result beside the runs, where a driver reads the size', async () => {
-    const given = await recorded('written', SIX)
-    const { made: _, pilots: __, ...result } = await piloting(given)
-    const text = await readFile(join(given.runsDir, greet!.name, 'pilot-none.json'), 'utf8')
-    expect(JSON.parse(text)).toEqual(JSON.parse(JSON.stringify(result)))
   })
 
   it('recommends no cohort too small for the keep rule to settle', async () => {

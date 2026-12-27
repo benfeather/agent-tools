@@ -25,15 +25,6 @@ describe("a run's report", () => {
   )
   const result = { command: [], exitCode: 0, timedOut: false, output: 'done', log: null }
 
-  it('reads no peak and no GPU use from a run nothing measured', () => {
-    expect(runReport(request, result, 1, '/log')).toMatchObject({
-      peakMemoryGB: null,
-      gpu: { lease: false, used: false },
-      slotWaitMs: 0,
-      log: '/log',
-    })
-  })
-
   it('notes a run that opened the GPU without the lease, after the note it came with', () => {
     const usage = { peakMemoryBytes: 1, peakProcessBytes: 1, processPeaks: [], gpuSeen: true }
     const report = runReport(request, { ...result, usage, note: 'Capped.' }, 1, '/log')

@@ -137,18 +137,9 @@ inIsolation('scene shot takes a setup from anywhere in the project, or the job s
   }
 })
 
-inIsolation('scene shot names a setup script that is not there', async () => {
-  const result = await shoot({ setup: 'missing.gd' })
-  expect(result.error?.code).toBe('FILE_NOT_FOUND')
-})
-
-inIsolation.each([
-  ['a result that is not JSON', '{', 'not JSON'],
-  ['no shots', '{"ok":true,"shots":[]}', 'saved no shots'],
-  ['shots godot-cli cannot read', '{"ok":true,"shots":[{"label":3}]}', "can't read"],
-] as const)('scene shot fails on %s', async (_what, written, said) => {
-  const result = await shoot({}, { FAKE_SHOT_RESULT: written })
-  expect(result.error?.message).toContain(said)
+inIsolation('scene shot fails when the runner saved no shots', async () => {
+  const result = await shoot({}, { FAKE_SHOT_RESULT: '{"ok":true,"shots":[]}' })
+  expect(result.error?.message).toContain('saved no shots')
 })
 
 inIsolation('scene shot reports a shot the runner could not take, beside the rest', async () => {

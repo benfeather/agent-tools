@@ -1,54 +1,37 @@
+// The policy steps the gate takes from the profile.
 import { ownEnv } from '@agent-tools/engine-runtime'
 import { afterEach, expect, it } from 'vitest'
 
-import { engineSteps } from '../../src/verify/engine.ts'
 import { policySteps } from '../../src/verify/policies.ts'
-import { lintScripts } from '../../src/verify/source.ts'
-import { fixture, defined } from '../support/fixtures.ts'
+import { fixture } from '../support/fixtures.ts'
 
 const fixtures: ReturnType<typeof fixture>[] = []
 afterEach(() => {
   for (const f of fixtures.splice(0)) f.close()
 })
 
-it("the gate's policy steps follow the profile", async () => {
+/**
+ * The names of the policy steps a gate runs under a profile.
+ * @param profile - The profile; the fixture's own, with every policy, when left out.
+ * @returns The names.
+ */
+function stepsUnder(profile?: object): string[] {
   const f = fixture()
   fixtures.push(f)
+  if (profile !== undefined)
+    f.write('godot-cli.json', JSON.stringify({ version: 1, devShell: 'none', ...profile }))
   const ctx = { ws: f.ws, env: ownEnv(), signal: new AbortController().signal }
-  const steps = policySteps(ctx)
-  expect(steps.map((s) => s.name)).toEqual(['names', 'profile', 'links', 'scenarios', 'assets'])
-  expect(defined(steps[1]).action()).toBeNull()
-  expect(defined(steps[2]).action()).toEqual({ checked: true })
-  await expect(lintScripts(ctx, [])).resolves.toBeUndefined()
-})
+  return policySteps(ctx).map((step) => step.name)
+}
 
-it('a profile without the name and scenario policies runs the profile, links and assets steps alone', () => {
-  const f = fixture()
-  fixtures.push(f)
-  f.write('godot-cli.json', JSON.stringify({ version: 1, devShell: 'none' }))
-  const ctx = { ws: f.ws, env: ownEnv(), signal: new AbortController().signal }
-  expect(policySteps(ctx).map((s) => s.name)).toEqual(['profile', 'links', 'assets'])
-})
-
-it.each([
-  { policies: { links: false }, expected: ['profile', 'assets'] },
-  { policies: { assets: false }, expected: ['profile', 'links'] },
-  { policies: { links: false, assets: false }, expected: ['profile'] },
-])('the gate honours policy overrides $policies', ({ policies, expected }) => {
-  const f = fixture()
-  fixtures.push(f)
-  f.write('godot-cli.json', JSON.stringify({ version: 1, devShell: 'none', policies }))
-  const ctx = { ws: f.ws, env: ownEnv(), signal: new AbortController().signal }
-  const steps = policySteps(ctx)
-  expect(steps.map((step) => step.name)).toEqual(expected)
-  expect(defined(steps.find((step) => step.name === 'profile')).action()).toBeNull()
-})
-
-it("the gate's engine steps play no Godot test or scenario: those run on demand", async () => {
-  const f = fixture()
-  fixtures.push(f)
-  const ctx = { ws: f.ws, env: ownEnv(), signal: new AbortController().signal }
-  const names: string[] = []
-  await engineSteps(ctx, (name) => (names.push(name), Promise.resolve(true)), [])
-  expect(names).toEqual(['import_cache', 'import', 'types', 'bare_load'])
+it('the gate runs the policy steps its profile sets up, but those it turns off', () => {
+  expect(stepsUnder()).toEqual(expect.arrayContaining(['names', 'profile', 'links', 'scenarios']))
+  const bare = stepsUnder({})
+  expect(bare).toEqual(expect.arrayContaining(['profile', 'links', 'assets']))
+  expect(bare).not.toContain('names')
+  expect(bare).not.toContain('scenarios')
+  const off = stepsUnder({ policies: { links: false, assets: false } })
+  expect(off).toContain('profile')
+  expect(off).not.toContain('links')
+  expect(off).not.toContain('assets')
 })

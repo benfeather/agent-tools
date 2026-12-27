@@ -1,7 +1,7 @@
 // Which frames scene walk keeps, and how it splits its flags' tiles into sheets.
 import { describe, expect, it } from 'vitest'
 
-import { flagImages, keptFrames } from '../../src/scene/walk-frames.ts'
+import { keptFrames } from '../../src/scene/walk-frames.ts'
 import { pageGroups } from '../../src/scene/walk-outputs.ts'
 
 describe('scene walk kept frames', () => {
@@ -17,12 +17,6 @@ describe('scene walk kept frames', () => {
     expect(keptFrames([0, 40], [flag('hole', 10, 20)])).toEqual([0, 10, 20, 22, 40])
     // A blink is judged against the frame before its peak.
     expect(keptFrames([], [flag('blink', 30, 30)])).toEqual([29, 30, 32])
-  })
-
-  it("shows a run-flicker with the repeat's frame and the difference, all of its peak", () => {
-    const images = flagImages('frames', flag('run-flicker', 5, 7))
-    expect(images.map((image) => image.frame)).toEqual([7, 7, 7])
-    expect(new Set(images.map((image) => image.path)).size).toBe(3)
   })
 })
 

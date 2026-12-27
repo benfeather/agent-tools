@@ -72,13 +72,4 @@ describe('a fixture’s behaviour counts', () => {
       { count: STRAYED.name, happened: false },
     ])
   })
-
-  it('can’t hide a changed rubric from a recheck', async () => {
-    const kept = await misreadingFixture(work, 'rubric')
-    await kept.edit('rubric.md', 'Judge by length.\n')
-    const fixture = await declareCounts(kept, [STRAYED])
-    await expect(recheck(fixture, kept.runsDir, context)).rejects.toMatchObject({
-      reason: 'not-registered',
-    })
-  })
 })

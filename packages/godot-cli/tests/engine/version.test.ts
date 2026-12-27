@@ -88,16 +88,6 @@ it('a probe that prints no version is ENGINE_VERSION_UNKNOWN', async () => {
   expect(error.message).toContain('printed no version')
 })
 
-it('a probe that fails names its exit code and output', async () => {
-  const godot = fakeGodot('echo "cannot open display"\nexit 3')
-  const error = await failure(godot.check([waitLimitMs]))
-  expect(error).toMatchObject({
-    code: 'ENGINE_VERSION_UNKNOWN',
-    details: { attempts: [{ exitCode: 3, output: 'cannot open display\n' }] },
-  })
-  expect(error.message).toContain('exited 3')
-})
-
 it('only a version read below the minimum is ENGINE_VERSION_UNSUPPORTED, probed once', async () => {
   const godot = fakeGodot('echo 4.4.1.stable')
   await expect(godot.check([waitLimitMs, waitLimitMs])).rejects.toMatchObject({
@@ -122,18 +112,9 @@ it('a failed check is forgotten, so the next one probes again', async () => {
   expect(godot.calls()).toBe(2)
 })
 
-// A .0 release prints no patch number (4.8.stable), which reads as patch 0.
-it.each([
-  ['4.8.stable', '4.8.0'],
-  ['4.8.1.stable', '4.8.1'],
-  ['4.7.2.stable.official.abc123', '4.7.2'],
-])('the engine check reads %s as %s', async (printed, version) => {
-  const above = JSON.stringify({ version: 1, engine: { minimumVersion: '4.9.0' } })
-  const godot = fakeGodot(`echo ${printed}`, { 'godot-cli.json': above })
-  await expect(godot.check([waitLimitMs])).rejects.toMatchObject({
-    code: 'ENGINE_VERSION_UNSUPPORTED',
-    details: { version },
-  })
+it("a release's version reads without its build's name and hash", async () => {
+  const godot = fakeGodot('echo 4.7.2.stable.official.abc123')
+  await expect(godot.check([waitLimitMs])).resolves.toBe('4.7.2')
 })
 
 it('a .0 release without its patch number passes a floor of that release', async () => {

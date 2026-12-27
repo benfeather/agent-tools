@@ -1,6 +1,7 @@
 import {
   constants,
   copyFileSync,
+  cpSync,
   existsSync,
   mkdirSync,
   mkdtempSync,
@@ -77,6 +78,24 @@ const reflinks = ((): boolean => {
     rmSync(probe, { recursive: true, force: true })
   }
 })()
+let emptyRepository: string | undefined
+/**
+ * An empty repository with the tests' committer, made once a test file: copying it for each fixture
+ * saves three starts of git.
+ * @returns Its folder.
+ */
+function repositoryTemplate(): string {
+  if (emptyRepository !== undefined) return emptyRepository
+  const root = mkdtempSync(join(scratch, 'template-'))
+  // Its hooks folder without git's samples, which every copy would carry
+  git(root, ['init', '--quiet', '--template='])
+  for (const folder of ['hooks', 'info']) mkdirSync(join(root, '.git', folder))
+  git(root, ['config', 'user.name', 'Tool tests'])
+  git(root, ['config', 'user.email', 'tools@example.test'])
+  emptyRepository = join(root, '.git')
+  return emptyRepository
+}
+
 /**
  * A committed Git checkout holding the initial files, as setup leaves one: with an import cache (an
  * empty .godot/) unless `setUp` is false, since the operations that start Godot refuse a checkout
@@ -103,9 +122,7 @@ export function fixture(
     mkdirSync(dirname(join(root, path)), { recursive: true })
     writeFileSync(join(root, path), text)
   }
-  Bun.spawnSync(['git', 'init', '--quiet', root])
-  git(root, ['config', 'user.name', 'Tool tests'])
-  git(root, ['config', 'user.email', 'tools@example.test'])
+  cpSync(repositoryTemplate(), join(root, '.git'), { recursive: true })
   write('.gitignore', '.tmp/\n')
   write(
     'godot-cli.json',

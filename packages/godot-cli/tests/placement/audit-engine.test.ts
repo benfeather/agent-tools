@@ -96,18 +96,19 @@ withGodot.each(['GodotPhysics3D', 'Jolt Physics'])(
 )
 
 withGodot(
-  'two audits of one seed write the same bytes, and another seed builds another scene',
+  'two audits of one seed write the same bytes, of the scene that seed builds',
   async () => {
     const f = project({ scene: 'empty.tscn', setup: 'scatter.gd', goto: 'tp {x} {y} {z}' })
     const runs = []
-    for (const seed of [7, 7, 8])
+    for (const seed of [7, 7])
       // oxlint-disable-next-line eslint/no-await-in-loop -- one at a time: runs of a checkout take turns
       runs.push(await audited(f.ws.root, { seed, out: `.tmp/${runs.length}` }))
-    const [first, second, other] = runs
+    const [first, second] = runs
     expect(second?.text).toBe(first?.text)
     expect(first?.report.counts.floating).toBeGreaterThan(0)
     expect(first?.report.counts.clipping).toBeGreaterThan(0)
-    expect(other?.report.findings).not.toEqual(first?.report.findings)
+    // The setup names its highest crate for the seed it was given.
+    expect(first?.report.findings.map((each) => each.path)).toContain('Seed7')
     const compared = await execute(
       'scene placement-audit compare',
       { before: '.tmp/0/report.json', after: '.tmp/1/report.json' },

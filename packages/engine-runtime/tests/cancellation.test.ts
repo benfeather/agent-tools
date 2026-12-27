@@ -3,7 +3,6 @@ import { join } from 'node:path'
 
 import { afterEach, expect, it } from 'vitest'
 
-import { runCancellation } from '../src/index.ts'
 import { ownEnv } from '../src/own-env.ts'
 import { checkout, until } from './fixtures.ts'
 
@@ -44,23 +43,12 @@ it('cancels a run whose parent exits, when it watches its parent', async () => {
   closing.push(close)
   const out = join(ws.root, 'why')
   // The parent exits once the run watches it: a run that starts after its parent exits watches the
-  // process that adopts it instead.
-  const runner = `${process.execPath} -e "$SCRIPT" > "$READY" & until [ -s "$READY" ]; do sleep 0.05; done`
+  // process that adopts it instead. A run that dies first ends the wait too.
+  const runner = `${process.execPath} -e "$SCRIPT" > "$READY" & while [ ! -s "$READY" ] && kill -0 $!; do sleep 0.05; done`
   const parent = Bun.spawn(['sh', '-c', runner], {
     env: { ...ownEnv(), SCRIPT: script(out, true), READY: join(ws.root, 'ready') },
   })
   await parent.exited
   await until(() => existsSync(out))
   expect(readFileSync(out, 'utf8')).toMatch(/Parent process \d+ exited/u)
-})
-
-it("stops listening once stopped, its parent's watch included", async () => {
-  const before = process.listenerCount('SIGTERM')
-  const watching = runCancellation(true)
-  expect(process.listenerCount('SIGTERM')).toBe(before + 1)
-  await Bun.sleep(300)
-  expect(watching.signal.aborted).toBe(false)
-  watching.stop()
-  runCancellation().stop()
-  expect(process.listenerCount('SIGTERM')).toBe(before)
 })

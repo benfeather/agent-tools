@@ -22,15 +22,13 @@
   "scripts": {
     "build": "bun build src/cli.ts --target bun --outdir dist",
     "prepack": "bun run build",
-    "test": "bun --bun vitest run --coverage",
-    "test:fast": "bun --bun vitest run",
+    "test": "bun --bun vitest run",
     "test:tarball": "bun --bun vitest run --config vitest.tarball.config.ts",
     "typecheck": "tsc --noEmit"
   },
   "devDependencies": {
     "@agent-tools/vitest-setup": "workspace:*",
     "@types/bun": "catalog:",
-    "@vitest/coverage-v8": "catalog:",
     "typescript": "catalog:",
     "vitest": "catalog:",
     "zod": "catalog:"

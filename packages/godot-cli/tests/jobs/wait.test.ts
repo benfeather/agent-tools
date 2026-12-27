@@ -139,12 +139,6 @@ const ONE_POLL_MS = 5_000
 
 it.each([
   [
-    'failed',
-    (job: Job) => {
-      job.finish('failed', null)
-    },
-  ],
-  [
     'cancelled',
     (job: Job) => {
       job.finish('cancelled', null)

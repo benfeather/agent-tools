@@ -48,10 +48,6 @@ it('refuses a word past its positional fields, and a string flag left without it
   expect(() => parseArguments(shapes, ['--name', '--scale', '2'])).toThrow(/--name/u)
 })
 
-it('names an empty run of words after -- when the operation reads none', () => {
-  expect(() => parseArguments(shapes, ['--'])).toThrow(/went unread: \(none\)/u)
-})
-
 it('takes --input only as a file holding an object', () => {
   const folder = mkdtempSync(join(tmpdir(), 'godot-cli-input-'))
   const file = join(folder, 'input.json')

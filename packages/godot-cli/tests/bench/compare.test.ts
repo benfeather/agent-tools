@@ -95,9 +95,7 @@ it('a machine far busier for one side is said, as its runs all agree on the slow
 it('another renderer is allowed, and said', () => {
   const before = reported(means(1, 1, 1, 1))
   const after = { ...before, renderer: 'metal mobile on Apple; asked for gpu' }
-  expect(compareBenches(before, after).notes).toEqual([
-    `The renderer differs: ${before.renderer} -> ${after.renderer}.`,
-  ])
+  expect(compareBenches(before, after).notes).toEqual([expect.stringContaining(after.renderer)])
   expect(compareBenches(before, before).notes).toEqual([])
 })
 

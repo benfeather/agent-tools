@@ -5,9 +5,8 @@ import { dirname, join } from 'node:path'
 import { afterEach, expect, it, vi } from 'vitest'
 
 import { gpuSize } from '../src/gpu-pool.ts'
-import { gib, memoryPool, poolDirectory, poolsRoot, poolSize } from '../src/index.ts'
-import { configFile, machineLimits } from '../src/machine-config.ts'
-import { checkout } from './fixtures.ts'
+import { gib, memoryPool, poolsRoot, poolSize } from '../src/index.ts'
+import { configFile } from '../src/machine-config.ts'
 
 afterEach(() => {
   vi.unstubAllEnvs()
@@ -22,25 +21,6 @@ it("the pools live in ENGINE_RUNTIME_STATE_DIR, else the user's state folder, ne
   expect(poolsRoot()).toBe('/state/engine-runtime')
   vi.stubEnv('XDG_STATE_HOME', '')
   expect(poolsRoot()).toBe(join(homedir(), '.local', 'state', 'engine-runtime'))
-})
-
-it("a repository's pool lies in this process's pools folder, sized by its own environment", () => {
-  vi.stubEnv('ENGINE_RUNTIME_STATE_DIR', '/pools')
-  vi.stubEnv('ENGINE_RUNTIME_SLOTS', '3')
-  const { ws, close } = checkout()
-  try {
-    expect(poolDirectory(ws).startsWith('/pools/')).toBe(true)
-  } finally {
-    close()
-  }
-  expect(poolSize()).toEqual({ size: 3, source: 'ENGINE_RUNTIME_SLOTS' })
-})
-
-it("an empty memory budget is the machine's own, and a claim names its limit", () => {
-  const place = { root: '/pools', limits: machineLimits({ ENGINE_RUNTIME_MEMORY_BUDGET_GB: '' }) }
-  const pool = memoryPool(2 * gib, place)
-  expect(pool.source).not.toMatch(/ENGINE_RUNTIME_MEMORY_BUDGET_GB/u)
-  expect(pool.wanted(gib)).toMatch(/\(its claim; its limit is 2 GB\)$/u)
 })
 
 it("the machine's config file sizes every pool, and its variables override it", () => {

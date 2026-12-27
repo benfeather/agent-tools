@@ -65,17 +65,6 @@ describe('an asked check', () => {
     }
   })
 
-  it.each([
-    ['one odd no doesn’t fail it', [[1], [], []], true, { yes: 2, no: 1 }],
-    ['one odd yes doesn’t pass it', [[], [1], [1]], false, { yes: 1, no: 2 }],
-    ['two noes fail it with no third ask', [[1], [1]], false, { yes: 0, no: 2 }],
-  ])('goes by the majority: %s', async (_, noes, passed, split) => {
-    const replies = noes.map((no) => ({ no }))
-    const { result, inputs } = await asked(SAYS_WHY, { 'REPLY.md': 'Text.' }, replies)
-    expect(result).toMatchObject({ passed, answers: [split] })
-    expect(inputs).toHaveLength(noes.length)
-  })
-
   it('needs a yes to each of its questions, and says which got a no', async () => {
     const check = { ...SAYS_WHY, ask: ['Is it signed?', 'Is it dated?'] }
     const replies = [{ no: [2] }, { no: [2] }]

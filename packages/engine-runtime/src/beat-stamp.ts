@@ -11,13 +11,12 @@ export type BeatStamp = Readonly<{ boot: string; monotonicMs: number }>
 let boot: string | null | undefined
 
 /**
- * The kernel's boot id in the file at `path`, or null where it is missing or empty.
- * @param path - The boot id's file.
+ * The kernel's boot id, or null where its file is missing or empty.
  * @returns The boot id, or null.
  */
-export function bootIdAt(path: string): string | null {
+function readBootId(): string | null {
   try {
-    return readFileSync(path, 'utf8').trim() || null
+    return readFileSync('/proc/sys/kernel/random/boot_id', 'utf8').trim() || null
   } catch {
     return null
   }
@@ -29,7 +28,7 @@ export function bootIdAt(path: string): string | null {
  */
 export function beatStamp(): BeatStamp | null {
   // The boot id is the same for the life of the process.
-  if (boot === undefined) boot = bootIdAt('/proc/sys/kernel/random/boot_id')
+  if (boot === undefined) boot = readBootId()
   const monotonicMs = clockMs('monotonic')
   return boot === null || monotonicMs === null ? null : { boot, monotonicMs }
 }

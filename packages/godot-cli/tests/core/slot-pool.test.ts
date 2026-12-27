@@ -1,6 +1,5 @@
 import { spawn } from 'node:child_process'
 import { existsSync, readdirSync } from 'node:fs'
-import { availableParallelism } from 'node:os'
 import { join } from 'node:path'
 
 import {
@@ -10,7 +9,6 @@ import {
   processIdentity,
   poolDirectory,
   poolReport,
-  poolSize,
   poolStatus,
   stamped,
   ownEnv,
@@ -85,11 +83,4 @@ it('the main checkout and its worktrees share one pool', async () => {
   expect(poolStatus(godotPool(project.ws)).holders.map((h) => h.checkout)).toEqual([linked.root])
   await grant.release()
   expect(existsSync(join(poolDirectory(linked), 'holders'))).toBe(true)
-})
-
-it('the pool defaults to half the cores, at least 2', () => {
-  delete ownEnv()['ENGINE_RUNTIME_SLOTS']
-  expect(poolSize().size).toBe(Math.max(2, Math.floor(availableParallelism() / 2)))
-  ownEnv()['ENGINE_RUNTIME_SLOTS'] = '5'
-  expect(poolSize()).toEqual({ size: 5, source: 'ENGINE_RUNTIME_SLOTS' })
 })

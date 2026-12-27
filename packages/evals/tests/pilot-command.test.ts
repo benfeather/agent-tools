@@ -139,24 +139,6 @@ describe('the pilot command', () => {
     expect(report).not.toContain('pilot none')
   })
 
-  it('names a pilot that has no size, and the baseline when only the candidate is piloted', async () => {
-    const candidate = { condition: 'current' }
-    await command('failed-first', LIMITED)
-    const both = await command('failed-first', judging('A'), candidate)
-    expect(both.report).toContain('none: no size')
-    const alone = await command('candidate-alone', TIED, candidate)
-    expect(alone.report).toContain('Pilot none for a size.')
-  })
-
-  it('flags no checks of which some pass', async () => {
-    const [first] = fixture!.checks
-    const failing = first !== undefined && 'run' in first ? first.run : ''
-    const { report } = await command('mixed', TIED, {}, failing)
-    expect(report).toContain(`| ${first?.name} | 0 of 4 |`)
-    expect(report).toContain('| 4 of 4 |')
-    expect(report).not.toContain('Flagged')
-  })
-
   it('fails when the grader is stopped, saying why and recommending nothing', async () => {
     const { report, ok } = await command('stopped', LIMITED)
     expect(ok).toBe(false)
@@ -184,12 +166,6 @@ describe('the pilot command', () => {
     })
   })
 
-  it('flags, unjudged, a task whose checks every run passes', async () => {
-    const { report } = await command('unjudged-flagged', LIMITED, { 'no-judge': true })
-    expect(report).toContain('**Flagged:**')
-    expect(report).not.toContain('Admitted')
-  })
-
   it.each([{ grader: 'claude:claude-sonnet-5-6' }, { margin: '0.5' }])(
     'refuses --no-judge with %o, which only judging uses',
     async (flags) => {
@@ -201,18 +177,9 @@ describe('the pilot command', () => {
     },
   )
 
-  it('takes the recorded runs its flags describe', async () => {
-    const flags = { harness: 'claude', tier: 'standard', effort: 'medium' }
-    expect(await command('described', TIED, flags)).toMatchObject({ ok: true })
-  })
-
   it.each([
-    ['harness', 'unknown'],
     ['tier', 'huge'],
     ['effort', 'none'],
-    ['count', '2'],
-    ['margin', '0'],
-    ['grader', 'unknown'],
   ])('refuses a --%s of %s', async (flag, value) => {
     await expect(command(`refuses-${flag}`, TIED, { [flag]: value })).rejects.toThrow(UsageError)
   })

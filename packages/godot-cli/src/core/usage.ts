@@ -1,7 +1,7 @@
 // A command's help as an agent reads it: every word its fields say, wrapped, with no padding.
 
 /** The longest line help prints, unless one word is longer. */
-export const usageWidth = 100
+const usageWidth = 100
 
 /** One argument of a command: a positional, a switch, or a flag that takes a value. */
 export type ArgUsage = Readonly<{

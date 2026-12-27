@@ -5,19 +5,6 @@ import { modelNames } from '../../src/rules/model-names.ts'
 import { loadFixture, skillOf } from '../fixtures.ts'
 
 describe('harnessNames', () => {
-  it('flags each built-in tool and agent-definition path', async () => {
-    const findings = harnessNames(await loadFixture('harness-names', 'harness-bound'))
-    expect(findings.map((finding) => finding.subject)).toEqual(
-      expect.arrayContaining([
-        'AskUserQuestion',
-        'TodoWrite',
-        'Agent tool',
-        'run_in_background',
-        '.claude/agents',
-      ]),
-    )
-  })
-
   it('leaves tool names used as plain words alone', () => {
     const skill = skillOf({
       'SKILL.md': 'Read the file, then edit it, and agents write a task list.',

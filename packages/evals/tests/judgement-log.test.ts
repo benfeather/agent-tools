@@ -47,7 +47,7 @@ async function reopened(name: string, effort: string) {
 }
 
 describe('the judgement log’s usage', () => {
-  it('is recorded with each judgement', async () => {
+  it('is recorded with each judgement, and the effort beside it', async () => {
     const file = join(work, 'usage.jsonl')
     await (
       await openJudgementLog(file, 'registration')
@@ -56,7 +56,12 @@ describe('the judgement log’s usage', () => {
       usage: USAGE,
     })
     expect(parseJsonLines(await readFile(file, 'utf8'))).toEqual([
-      expect.objectContaining({ verdict: VERDICT, usage: USAGE }),
+      expect.objectContaining({
+        grader: KEY.grader,
+        effort: GRADER_EFFORT,
+        verdict: VERDICT,
+        usage: USAGE,
+      }),
     ])
   })
 
@@ -72,16 +77,6 @@ describe('the judgement log’s usage', () => {
 })
 
 describe('the judgement log’s effort', () => {
-  it('is recorded with each judgement', async () => {
-    const file = join(work, 'recorded.jsonl')
-    await (
-      await openJudgementLog(file, 'registration')
-    ).record(KEY, { verdict: VERDICT, usage: USAGE })
-    expect(parseJsonLines(await readFile(file, 'utf8'))).toEqual([
-      expect.objectContaining({ grader: KEY.grader, effort: GRADER_EFFORT, verdict: VERDICT }),
-    ])
-  })
-
   it('reuses a judgement recorded before the field existed', async () => {
     expect((await reopened('older.jsonl', '')).recall(KEY)).toEqual(VERDICT)
   })

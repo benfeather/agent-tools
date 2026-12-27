@@ -1,4 +1,4 @@
-// The editor's edges, run in this process so coverage sees them: a restart with none open, a
+// The editor's edges: a restart with none open, a
 // launcher that reopens what restart closed, and a refresh the server can't extend.
 import { writeFileSync } from 'node:fs'
 import { join } from 'node:path'

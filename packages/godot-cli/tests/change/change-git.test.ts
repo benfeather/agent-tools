@@ -5,13 +5,7 @@ import { join } from 'node:path'
 import { repo } from '@agent-tools/engine-runtime/testing'
 import { expect, it } from 'vitest'
 
-import { gitFailed, settled, untrackedChanges } from '../../src/change/change-git.ts'
-
-it('a git failure with no message says git gave none', () => {
-  const r = repo()
-  const error = gitFailed(r.ws, ['status'], { ok: false, code: 128, out: '', err: '' })
-  expect(error.message).toContain('git gave no message')
-})
+import { settled, untrackedChanges } from '../../src/change/change-git.ts'
 
 it('untracked files are added as files, links or, for a nested checkout, a submodule', () => {
   const r = repo({ 'kept.txt': 'kept\n' })

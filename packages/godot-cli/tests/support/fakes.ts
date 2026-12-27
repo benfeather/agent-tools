@@ -93,7 +93,8 @@ const tools = ['discover_tools', 'extensions_refresh', 'editor_refresh', 'editor
 const entries = process.env.XDG_DATA_HOME + '/godot-mcp-toolkit/entries'
 const key = process.env.FAKE_MAC ? project?.toLowerCase() : project
 function quitEditors() {
-  for (const name of readdirSync(entries)) {
+  // A token lies beside each entry, and is no JSON
+  for (const name of readdirSync(entries).filter((file) => file.endsWith('.json'))) {
     const entry = JSON.parse(readFileSync(entries + '/' + name, 'utf8'))
     if (entry._key === key) process.kill(entry.pid, 'SIGTERM')
   }

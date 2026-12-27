@@ -1,5 +1,5 @@
 import { ToolError } from '@agent-tools/engine-runtime'
-import { describe, expect, it } from 'vitest'
+import { expect, it } from 'vitest'
 import { z } from 'zod'
 
 import { checkout } from '../src/checkout.ts'
@@ -49,8 +49,9 @@ function namesEach(message: string, commands: readonly string[]): void {
   for (const command of commands) expect(message).toContain(`\`${command}\``)
 }
 
-describe.each(oses)('doctor on $platform', ({ platform, blender }) => {
-  it('with Blender missing, fails BLENDER_NOT_FOUND naming the commands that install it', async () => {
+it.each(oses)(
+  'doctor on $platform with Blender missing fails BLENDER_NOT_FOUND naming the commands that install it',
+  async ({ platform, blender }) => {
     const error = await failure(on(platform, { BLENDER: '/nonexistent/blender', PATH: '' }))
     expect(error.code).toBe('BLENDER_NOT_FOUND')
     const report = z.object({ blender: missing }).loose().parse(error.details)
@@ -59,35 +60,23 @@ describe.each(oses)('doctor on $platform', ({ platform, blender }) => {
     for (const [i, shape] of blender.entries()) expect(install[i]).toMatch(shape)
     namesEach(error.message, install)
     expect(report).toMatchObject({ gui: { reachable: false }, slots: expect.anything() })
-  })
+  },
+)
 
-  it('with a Blender too old, reports it and passes', async () => {
-    const s = on(platform, { BLENDER: fakeBlender('4.2') })
-    const report = await doctor(s, checkout(s.cwd), await freePort())
-    expect(report['blender']).toMatchObject({ error: 'BLENDER_TOO_OLD' })
-    expect(report['blender']).not.toHaveProperty('install')
-  })
+it('doctor with a Blender too old reports it and passes', async () => {
+  const s = session(fakeBlender('4.2'))
+  const report = await doctor(s, checkout(s.cwd), await freePort())
+  expect(report['blender']).toMatchObject({ error: 'BLENDER_TOO_OLD' })
 })
 
-describe('Xvfb, which GUI Blender opens on on Linux', () => {
-  it('is found on PATH on Linux, and not looked for on macOS', async () => {
-    const linux = on('linux')
-    expect(await doctor(linux, checkout(linux.cwd), await freePort())).toMatchObject({
-      xvfb: expect.stringMatching(/\/Xvfb$/u),
-    })
-    const mac = on('darwin')
-    expect(await doctor(mac, checkout(mac.cwd), await freePort())).not.toHaveProperty('xvfb')
-  })
-
-  it('missing on Linux, is reported with the commands that install it, and doctor passes', async () => {
-    const s = on('linux', { PATH: '' })
-    const report = await doctor(s, checkout(s.cwd), await freePort())
-    const xvfb = missing.parse(report['xvfb'])
-    expect(xvfb.error).toBe('DISPLAY_UNAVAILABLE')
-    expect(xvfb.install).toEqual([
-      expect.stringMatching(/^sudo apt install /u),
-      expect.stringMatching(/^nix profile add nixpkgs#/u),
-    ])
-    namesEach(xvfb.message, xvfb.install)
-  })
+it('Xvfb missing on Linux is reported with the commands that install it, and doctor passes', async () => {
+  const s = on('linux', { PATH: '' })
+  const report = await doctor(s, checkout(s.cwd), await freePort())
+  const xvfb = missing.parse(report['xvfb'])
+  expect(xvfb.error).toBe('DISPLAY_UNAVAILABLE')
+  expect(xvfb.install).toEqual([
+    expect.stringMatching(/^sudo apt install /u),
+    expect.stringMatching(/^nix profile add nixpkgs#/u),
+  ])
+  namesEach(xvfb.message, xvfb.install)
 })

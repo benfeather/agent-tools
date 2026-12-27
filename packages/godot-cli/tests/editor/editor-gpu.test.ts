@@ -139,17 +139,6 @@ likeLinux(
   testLimitMs,
 )
 
-likeLinux(
-  'an editor whose project prints no header opens, its renderer unknown',
-  async () => {
-    const { op } = worktree('')
-    const started = await op('start', onGpu)
-    expect(started.error).toBeNull()
-    expect(started.data).toMatchObject({ renderer: null })
-  },
-  testLimitMs,
-)
-
 it('the GPU is refused to the main checkout, whose editor draws on the desktop', async () => {
   const { root, f } = editorProject(later)
   const refused = await inProcess(root, 'editor start', onGpu, f.env())

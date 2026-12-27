@@ -34,13 +34,12 @@ export function vmStatAvailableBytes(output: string): number | undefined {
 }
 
 /**
- * This Mac's available memory, as vm_stat (`command`) reports it; undefined where it cannot run.
- * @param command - The vm_stat command.
+ * This Mac's available memory, as vm_stat reports it; undefined where it cannot run.
  * @returns The bytes, or undefined.
  */
-export function darwinAvailableBytes(command = ['/usr/bin/vm_stat']): number | undefined {
+export function darwinAvailableBytes(): number | undefined {
   try {
-    const proc = Bun.spawnSync(command, { stdout: 'pipe', stderr: 'ignore' })
+    const proc = Bun.spawnSync(['/usr/bin/vm_stat'], { stdout: 'pipe', stderr: 'ignore' })
     return proc.success ? vmStatAvailableBytes(proc.stdout.toString()) : undefined
   } catch {
     // No vm_stat to start, as in a build sandbox

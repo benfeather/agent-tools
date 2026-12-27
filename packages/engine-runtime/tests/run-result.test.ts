@@ -3,8 +3,7 @@ import { once } from 'node:events'
 import { appendFileSync, writeFileSync } from 'node:fs'
 import { join } from 'node:path'
 
-import { waitLimitMs } from '@agent-tools/vitest-setup/waits'
-import { afterEach, expect, it } from 'vitest'
+import { afterEach, expect, it, vi } from 'vitest'
 
 import {
   fullOutput,
@@ -14,8 +13,8 @@ import {
   waitForLog,
   type ProcessResult,
 } from '../src/index.ts'
+import { steppedClock } from '../src/testing.ts'
 import { checkout } from './fixtures.ts'
-import { onPlatform } from './platform.ts'
 
 const closing: (() => void)[] = []
 afterEach(() => {
@@ -56,7 +55,6 @@ it('shortens a long command line to its ends, and keeps a short one whole', () =
   expect(short.length).toBeLessThan(long.length)
   expect(short[0]).toBe('arg0')
   expect(short.at(-1)).toBe('arg39')
-  expect(short.join(' ')).toMatch(/… \d+ more arguments/u)
   expect(shortCommand(['godot', '--headless'])).toEqual(['godot', '--headless'])
 })
 
@@ -69,25 +67,27 @@ it('passes a run that succeeded, and fails one that exited non-zero or timed out
 
 it('waits for a line of a log as it grows, from a given line on', async () => {
   const log = join(folder(), 'server.log')
-  setTimeout(() => {
-    writeFileSync(log, 'starting\nready on 1\n')
-  }, 50)
-  expect(await waitForLog(log, /ready/u, { timeoutMs: waitLimitMs })).toBe('ready on 1')
-  setTimeout(() => {
-    appendFileSync(log, 'ready on 2\n')
-  }, 150)
-  expect(await waitForLog(log, /ready/u, { after: 2, timeoutMs: waitLimitMs })).toBe('ready on 2')
+  closing.push(steppedClock())
+  const first = waitForLog(log, /ready/u)
+  writeFileSync(log, 'starting\nready on 1\n')
+  await vi.advanceTimersByTimeAsync(1000)
+  expect(await first).toBe('ready on 1')
+  const second = waitForLog(log, /ready/u, { after: 2 })
+  appendFileSync(log, 'ready on 2\n')
+  await vi.advanceTimersByTimeAsync(1000)
+  expect(await second).toBe('ready on 2')
 })
 
 it('reads a log rewritten shorter, or shorter than the line it starts from, from its start', async () => {
   const log = join(folder(), 'server.log')
   writeFileSync(log, 'one\n')
   expect(await waitForLog(log, /one/u, { after: 5 })).toBe('one')
+  closing.push(steppedClock())
   writeFileSync(log, 'starting\nstill starting\n')
-  setTimeout(() => {
-    writeFileSync(log, 'ready\n')
-  }, 150)
-  expect(await waitForLog(log, /ready/u, { after: 1, timeoutMs: waitLimitMs })).toBe('ready')
+  const waiting = waitForLog(log, /ready/u, { after: 1 })
+  writeFileSync(log, 'ready\n')
+  await vi.advanceTimersByTimeAsync(1000)
+  expect(await waiting).toBe('ready')
 })
 
 it('gives up on a log once its writer ends, at its deadline, or when aborted', async () => {
@@ -102,24 +102,13 @@ it('gives up on a log once its writer ends, at its deadline, or when aborted', a
   await expect(waitForLog(log, /ready/u, { signal: AbortSignal.abort() })).rejects.toThrow(
     /abort/iu,
   )
-  const unbounded = waitForLog(log, /ready/u)
-  setTimeout(() => {
-    writeFileSync(log, 'ready\n')
-  }, 50)
-  expect(await unbounded).toBe('ready')
 })
 
-it("signals a run's group, the process alone on Windows, and nothing once it is gone", async () => {
+it("signals a run's group, and nothing once it is gone", async () => {
   const group = spawn('sleep', ['5'], { detached: true })
   const ended = once(group, 'exit')
   stopGroup(group)
   expect(await ended).toEqual([null, 'SIGTERM'])
-  const alone = spawn('sleep', ['5'])
-  const killed = once(alone, 'exit')
-  await onPlatform('win32', () => {
-    stopGroup(alone, 'SIGKILL')
-  })
-  expect(await killed).toEqual([null, 'SIGKILL'])
   stopGroup(group)
   const failed = spawn('/nonexistent/program')
   failed.once('error', () => undefined)

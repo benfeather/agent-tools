@@ -54,17 +54,6 @@ inIsolation(
 )
 
 inIsolation(
-  'engine run with grep returns the lines it matches',
-  async () => {
-    const f = project()
-    const input = { forward, allowErrors: true, grep: 'FK-grip' }
-    const result = await execute('engine run', input, f.ws.root)
-    expect(result.data).toMatchObject({ lines: grip })
-  },
-  testLimitMs,
-)
-
-inIsolation(
   "a failed engine run's error shows the lines its grep matched",
   async () => {
     const f = project(true)

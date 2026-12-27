@@ -26,7 +26,7 @@ export type EntryPoint = (typeof entryPoints)[number]
  * @returns The nearest folder at or above `folder` that holds a package.json.
  * @throws Error when no folder up to the root holds one.
  */
-export function packageFolder(folder: string): string {
+function packageFolder(folder: string): string {
   if (existsSync(join(folder, 'package.json'))) return folder
   const parent = dirname(folder)
   if (parent === folder) throw new Error(`No package.json holds ${folder}.`)

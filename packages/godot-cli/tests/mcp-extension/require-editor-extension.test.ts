@@ -69,9 +69,7 @@ it('passes a current copy without asking the editor', async () => {
 it.each([
   ['an unrecognised file', 'extends Node\n'],
   ['an edited older shipped copy', `${older}# local change\n`],
-  ['an edited current copy', `# local change\n${stamp(shipped)}`],
   ['an edited stamped copy claiming a higher version', `const VERSION := 999\n${stamp(shipped)}`],
-  ['an unmarked copy claiming a higher version', `const VERSION := 999\n${shipped}`],
 ])('refuses %s', async (_case, copy) => {
   const { root, file } = project(copy)
   const refused = check(root)

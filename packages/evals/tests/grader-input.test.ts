@@ -171,13 +171,6 @@ describe('graderInput with the runs’ accounts', () => {
     expect(at('</change-b>')).toBeLessThan(at('I ran nothing.'))
   })
 
-  it('tells the grader, in the rubric, to count a claim only where something supports it', () => {
-    const input = inputWith({})
-    const rubric = input.slice(input.indexOf('<rubric>'), input.indexOf('</rubric>'))
-    expect(rubric).toContain(TASK.rubric)
-    expect(rubric).toMatch(/claim[^.]*only where[^.]*(?:commands|change)/iu)
-  })
-
   it('leaves out a command that touches a skill, however it is written, and does not say so', () => {
     const labels = ['benfeather-skills:to-spec', 'ours:verify', 'acme-tools:pr', 'claude']
     const input = inputWith(

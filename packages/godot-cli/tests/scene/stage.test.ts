@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
 
-import { rendererFact, requireStage } from '../../src/scene/stage.ts'
+import { requireStage } from '../../src/scene/stage.ts'
 import { staged } from '../support/scene-staged.ts'
 
 describe('scene stage', () => {
@@ -49,16 +49,5 @@ describe('scene stage', () => {
     expect(() => {
       requireStage(stopped, 'SCENE_SHOT_FAILED', 'scene shot')
     }).toThrow(/SCRIPT ERROR: boom/u)
-  })
-
-  it('names the renderer the engine reported beside the one asked for', () => {
-    const reported = rendererFact(
-      staged({ renderer: { driver: 'vulkan', method: 'forward_plus', adapter: 'llvmpipe' } }),
-    )
-    for (const part of ['vulkan', 'forward_plus', 'llvmpipe', 'software'])
-      expect(reported).toContain(part)
-    const facts = [reported, rendererFact(staged({ renderer: {} })), rendererFact(staged({}))]
-    for (const fact of facts) expect(fact).toContain('software')
-    expect(new Set(facts).size).toBe(facts.length)
   })
 })

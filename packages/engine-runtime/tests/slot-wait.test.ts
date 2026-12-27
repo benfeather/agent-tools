@@ -234,15 +234,6 @@ it('a launch inside a job waits its turn past the foreground limit', async () =>
   job.finish('passed', null)
 })
 
-it('a queued launch is refused once its deadline passes, its slots still held', async () => {
-  const { ws, pool } = setup(1, true)
-  const verify = await held(ws, engines('verify', 1, root(1, 0)))
-  const outcome = await settled(hold(ws, engines('short', 1, root(1, 10))).ready)
-  expect(outcome).toMatchObject({ code: 'RESOURCE_BUSY' })
-  expect(poolStatus(pool).waiting).toEqual([])
-  await verify.release()
-})
-
 it('a launch waits for the admission lock no later than its deadline', async () => {
   const { ws, pool } = setup(1, true)
   const lock = join(pool.directory, 'lock')

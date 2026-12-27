@@ -57,25 +57,31 @@ func _face(at: Vector3, material: StandardMaterial3D) -> void:
 \tmesh.position = at
 \tadd_child(mesh)
 `
-// Records each view it applies, so the test sees the hook ran.
+// Leaves word of each view it applies, with a key of the view's own that only the hook reads.
 const hook = `extends RefCounted
-func apply_view(view: Dictionary, camera: Camera3D) -> void:
-\tprint("HOOK applied %s" % view.name)
-\tif view.has("tilt"):
-\t\tcamera.rotate_object_local(Vector3.RIGHT, deg_to_rad(float(view.tilt)))
+func apply_view(view: Dictionary, _camera: Camera3D) -> void:
+\tvar word := FileAccess.open("res://hooked/%s" % view.name, FileAccess.WRITE)
+\tword.store_string(str(view.get("light", "no light")))
+\tword.close()
 `
 
 const manifestFrame = z.looseObject({
   image: z.string().nullable(),
   sampled: z.boolean(),
   at: z.array(z.number()),
+  segment: z.string(),
 })
+
+// A PNG of one pixel.
+const pixel =
+  'iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mNk+M9QDwADhgGAWjR9awAAAABJRU5ErkJggg=='
 
 const project = () =>
   fixtures({
     'project.godot': 'config_version=5\n',
     'world.gd': world,
     'hook.gd': hook,
+    'hooked/.gdignore': '',
     'flicker.gd': flicker,
     'flicker.tscn':
       '[gd_scene load_steps=2 format=3]\n\n[ext_resource type="Script" path="res://flicker.gd" id="1"]\n\n[node name="World" type="Node3D"]\nscript = ExtResource("1")\n',
@@ -91,7 +97,7 @@ const project = () =>
       setup: 'res://hook.gd',
       views: [
         { name: 'gap', at: [0, 3, 0], look: [0, 0, -6], concept: 'concept.png' },
-        { name: 'far', at: [0, 2, 3], yaw: 0, pitch: 0, tilt: -10 },
+        { name: 'far', at: [0, 2, 3], yaw: 0, pitch: 0, light: 'dusk' },
       ],
     }),
     'walk.json': JSON.stringify({
@@ -105,12 +111,7 @@ const project = () =>
             { at: [0, 2, -3], pitch: -30 },
           ],
         },
-      ],
-    }),
-    // Straight down over the near floor, clear of its edges: nothing for a detector to flag.
-    'floor.json': JSON.stringify({
-      scene: 'res://main.tscn',
-      segments: [
+        // Straight down over the near floor, clear of its edges: nothing for a detector to flag.
         {
           name: 'down',
           seconds: 1,
@@ -127,13 +128,10 @@ withDrawing(
   'scene views shoots each view through the hook, and pairs it with a before shot',
   async () => {
     const f = project()
-    const first = await execute(
-      'scene views',
-      { views: 'views.json', resolution: '320x180', render: drawnRender, out: '.tmp/a' },
-      f.ws.root,
-    )
-    expect(first.error).toBeNull()
-    const second = await execute(
+    // What an earlier run shot: one of the two views, so the other's column has a gap.
+    mkdirSync(join(f.ws.root, '.tmp/a'), { recursive: true })
+    writeFileSync(join(f.ws.root, '.tmp/a/gap.png'), Buffer.from(pixel, 'base64'))
+    const result = await execute(
       'scene views',
       {
         views: 'views.json',
@@ -144,20 +142,29 @@ withDrawing(
       },
       f.ws.root,
     )
-    expect(second.error).toBeNull()
-    const data = z.looseObject({ sheet: z.string(), manifest: z.string() }).parse(second.data)
+    expect(result.error).toBeNull()
+    const data = z.looseObject({ sheet: z.string(), manifest: z.string() }).parse(result.data)
     expect(existsSync(data.sheet)).toBe(true)
     const shots = z
-      .looseObject({ shots: z.array(z.looseObject({ name: z.string(), path: z.string() })) })
+      .looseObject({
+        shots: z.array(
+          z.looseObject({ name: z.string(), path: z.string(), size: z.array(z.number()) }),
+        ),
+      })
       .parse(JSON.parse(readFileSync(data.manifest, 'utf8'))).shots
     expect(shots.map((shot) => shot.name)).toEqual(['gap', 'far'])
-    for (const shot of shots) expect(existsSync(shot.path)).toBe(true)
+    for (const shot of shots) {
+      expect(existsSync(shot.path)).toBe(true)
+      expect(shot.size).toEqual([320, 180])
+    }
+    const hooked = (view: string) => readFileSync(join(f.ws.root, 'hooked', view), 'utf8')
+    expect([hooked('gap'), hooked('far')]).toEqual(['no light', 'dusk'])
   },
   testLimitMs,
 )
 
 withDrawing(
-  'scene walk maps every frame to its pose, keeps the ones it names, and flags the hole it passes',
+  'scene walk maps every frame to its pose, keeps the ones it names, and flags the hole it passes and nothing over sound floor',
   async () => {
     const f = project()
     const result = await execute(
@@ -184,10 +191,15 @@ withDrawing(
     expect(frames.filter((frame) => frame.sampled && frame.image === null)).toEqual([])
     for (const sheet of data.sheets) expect(existsSync(sheet)).toBe(true)
     const report = z
-      .looseObject({ flags: z.array(z.looseObject({ kind: z.string() })) })
+      .looseObject({
+        flags: z.array(z.looseObject({ kind: z.string(), first: z.number(), last: z.number() })),
+      })
       .parse(JSON.parse(readFileSync(data.report, 'utf8')))
     expect(report.flags.map((flag) => flag.kind)).toContain('hole')
     expect(report.flags.map((flag) => flag.kind)).not.toContain('run-flicker')
+    const flagged = report.flags.flatMap(({ first, last }) => frames.slice(first, last + 1))
+    expect(frames.some((frame) => frame.segment === 'down')).toBe(true)
+    expect(flagged.filter((frame) => frame.segment === 'down')).toEqual([])
   },
   240_000,
 )
@@ -248,30 +260,6 @@ withDrawing(
     expect(existsSync(join(f.ws.root, '.tmp/godot-cli/jobs', result.jobId ?? '', 'drawing'))).toBe(
       false,
     )
-  },
-  testLimitMs,
-)
-
-withDrawing(
-  'scene walk drawn once over a sound floor reports one run and no flags',
-  async () => {
-    const f = project()
-    const result = await execute(
-      'scene walk',
-      {
-        path: 'floor.json',
-        resolution: '320x180',
-        render: drawnRender,
-        fps: 10,
-        every: 5,
-        repeat: false,
-      },
-      f.ws.root,
-    )
-    expect(result.error).toBeNull()
-    const data = z.looseObject({ runs: z.string(), flags: z.array(z.string()) }).parse(result.data)
-    expect(data.runs).toContain('one run')
-    expect(data.flags).toEqual(['none'])
   },
   testLimitMs,
 )

@@ -6,7 +6,6 @@ import { dirname, join } from 'node:path'
 import { expect, it } from 'vitest'
 
 import { Job } from '../../src/core/jobs.ts'
-import { execute } from '../../src/core/operations.ts'
 import { failedChecks, pinEvidence, pinPassed } from '../../src/jobs/job-evidence.ts'
 import { loadOperations } from '../../src/registry.ts'
 import { useFixtures } from '../support/fixtures.ts'
@@ -67,14 +66,6 @@ it('a job whose later artifact changed is left out whole, its earlier copies rem
   expect(readdirSync(join(run.f.ws.state, 'evidence'))).toEqual([])
 })
 
-it('an artifact that can no longer be read as a file leaves the job out with the error', () => {
-  const run = passedWith(['a.png'])
-  const [path = ''] = run.paths
-  rmSync(path)
-  mkdirSync(path)
-  expect(leftOut(run)).toEqual(['EVIDENCE_ERROR'])
-})
-
 it('a pin of several jobs fails whole when one is left out, keeping none', () => {
   const good = passedWith(['a.png'])
   const bad = new Job(good.f.ws, 'scenario run', {})
@@ -98,12 +89,4 @@ it("a failed job is named by its tally's failures, or as naming none", () => {
   const silent = new Job(f.ws, 'test', {})
   silent.finish('failed', null)
   expect(failedChecks(silent.record)).toBe('its result names no failure')
-})
-
-it("evidence pin with no ids pins the checkout's latest passed verify", async () => {
-  const f = setup()
-  const gate = new Job(f.ws, 'verify', {})
-  gate.finish('passed', null)
-  const result = await execute('evidence pin', {}, f.ws.root)
-  expect(result.data).toMatchObject({ pinned: [gate.record.id] })
 })

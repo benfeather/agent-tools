@@ -3,39 +3,18 @@
 // checkout's caches, naming a file the checkout lacks: a class_name in the global class cache
 // (#172), every script in the UID and filesystem caches (#174). A .gdignore keeps a folder out of
 // the scan, while -s and preload still load its scripts by path.
-import { existsSync, readdirSync, readFileSync } from 'node:fs'
+import { readFileSync } from 'node:fs'
 import { join } from 'node:path'
 
-import { expect, it } from 'vitest'
+import { expect } from 'vitest'
 
 import { execute } from '../../src/core/operations.ts'
 import { loadOperations } from '../../src/registry.ts'
-import { packageRoot, useFixtures, withGodot } from '../support/fixtures.ts'
+import { useFixtures, withGodot } from '../support/fixtures.ts'
 
 await loadOperations()
 
-const gd = join(packageRoot, 'gd')
 const fixtures = useFixtures()
-
-/**
- * The scripts under a folder that Godot's scan reaches, by path under it.
- * @param dir - The folder.
- * @param at - Where it is.
- * @returns The scripts under a folder that Godot's scan reaches, by path under it.
- */
-function scanned(dir: string, at = ''): string[] {
-  if (existsSync(join(dir, '.gdignore'))) return []
-  return readdirSync(dir, { withFileTypes: true }).flatMap((entry) => {
-    const path = join(at, entry.name)
-    if (entry.isDirectory()) return scanned(join(dir, entry.name), path)
-    return entry.name.endsWith('.gd') ? [path] : []
-  })
-}
-
-it("Godot's scan reaches no script under the mounted helpers", () => {
-  expect(existsSync(join(gd, 'script_runner.gd'))).toBe(true)
-  expect(scanned(gd)).toEqual([])
-})
 
 withGodot("an import leaves the helpers out of the checkout's caches", async () => {
   const f = fixtures({

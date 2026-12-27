@@ -119,7 +119,7 @@ it("a worker's marker is a job's ID, or the error its job failed to start with",
   )
 })
 
-it.each(['SIGINT', 'SIGTERM', 'SIGHUP'] as const)(
+it.each(['SIGTERM', 'SIGHUP'] as const)(
   'a detached worker records %s from an unknown sender',
   async (signal) => {
     const f = setup()
@@ -151,15 +151,6 @@ it.each(['SIGINT', 'SIGTERM', 'SIGHUP'] as const)(
     }
   },
 )
-
-it('job start names an operation that does not exist', async () => {
-  const f = setup()
-  const result = await execute('job start', { operation: 'no such op' }, f.ws.root)
-  expect(result.error).toMatchObject({
-    code: 'INVALID_OPERATION',
-    message: expect.stringContaining('No operation no such op') as unknown,
-  })
-})
 
 it('job start --again launches beside a running twin, and says so when its worker dies first', async () => {
   const f = setup()

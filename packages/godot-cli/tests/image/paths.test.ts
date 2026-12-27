@@ -10,7 +10,6 @@ import { afterEach, expect, it } from 'vitest'
 import { workspace } from '../../src/core/context.ts'
 import { imageArgument } from '../../src/image/paths.ts'
 import { fixture, scratch } from '../support/fixtures.ts'
-import { onPlatform } from '../support/platform.ts'
 
 const cleanup: (() => void)[] = []
 afterEach(() => {
@@ -64,25 +63,15 @@ function workerCheckout() {
   return { main, wt, ctx }
 }
 
-it("a worktree reads an image in the main checkout's assets", () => {
-  const { main, ctx } = workerCheckout()
+it("a worktree reads its own .tmp and the main checkout's assets, and is told so outside both", () => {
+  const { main, wt, ctx } = workerCheckout()
   const concept = join(main, 'assets/concept.png')
   expect(imageArgument(ctx, `${concept}=Concept`)).toEqual({ source: concept, label: 'Concept' })
-})
-
-it('a worktree reads in its own .tmp', () => {
-  const { wt, ctx } = workerCheckout()
   const own = touch(join(wt, '.tmp/own.png'))
   expect(imageArgument(ctx, '.tmp/own.png').source).toBe(own)
   expect(imageArgument(ctx, own).source).toBe(own)
-})
-
-it('a path outside both checkouts is refused, naming the roots it may lie under', () => {
-  const { main, wt, ctx } = workerCheckout()
-  const stray = touch(join(outside(), 'stray.png'))
-  const refuse = () => imageArgument(ctx, stray)
-  expect(refuse).toThrow(`this checkout (${wt})`)
-  expect(refuse).toThrow(`the main checkout`)
+  const refuse = () => imageArgument(ctx, touch(join(outside(), 'stray.png')))
+  expect(refuse).toThrow(wt)
   expect(refuse).toThrow(main)
 })
 
@@ -94,21 +83,4 @@ it("a worker reads a coordinator's assets, when the coordinator is a worktree", 
   const ctx = { ws: workspace(wt), env: {}, signal: new AbortController().signal }
   const concept = join(coordinator, 'assets/concept.png')
   expect(imageArgument(ctx, concept).source).toBe(concept)
-})
-
-it("a user:// image is looked for in the project's own data folder, Godot's on macOS", async () => {
-  const repo = fixture({ 'project.godot': 'config/name="My: Game"\n' })
-  cleanup.push(repo.close)
-  const ctx = { ws: repo.ws, env: {}, signal: new AbortController().signal }
-  const looked = (platform: NodeJS.Platform) =>
-    onPlatform(platform, () => {
-      try {
-        imageArgument(ctx, 'user://shot.png')
-      } catch (error) {
-        return String(error)
-      }
-      return 'found'
-    })
-  expect(await looked('linux')).toContain('/godot/app_userdata/My_ Game/shot.png')
-  expect(await looked('darwin')).toContain('/Godot/app_userdata/My_ Game/shot.png')
 })

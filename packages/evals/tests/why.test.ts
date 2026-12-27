@@ -115,17 +115,6 @@ describe('a scorecard’s why', () => {
     expect(cohort.why).toEqual([expect.objectContaining({ preferred: 'none', over: 'mine' })])
   })
 
-  it('has at most six lines, those most judgements gave', async () => {
-    const lines = Array.from({ length: 8 }, (_, index) => ({
-      did: `did ${index}`,
-      reasons: Array.from({ length: index + 1 }, (__, reason) => reason + 1),
-    }))
-    const { cohort } = await explained(await recorded('capped'), answers(...lines))
-    const [why] = cohort.why
-    const dids = why && 'lines' in why ? why.lines.map(({ did }) => did) : []
-    expect(dids).toEqual(['did 7', 'did 6', 'did 5', 'did 4', 'did 3', 'did 2'])
-  })
-
   it('is asked for once, however often the scorecard is made', async () => {
     const runsDir = await recorded('cached')
     const act = answers({ did: 'says each thing once', reasons: [1] })

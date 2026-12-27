@@ -1,5 +1,5 @@
-// A worktree editor's private display, run in this process so coverage sees it.
-import { rmSync, writeFileSync } from 'node:fs'
+// A worktree editor's private display, once its log is gone.
+import { rmSync } from 'node:fs'
 
 import { alive } from '@agent-tools/engine-runtime'
 import { afterEach, expect, vi } from 'vitest'
@@ -30,7 +30,7 @@ afterEach(() => {
 const numberOf = (process: ManagedProcess): number => Number(process.command[1]?.slice(1))
 
 likeLinux(
-  'a private display whose log no longer names it, or is gone, is replaced, and each number given back',
+  'a private display whose log is gone is replaced, and each number given back',
   async () => {
     const { root, f } = editorProject((close) => {
       cleanup.push(close)
@@ -42,28 +42,12 @@ likeLinux(
       defined(managedProcesses(workspace(wt)).find((p) => p.name === 'editor-display'))
     const start = await inProcess(wt, 'editor start', { timeout: unhurriedS }, f.env())
     expect(start.error).toBeNull()
-    const spoils = [
-      (log: string) => {
-        writeFileSync(log, '')
-      },
-      (log: string) => {
-        rmSync(log)
-      },
-    ]
-    for (const spoil of spoils) {
-      const old = display()
-      spoil(old.log)
-      // oxlint-disable-next-line eslint/no-await-in-loop -- one at a time: each ends before the next is looked at
-      const restarted = await inProcess(
-        wt,
-        'editor restart',
-        { timeout: unhurriedS, grace: 5 },
-        f.env(),
-      )
-      expect(restarted.error).toBeNull()
-      expect(alive(old.pid, old.identity)).toBe(false)
-      expect(machineDisplays.holds(numberOf(old), old.pid)).toBe(false)
-    }
+    const old = display()
+    rmSync(old.log)
+    const input = { timeout: unhurriedS, grace: 5 }
+    expect((await inProcess(wt, 'editor restart', input, f.env())).error).toBeNull()
+    expect(alive(old.pid, old.identity)).toBe(false)
+    expect(machineDisplays.holds(numberOf(old), old.pid)).toBe(false)
     const last = display()
     expect(machineDisplays.holds(numberOf(last), last.pid)).toBe(true)
     expect((await inProcess(wt, 'editor stop', { grace: 5 }, f.env())).error).toBeNull()

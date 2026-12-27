@@ -130,7 +130,7 @@ export async function drawWalks(
  * @param second.late - Frames the repeat reached its latest cut after the first run did.
  * @returns The words.
  */
-export function runsText(second: Readonly<{ late: number }> | null): string {
+function runsText(second: Readonly<{ late: number }> | null): string {
   if (second === null) return 'one run (--repeat=false): no run-flicker check'
   return second.late === 0
     ? 'two runs, aligned'

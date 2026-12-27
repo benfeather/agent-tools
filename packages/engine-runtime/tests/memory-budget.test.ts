@@ -64,15 +64,6 @@ it('the budget is RAM less the 4 GB reserve, however small the host', () => {
   expect(memoryPool()).toMatchObject({ size: 2 * gib, source: '6 GB of RAM less 4 GB' })
 })
 
-it('a host with no more RAM than the reserve has 0 usable bytes, and says so', () => {
-  for (const gb of [4, 3]) {
-    host.ram = gb * gib
-    const pool = memoryPool()
-    expect(pool.size).toBe(0)
-    expect(pool.source).toContain('every capped run runs alone')
-  }
-})
-
 it('on a host with no more RAM than the reserve, every capped run runs alone', async () => {
   host.ram = 4 * gib
   const ws = repo()

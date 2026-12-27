@@ -225,7 +225,6 @@ async function checkScripts(source: string, gdlintrc: string): Promise<string> {
 }
 
 inIsolation.each([
-  { limit: 101, expected: splitConstructor },
   { limit: oneLine.length - 1, expected: splitConstructor },
   { limit: oneLine.length, expected: joinedConstructor },
 ])(

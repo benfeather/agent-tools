@@ -5,6 +5,7 @@ import { mkdirSync, writeFileSync } from 'node:fs'
 import { join } from 'node:path'
 
 import { processIdentity, ownEnv } from '@agent-tools/engine-runtime'
+import { steppedClock } from '@agent-tools/engine-runtime/testing'
 import { afterEach, expect, it, vi } from 'vitest'
 
 import type { Context } from '../../src/core/operations.ts'
@@ -56,11 +57,18 @@ it('a process that outlives SIGTERM is still running, retryably', async () => {
       stubborn.stdout.once('data', resolve)
     })
     const ctx = recorded(pid)
-    vi.spyOn(Bun, 'sleep').mockResolvedValue(undefined)
-    await expect(stopProcess(ctx, 'editor')).rejects.toMatchObject({
-      code: 'PROCESS_STOP_PENDING',
-      retryable: true,
-    })
+    const restore = steppedClock()
+    try {
+      await Promise.all([
+        expect(stopProcess(ctx, 'editor')).rejects.toMatchObject({
+          code: 'PROCESS_STOP_PENDING',
+          retryable: true,
+        }),
+        vi.advanceTimersByTimeAsync(60_000),
+      ])
+    } finally {
+      restore()
+    }
   } finally {
     stubborn.kill('SIGKILL')
   }

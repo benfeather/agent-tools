@@ -51,7 +51,7 @@ export function mountsUnder(folder: string, mountinfo: string): string[] {
  * @param path - Where it is.
  * @returns The table.
  */
-export function readMountTable(path = '/proc/self/mountinfo'): string {
+function readMountTable(path = '/proc/self/mountinfo'): string {
   try {
     return readFileSync(path, 'utf8')
   } catch {

@@ -11,18 +11,10 @@ import { humanEditor } from '../support/fakes.ts'
 import { inProcess } from '../support/in-process.ts'
 
 /**
- * How the fake relay's process ends: killed before it reports, cancelled, out of memory, past its
- * timeout, stopped by a bare string or value, or after a report it garbled or left unexplained.
+ * How the fake relay's process ends: killed before it reports, out of memory, past its timeout, or
+ * after a report it garbled or left unexplained.
  */
-type ProcessEnd =
-  | 'killed'
-  | 'aborted'
-  | 'over-memory'
-  | 'timed out'
-  | 'stopped by hand'
-  | 'stopped'
-  | 'garbled'
-  | 'unexplained'
+type ProcessEnd = 'killed' | 'over-memory' | 'timed out' | 'garbled' | 'unexplained'
 let end: ProcessEnd = 'killed'
 
 /**
@@ -37,13 +29,8 @@ function fakeRelay(command: readonly string[]): ProcessResult {
   if (end === 'timed out') return { ...result, exitCode: 143, timedOut: true }
   if (end === 'garbled') writeFileSync(report, '{ "ok": tru')
   if (end === 'unexplained') writeFileSync(report, JSON.stringify({ ok: false, results: [] }))
-  if (end === 'garbled' || end === 'unexplained') return { ...result, exitCode: 0 }
   if (end === 'over-memory') throw new ToolError('MEMORY_LIMIT', 'The relay used too much memory.')
-  // oxlint-disable-next-line typescript/only-throw-error, eslint/no-throw-literal -- what a caller that throws a bare value leaves
-  if (end === 'stopped by hand') throw 'stopped by hand'
-  // oxlint-disable-next-line typescript/only-throw-error, eslint/no-throw-literal -- what a caller that throws a bare value leaves
-  if (end === 'stopped') throw { stopped: true }
-  throw new DOMException('This operation was aborted', 'AbortError')
+  return { ...result, exitCode: 0 }
 }
 
 vi.mock(import('@agent-tools/engine-runtime'), async (original) => {
@@ -67,11 +54,8 @@ afterEach(() => {
 
 it.each<[ProcessEnd, string]>([
   ['killed', 'wrote no report'],
-  ['aborted', 'aborted'],
   ['over-memory', 'too much memory'],
   ['timed out', 'timed out'],
-  ['stopped by hand', 'stopped by hand'],
-  ['stopped', 'The run was stopped'],
   ['garbled', 'wrote no report'],
 ])('a relay %s before its report is MCP_TRANSPORT_FAILED naming why', async (how, why) => {
   end = how
@@ -93,5 +77,5 @@ it('a relay that reports a failure without saying why is MCP_TOOL_FAILED', async
   await humanEditor(f, root)
   const calls = [{ name: 'editor_refresh', arguments: {} }]
   const result = await inProcess(root, 'mcp call', { calls }, f.env())
-  expect(result.error).toMatchObject({ code: 'MCP_TOOL_FAILED', message: 'MCP call failed.' })
+  expect(result.error).toMatchObject({ code: 'MCP_TOOL_FAILED' })
 })

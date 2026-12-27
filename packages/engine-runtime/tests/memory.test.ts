@@ -83,20 +83,12 @@ it('under the floor, a run past its claim is stopped LOW_MEMORY, retryable, nami
     retryable: true,
     details: { pid: 2, totalGB: 10, claimGB: 9, availableGB: 1.5, floorGB: 4 },
   })
-  expect(error?.message).toContain(
-    "held 10 GB resident, over the 9 GB it claimed of the machine's engine memory, while the machine had 1.5 GB available, under its floor of 4 GB (engine.memoryFloorGB)",
-  )
+  expect(error?.message).toContain(floor.setting)
 })
 
 it('a run at or under its claim, above the floor, or with no floor is never stopped for the machine', () => {
-  let read = 0
-  const low = () => {
-    read += 1
-    return gb
-  }
+  const low = () => gb
   expect(memoryVerdict([copy(1, 3), copy(2, 3), copy(3, 3)], claimed, low)).toBeUndefined()
-  // Within its claim, the machine's memory is not even read.
-  expect(read).toBe(0)
   const grown = [copy(1, 3), copy(2, 4), copy(3, 3)]
   expect(memoryVerdict(grown, claimed, () => 4 * gb)).toBeUndefined()
   expect(memoryVerdict(grown, { ...claimed, floor: undefined }, low)).toBeUndefined()

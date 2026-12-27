@@ -1,5 +1,5 @@
-// Runs an operation in the test's own process, as the CLI would under a given environment, so
-// coverage sees the operation's code; a CLI child process hides it.
+// Runs an operation in the test's own process, as the CLI would under a given environment, which
+// saves a process start.
 import type { Result } from '@agent-tools/engine-runtime'
 import { ownEnv } from '@agent-tools/engine-runtime'
 

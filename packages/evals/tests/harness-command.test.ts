@@ -16,8 +16,4 @@ describe.each<Harness>([claude, codex])('$name.command', (harness) => {
   it('leaves the prompt to standard input, since Linux refuses a large argument', () => {
     expect(command).not.toContain(request.prompt)
   })
-
-  it('maps every tier to a model', () => {
-    expect(new Set(Object.values(harness.models)).size).toBe(Object.keys(harness.models).length)
-  })
 })

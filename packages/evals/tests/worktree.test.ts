@@ -40,11 +40,6 @@ afterAll(async () => {
 })
 
 describe('detachFromFixture', () => {
-  it('leaves the clone with no remote', async () => {
-    const { stdout } = await spawnExec(['git', '-C', clone, 'remote'])
-    expect(stdout).toBe('')
-  })
-
   it('leaves no file in the clone’s git folder that names the fixture', async () => {
     for (const text of await textsUnder(join(clone, '.git'))) {
       expect(text).not.toContain(fixture!.dir)

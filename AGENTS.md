@@ -12,6 +12,10 @@ A tool automates a task agents do often that is long, complex or error-prone by 
 - **Out of scope:** to close an issue outside what a tool is for (the definition above, and its README's opening), comment with the reason, file the work where it belongs (another tool, a skill in benfeather/skills, the project's own repo) and link it, then close it as not planned, labelled `wontfix`. An issue that challenges what a tool is for goes to Ben, labelled `ready-for-human`.
 - **Dropping a feature:** a feature that fails to earn its keep is proposed for dropping, naming the manual alternative and the code it removes. Drop it on Ben's word, and document the alternative in the tool's README.
 
+## Tests
+
+No coverage is measured or required. A test earns its place by the bug it would catch: name what a caller would notice if it went red. Don't add one to reach a line, to pin a message's wording, a default or a list's items, or to repeat at another layer what a test already proves. A rare branch whose failure is loud and harmless goes untested.
+
 ## Agent skills
 
 ### Issue tracker

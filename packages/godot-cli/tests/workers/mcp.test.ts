@@ -1,7 +1,7 @@
 import { ErrorCode, McpError } from '@modelcontextprotocol/sdk/types.js'
 import { expect, it, vi } from 'vitest'
 
-import { authFailed, callAll, callFailed, relay } from '../../src/workers/mcp.ts'
+import { authFailed, callAll, callFailed } from '../../src/workers/mcp.ts'
 
 const text = (value: string) => ({ type: 'text', text: value })
 
@@ -18,15 +18,6 @@ it('the MCP adapter stops at an error result or a JSON block reporting success: 
   expect(callFailed({ content: [text('{"success": true}'), text('done')] })).toBe(false)
   expect(callFailed({ content: [text('{not json'), { type: 'text' }] })).toBe(false)
   expect(callFailed({ content: [{ type: 'image', text: '{"success": false}' }] })).toBe(false)
-})
-
-it('the MCP adapter needs a request and a result path', async () => {
-  await expect(relay(['node', 'mcp.ts', 'request.json'])).rejects.toThrow(
-    'requires request and result paths',
-  )
-  await expect(relay(['node', 'mcp.ts', '', 'result.json'])).rejects.toThrow(
-    'requires request and result paths',
-  )
 })
 
 const sent = [

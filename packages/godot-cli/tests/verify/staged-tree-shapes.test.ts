@@ -9,7 +9,6 @@ import { expect, it, vi } from 'vitest'
 
 import { workspace } from '../../src/core/context.ts'
 import { present } from '../../src/core/narrow.ts'
-import { headBlobs } from '../../src/verify/lfs-object-check.ts'
 import { useFixtures } from '../support/fixtures.ts'
 import { held, seen } from '../support/staged-fixture.ts'
 
@@ -43,15 +42,6 @@ it('a project outside git is judged as it stands, with no tree of its own', asyn
   expect(await seen(ws, (tree) => tree.root)).toBe(root)
 })
 
-it('a tree of links alone has no file for Git LFS to own', async () => {
-  const root = mkdtempSync(join(tmpdir(), 'staged-links-'))
-  writeFileSync(join(root, 'project.godot'), 'config_version=5\n')
-  symlinkSync('project.godot', join(root, 'link'))
-  git(root, ['init', '-q'])
-  git(root, ['add', 'link'])
-  expect(await seen(workspace(root), (tree) => held(tree, 'link'))).toBe('-> project.godot')
-})
-
 it('without git-lfs on PATH the tree is checked out with no LFS store', async () => {
   const f = fixture({ 'a.md': '# A\n' })
   const bin = mkdtempSync(join(tmpdir(), 'staged-bin-'))
@@ -62,10 +52,4 @@ it('without git-lfs on PATH the tree is checked out with no LFS store', async ()
   } finally {
     vi.unstubAllEnvs()
   }
-})
-
-it('before the first commit HEAD names no blob', () => {
-  const root = mkdtempSync(join(tmpdir(), 'staged-head-'))
-  git(root, ['init', '-q'])
-  expect(headBlobs(root).size).toBe(0)
 })

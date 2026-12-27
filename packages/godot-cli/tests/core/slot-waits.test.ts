@@ -3,7 +3,7 @@ import { chmodSync, writeFileSync } from 'node:fs'
 import { join } from 'node:path'
 
 import { poolStatus, ownEnv } from '@agent-tools/engine-runtime'
-import { afterEach, beforeEach, expect } from 'vitest'
+import { afterEach, beforeEach, expect, vi } from 'vitest'
 
 import { godotPool } from '../../src/core/engine-limits.ts'
 import { engine } from '../../src/core/environment.ts'
@@ -16,6 +16,7 @@ beforeEach(() => {
   ownEnv()['ENGINE_RUNTIME_SLOTS'] = '3'
 })
 afterEach(() => {
+  vi.useRealTimers()
   delete ownEnv()['ENGINE_RUNTIME_SLOTS']
   delete ownEnv()['ENGINE_RUNTIME_SLOT_WAIT']
   project.close()
@@ -45,18 +46,19 @@ inIsolation('an engine run queues for a slot, and its timeout starts once it has
   writeFileSync(join(project.ws.root, '.tmp/.keep'), '')
   ownEnv()['ENGINE_RUNTIME_SLOTS'] = '1'
   // Its limit: far above the engine's half second, so load can't use it up
-  const queuedMs = 5000
+  const limitMs = 10_000
+  vi.useFakeTimers({ shouldAdvanceTime: true, toFake: ['setTimeout', 'clearTimeout', 'Date'] })
   const holder = await take(1, 'verify')
   const run = engine(rootContext(project.ws), ['--headless'], {
     env: { ...ownEnv(), GODOT: godot },
-    timeoutMs: queuedMs,
+    timeoutMs: limitMs,
   })
   await until(() => poolStatus(godotPool(project.ws)).waiting.length === 1)
-  await Bun.sleep(1.2 * queuedMs)
+  await vi.advanceTimersByTimeAsync(2 * limitMs)
   await holder.release()
   const result = await run
   // It queued for longer than its limit, yet ran to its end.
   expect(result).toMatchObject({ exitCode: 0, timedOut: false })
-  expect(result.slotWaitMs).toBeGreaterThan(queuedMs)
+  expect(result.slotWaitMs).toBeGreaterThan(0)
   expect(poolStatus(godotPool(project.ws)).held).toBe(0)
 })

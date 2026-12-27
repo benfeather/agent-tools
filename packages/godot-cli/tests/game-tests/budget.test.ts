@@ -44,20 +44,24 @@ it("GUT's printed summaries give each file's tests run and passed, an inner clas
 inIsolation(
   'a test function past the profile tests.testBudget fails the run, named; quicker ones may sum past it',
   async () => {
-    const f = setup({
+    const project = {
       'project.godot': '[application]\n',
       'addons/gut/gut_cmdln.gd': 'extends SceneTree\n',
       'tests/fine_test.gd': 'extends GutTest\n',
       'tests/paced_test.gd': 'extends GutTest\n',
       'tests/slow_test.gd': 'extends GutTest\n',
       'godot-cli.json': JSON.stringify({ version: 1, devShell: 'none', tests: { testBudget: 4 } }),
-    })
-    ownEnv()['GODOT'] = fakeEngine(f.ws.root)
+    }
+    // A checkout each, so the two runs wait out their seconds together
+    const [within, past] = [setup(project), setup(project)]
+    ownEnv()['GODOT'] = fakeEngine(within.ws.root)
     try {
       // Two tests of 2.2 s and 2.2 s after them, each well under the 4 s cap.
-      const paced = await execute('test', { names: ['paced', 'fine'] }, f.ws.root)
+      const [paced, slow] = await Promise.all([
+        execute('test', { names: ['paced', 'fine'] }, within.ws.root),
+        execute('test', { names: ['fine', 'slow'] }, past.ws.root),
+      ])
       expect(paced.data).toMatchObject(passedTests(2))
-      const slow = await execute('test', { names: ['fine', 'slow'] }, f.ws.root)
       expect(slow.error?.code).toBe('TESTS_FAILED')
       expect(slow.error?.message).toContain(
         'slow_test.test_slow: ran past the 4 s cap of a test function',

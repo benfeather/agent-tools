@@ -75,21 +75,7 @@ function engineFixture(output: string, exitCode = 0) {
   return { f, ctx, args: () => readFileSync(join(f.ws.root, 'args.txt'), 'utf8') }
 }
 
-inIsolation(
-  'bare-load loads the named scripts and passes on a clean tally, and with none skips',
-  async () => {
-    const { ctx, args } = engineFixture('2 scripts loaded bare.\n')
-    expect(await bareLoad(ctx, ['tests/a_test.gd', 'tests/b_test.gd'])).toMatchObject({
-      scripts: 2,
-      summary: '2 scripts loaded bare.',
-    })
-    expect(args()).toContain('-s res://godot_cli_tools/bare_load.gd -- ')
-    expect(args()).toContain('res://tests/a_test.gd res://tests/b_test.gd')
-    // GUT loads the tests once the autoloads are up.
-    expect(await bareLoad(ctx, [])).toMatchObject({ skipped: true })
-  },
-)
-inIsolation('bare-load fails naming the root error and the fix', async () => {
+inIsolation('bare-load fails naming the root error', async () => {
   const { ctx } = engineFixture(broken)
   const error = instance(
     ToolError,
@@ -97,7 +83,6 @@ inIsolation('bare-load fails naming the root error and the fix', async () => {
   )
   expect(error).toBeInstanceOf(ToolError)
   expect(error.code).toBe('BARE_LOAD_FAILED')
-  expect(error.message).toContain('reach the classes that name an autoload untyped')
   expect(error.details).toMatchObject({
     errors: ['game/run/run.gd:12: Compile Error: Identifier not found: Lobby'],
   })
@@ -109,7 +94,6 @@ inIsolation('bare-load fails when the engine exits early with no tally', async (
     await bareLoad(ctx, ['tests/a_test.gd']).catch((e: unknown) => e),
   )
   expect(error.code).toBe('BARE_LOAD_FAILED')
-  expect(error.message).toContain('no compile error')
 })
 inIsolation(
   'check bare-load loads the .gd files named, as res:// paths too, after importing a stale cache',

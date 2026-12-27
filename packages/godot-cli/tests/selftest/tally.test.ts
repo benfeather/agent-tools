@@ -63,16 +63,6 @@ describe('Tally.expect', () => {
     expect(tally.lines[0]).toContain(named)
   })
 
-  it('names every problem a result has', async () => {
-    const tally = tallyOf(passed)
-    await tally.expect('doctor reports', ['doctor'], {
-      ok: false,
-      code: 'X',
-      has: ['<first>', '<second>'],
-    })
-    expect(tally.lines[0]?.split('; ')).toHaveLength(4)
-  })
-
   it('does not judge the data of a failed command', async () => {
     const tally = tallyOf(failed)
     await tally.expect('engine run fails', ['engine', 'run'], { ok: false, data: () => 'judged' })
@@ -92,18 +82,6 @@ describe("Tally.expect's failure lines", () => {
       expect.arrayContaining(['  | Segmentation fault', '  | core dumped']),
     )
   })
-
-  it("shows a failed command's error rather than its output", async () => {
-    const tally = tallyOf(failed)
-    await tally.expect('engine run passes', ['engine', 'run'], { ok: true })
-    expect(tally.lines.slice(1)).toEqual(['  $ godot-cli engine run', '  | ENGINE_ERROR: boom'])
-  })
-
-  it('cuts a long failure short', async () => {
-    const tally = tallyOf('x', Array.from({ length: 50 }, (_, i) => `line ${i}`).join('\n'))
-    await tally.expect('import', ['import'], { ok: true })
-    expect(tally.lines.length).toBeLessThan(20)
-  })
 })
 
 describe('Tally reports', () => {
@@ -114,15 +92,6 @@ describe('Tally reports', () => {
     tally.record('SKIP', 'test (GUT)', 'no GUT')
     return tally
   }
-
-  it('leads the text with the verdict and the fixture, then lists each check', async () => {
-    const lines = (await mixed()).text('/tmp/fixture (removed)').split('\n')
-    expect(lines[0]).toMatch(
-      /^FAIL selftest: 1 of 2 checks passed; FAIL doctor fails; ok doctor reports; 1 skipped$/u,
-    )
-    expect(lines[1]).toContain('/tmp/fixture (removed)')
-    expect(lines).toContain('SKIP test (GUT): no GUT')
-  })
 
   it('passes the text and exits 0 when nothing failed', async () => {
     const tally = tallyOf(passed)
@@ -147,16 +116,6 @@ describe('Tally reports', () => {
     expect(tally.lines).toEqual([...(await mixed()).lines, ...other.lines])
     expect(tally.cases).toHaveLength(5)
     expect(tally.skipped).toBe(2)
-  })
-
-  it('gives JSON the same verdict, cases and checks', async () => {
-    const tally = await mixed()
-    expect(JSON.parse(tally.json())).toMatchObject({
-      ok: false,
-      verdict: { outcome: 'failed' },
-      skipped: 1,
-      checks: tally.lines,
-    })
   })
 
   it('fails a selftest whose every check was skipped: nothing ran', () => {

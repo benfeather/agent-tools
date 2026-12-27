@@ -1,6 +1,6 @@
-// How a scenario's copies end: by a seed it gives, a copy that can't start, a failed copy's grace
-// running out, and the run cancelled.
-import { chmodSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs'
+// How a scenario's copies end: a copy that can't start, a failed copy's grace running out, and the
+// run cancelled.
+import { chmodSync, existsSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 
@@ -9,6 +9,7 @@ import { afterEach, expect, it, vi } from 'vitest'
 
 import { z } from '../../src/core/operations.ts'
 import { scenarioWorker } from '../../src/scenario/copies.ts'
+import { until } from '../support/fixtures.ts'
 import { removeWork, work } from '../support/scenario-work.ts'
 
 afterEach(() => {
@@ -26,12 +27,6 @@ const played = z.object({
       error: z.string().optional(),
     }),
   ),
-})
-
-it('a run given a seed passes it to every copy', async () => {
-  const w = { ...work('echo "Scenario: 1 checks, 0 failures"', { alone: true }), seed: 7 }
-  await scenarioWorker(w, ownEnv(), new AbortController().signal)
-  expect(readFileSync(join(w.directory, 'host.log'), 'utf8')).toContain('--seed 7')
 })
 
 it("a copy that can't start fails with why, and the others it stopped say so", async () => {
@@ -62,12 +57,12 @@ it('a run cancelled before or while it plays stops its copies', async () => {
   const early = played.parse(await scenarioWorker(w, ownEnv(), before.signal))
   expect(early.copies.every((copy) => !copy.ok)).toBe(true)
   const during = new AbortController()
-  setTimeout(() => {
-    during.abort()
-  }, 300)
-  const late = played.parse(
-    await scenarioWorker(work('echo Hosting; sleep 600', {}), ownEnv(), during.signal),
-  )
+  const playing = work('echo Hosting; sleep 600', {})
+  const ending = scenarioWorker(playing, ownEnv(), during.signal)
+  // The client's log says both copies play.
+  await until(() => existsSync(join(playing.directory, 'client.log')))
+  during.abort()
+  const late = played.parse(await ending)
   expect(late.copies.every((copy) => !copy.ok)).toBe(true)
 })
 

@@ -6,7 +6,7 @@ import { expect, it, vi } from 'vitest'
 
 import type { ChangeSet } from '../../src/change/change-set.ts'
 import { mark } from '../../src/change/mark.ts'
-import { listed, reachOf, reachOfFiles, type Reach } from '../../src/change/reach.ts'
+import { reachOf, reachOfFiles, type Reach } from '../../src/change/reach.ts'
 import { useFixtures } from '../support/fixtures.ts'
 import { editing, godotProject, setOf, type Edit, type Fixture } from './project.ts'
 
@@ -52,7 +52,7 @@ it('a deleted script a kept file names reaches its own path, judged by the graph
 
 it('a deleted file under a .gdignore or a deleted page of docs reaches nothing, naming them', () => {
   const reach = reachAfter({ git: [['rm', '-q', 'docs/concept.gd', 'notes.md']] })
-  expect(summary(reach)).toMatch(/^empty: Godot loads none of: .*docs\/concept\.gd.*notes\.md/u)
+  expect(summary(reach)).toMatch(/^empty: .*docs\/concept\.gd.*notes\.md/u)
 })
 
 it('adding or removing a .gdignore reaches everything (#264)', () => {
@@ -64,9 +64,9 @@ it('adding or removing a .gdignore reaches everything (#264)', () => {
 
 it('a .gdignore that comes or goes with its whole folder reaches nothing (#257)', () => {
   const gone = reachAfter({ git: [['rm', '-q', '-r', 'docs']] })
-  expect(summary(gone)).toMatch(/^empty: Godot loads none of: .*docs\/\.gdignore/u)
+  expect(summary(gone)).toMatch(/^empty: .*docs\/\.gdignore/u)
   const fresh = reachAfter({ write: { 'art/.gdignore': '', 'art/sketch.gd': 'extends Node\n' } })
-  expect(summary(fresh)).toMatch(/^empty: Godot loads none of: .*art\/\.gdignore/u)
+  expect(summary(fresh)).toMatch(/^empty: .*art\/\.gdignore/u)
 })
 
 it('a rename out of a .gdignore folder adds a file Godot loads; one into it takes one away', () => {
@@ -159,10 +159,10 @@ it('a submodule bumped as its .gdignore goes reaches everything, as Godot import
     expect(reach).toMatch(/^everything: .*vendor\/assets.*submodule/u)
 })
 
-it.each(['docs/rules', '.vendor/rules', 'tests/fixtures/rules'])(
+it.each(['docs/rules', '.vendor/rules'])(
   'a submodule added, bumped or removed at %s, where Godot imports nothing, reaches nothing',
   (path) => {
-    const f = edit({}, { ...godotProject, 'tests/fixtures/.gdignore': '' })
+    const f = edit({}, { ...godotProject })
     const head = git(f.ws.root, ['rev-parse', 'HEAD'])
     const added = withSubmodule(f, path)
     expect(summary(reachOf(f.ws, setOf(f, { kind: 'since', ref: head })))).toMatch(/^empty: /u)
@@ -185,12 +185,6 @@ it('a merge being committed reaches everything', () => {
   const hooked = reachAfter({ write: body })
   vi.unstubAllEnvs()
   expect(summary(hooked)).toMatch(/^everything: .*merge/u)
-})
-
-it('an empty change set reaches nothing, giving the set its reason', () => {
-  const f = edit({})
-  const set = setOf(f)
-  expect(said(reachOf(f.ws, set))).toEqual({ kind: 'empty', reason: set.emptyReason })
 })
 
 /**
@@ -224,19 +218,13 @@ it('a deleted imported file no remaining file named reaches nothing, saying so (
     { git: [['rm', '-q', 'art/wall.png', 'art/wall.png.import']] },
     withArt(false),
   )
-  expect(said(lone)).toEqual({
-    kind: 'empty',
-    reason:
-      'art/wall.png, art/wall.png.import were deleted, and no remaining file referenced them before the change; change a file it loads, or name what to run',
-  })
+  expect(summary(lone)).toMatch(/^empty: .*art\/wall\.png, art\/wall\.png\.import/u)
   // Deleted with the only scene naming it, it is named by no file that stays.
   const both = reachAfter(
     { git: [['rm', '-q', 'art/wall.png', 'levels/hall.tscn', 'notes.md']] },
     withArt(true),
   )
-  expect(summary(both)).toBe(
-    'empty: Godot loads none of: notes.md; art/wall.png, levels/hall.tscn were deleted, and no remaining file referenced them before the change; change a file it loads, or name what to run',
-  )
+  expect(summary(both)).toMatch(/^empty: .*notes\.md.*art\/wall\.png, levels\/hall\.tscn/u)
 })
 
 it('a moved imported file still reaches everything, as a path may load it', () => {
@@ -249,12 +237,7 @@ it('a moved imported file still reaches everything, as a path may load it', () =
     },
     withArt(true),
   )
-  expect(summary(moved)).toMatch(/^everything: art\/wall\.png.* was moved to art\/brick\.png/u)
-})
-
-it('paths in words name the first five and count the rest', () => {
-  expect(listed(['a', 'b', 'c', 'd', 'e', 'f', 'g'])).toBe('a, b, c, d, e and 2 more')
-  expect(listed(['a', 'b'])).toBe('a, b')
+  expect(summary(moved)).toMatch(/^everything: .*art\/wall\.png.*art\/brick\.png/u)
 })
 
 it('a script a run could load turned into a link reaches everything', () => {

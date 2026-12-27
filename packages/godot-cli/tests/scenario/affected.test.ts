@@ -240,9 +240,7 @@ it("a GUT test is no scenario's, though a run reaches it or a check covers its f
     everyScenarioFallback: 'all',
     noScenario: ['tests/game/lobby_test.gd'],
   })
-  expect(renderResult(result, f.ws.root).split('\n')[0]).toMatch(
-    /loaded by every scenario.*no smoke suite.*added all check scenarios/u,
-  )
+  expect(renderResult(result, f.ws.root).split('\n')[0]).toMatch(/loaded by every scenario/u)
 })
 
 it('a manifest change names the recipes whose entries it added or changed, since the base', async () => {
@@ -306,9 +304,6 @@ it('a deleted script every run reached before (by a bare res://) affects every c
     ],
     everyScenario: ['game/old.gd'],
   })
-  expect(z.looseObject({ note: z.string() }).parse(affected.data).note).toMatch(
-    /1 changed file is loaded by every/u,
-  )
   const plans = await execute('scenario run', { changed: true, plan: true }, f.ws.root)
   expect(
     z
@@ -316,19 +311,6 @@ it('a deleted script every run reached before (by a bare res://) affects every c
       .parse(plans.data)
       .map((plan) => plan.name),
   ).toEqual(['hive', 'nest'])
-  // A deleted page reaches none, and says Godot loads none of it.
-  git(f.ws.root, ['-c', 'core.hooksPath=/dev/null', 'commit', '-qm', 'Drop old.gd'])
-  git(f.ws.root, ['rm', '-q', 'notes.md'])
-  const page = await execute('scenario affected', { changed: true }, f.ws.root)
-  expect(page.data).toMatchObject({ names: '', noScenario: ['notes.md'] })
-  expect(z.looseObject({ note: z.string() }).parse(page.data).note).toMatch(
-    /Godot loads none of: notes\.md/u,
-  )
-  const nothingRan = await execute('scenario run', { changed: true }, f.ws.root)
-  expect(nothingRan).toMatchObject({
-    ok: true,
-    data: { runs: [], verdict: { outcome: 'nothing ran' } },
-  })
 })
 
 it('a manifest new since HEAD names every recipe in it', async () => {
@@ -350,28 +332,4 @@ it('a manifest new since HEAD names every recipe in it', async () => {
     names: 'hive',
     scenarios: [{ name: 'hive', why: ['manifest'] }],
   })
-})
-
-it('files every scenario loads are counted together, and a file Godot never loads is no scenario’s', async () => {
-  const f = setup(reachingAll)
-  f.write('game/lobby_two.gd', 'extends Node\n')
-  f.write(
-    'project.godot',
-    '[autoload]\nLobby="*res://game/lobby.gd"\nTwo="*res://game/lobby_two.gd"\n',
-  )
-  const files = ['game/lobby.gd', 'game/lobby_two.gd', 'README.md']
-  const result = await execute('scenario affected', { files }, f.ws.root)
-  expect(result.data).toMatchObject({
-    everyScenario: ['game/lobby.gd', 'game/lobby_two.gd'],
-    noScenario: ['README.md'],
-  })
-  expect(renderResult(result, f.ws.root).split('\n')[0]).toMatch(/2 changed files are loaded/u)
-})
-
-it('a change beside a loaded file lists the files Godot never loads as no scenario’s', async () => {
-  const f = setup(reachingAll)
-  f.write('game/lobby.gd', 'extends Node\n# Edited.\n')
-  f.write('README.md', '# Edited\n')
-  const result = await execute('scenario affected', { changed: true }, f.ws.root)
-  expect(result.data).toMatchObject({ noScenario: ['README.md'] })
 })

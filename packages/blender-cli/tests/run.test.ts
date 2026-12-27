@@ -1,31 +1,17 @@
-import { existsSync, readFileSync } from 'node:fs'
+import { readFileSync } from 'node:fs'
 import { join } from 'node:path'
 
-import { memoryPool, poolStatus, slotWaitVariable } from '@agent-tools/engine-runtime'
+import { poolStatus, slotWaitVariable } from '@agent-tools/engine-runtime'
 import { describe, expect, it, vi } from 'vitest'
 
 import { checkout } from '../src/checkout.ts'
 import { asResult, blenderRun, runLog, runRequest } from '../src/execute.ts'
-import { blenderEngine, blenderPool } from '../src/limits.ts'
+import { blenderPool } from '../src/limits.ts'
 import { runJob } from '../src/worker.ts'
 import { fakeBlender, session, until } from './fake.ts'
 import { holdPool } from './held.ts'
 
 describe('a run', () => {
-  it('runs the script headless in a slot, its output and log kept', async () => {
-    const s = session(fakeBlender())
-    const ws = checkout(s.cwd)
-    const request = runRequest(
-      { kind: 'run', script: 'make.py', args: ['--n', '2'], gpu: false },
-      s.cwd,
-    )
-    const log = runLog(ws, 'run')
-    const result = await asResult('run', null, () => blenderRun(s, ws, request, log), s.signal)
-    expect(result.ok).toBe(true)
-    expect(result.data).toMatchObject({ operation: 'run', exitCode: 0, gpu: { lease: false } })
-    expect(readFileSync(log, 'utf8')).toMatch(/--python \S*make\.py -- --n 2/u)
-  })
-
   it('a check names its own script; a failing one fails CHECK_FAILED with its report', async () => {
     const s = session(fakeBlender())
     const ws = checkout(s.cwd)
@@ -68,24 +54,23 @@ describe('a run', () => {
     })
   })
 
-  it("a check finds its script among blender-cli's own", () => {
-    const request = runRequest({ kind: 'check', name: 'sheet', args: [], values: {} }, '/')
-    expect(existsSync(request.script)).toBe(true)
-    expect(request).toMatchObject({ gpu: true, failure: 'CHECK_FAILED', timeoutMs: 900_000 })
-  })
-
-  it("runs the math libraries on one thread unless the caller's environment sets them", async () => {
+  it("runs the script, its log kept, the math libraries on one thread unless the caller's environment sets them", async () => {
     const s = session(fakeBlender())
     const ws = checkout(s.cwd)
-    const request = runRequest({ kind: 'run', script: 'threads.py', args: [], gpu: false }, s.cwd)
+    const request = runRequest(
+      { kind: 'run', script: 'threads.py', args: ['--n', '2'], gpu: false },
+      s.cwd,
+    )
     const env = {
       ...s.env,
       OMP_NUM_THREADS: '4',
       OPENBLAS_NUM_THREADS: undefined,
       MKL_NUM_THREADS: '',
     }
-    const report = await blenderRun({ ...s, env }, ws, request, runLog(ws, 'run'))
+    const log = runLog(ws, 'run')
+    const report = await blenderRun({ ...s, env }, ws, request, log)
     expect(report.output).toContain('THREADS: 4 1 1')
+    expect(readFileSync(log, 'utf8')).toMatch(/--python \S*threads\.py -- --n 2/u)
   })
 })
 
@@ -108,15 +93,4 @@ describe('a detached job', () => {
       vi.unstubAllEnvs()
     }
   })
-})
-
-it("a run claims its memory of the machine's engine memory while Blender runs, and nothing after", async () => {
-  const base = session(fakeBlender())
-  const s = { ...base, env: { ...base.env, ENGINE_RUNTIME_MEMORY_BUDGET_GB: '64' } }
-  const ws = checkout(s.cwd)
-  const request = runRequest({ kind: 'run', script: 'memory.py', args: [], gpu: false }, s.cwd)
-  const report = await blenderRun(s, ws, request, runLog(ws, 'run'))
-  const claim = blenderEngine(s.env).memory.claimBytes
-  expect(report.output).toContain(`"slots": ${String(claim)}`)
-  expect(poolStatus(memoryPool()).held).toBe(0)
 })

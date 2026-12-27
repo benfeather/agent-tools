@@ -6,22 +6,6 @@ import { join } from 'node:path'
 import { expect, it } from 'vitest'
 
 import { rehomeStagedLogs } from '../../src/verify/rehome-staged-logs.ts'
-import { rehomeStagedOutcome } from '../../src/verify/rehome-staged-outcome.ts'
-import { stagedGit } from '../../src/verify/staged-git.ts'
-
-it('a git call that fails silently says git said nothing', () => {
-  const folder = mkdtempSync(join(tmpdir(), 'staged-git-'))
-  expect(() => stagedGit(folder, ['config', '--get', 'fixture.unset'], 'Retry.')).toThrow(
-    /git config --get fixture\.unset says nothing\. Retry\./u,
-  )
-})
-
-it('what a staged run throws that is no Error passes out as it is', async () => {
-  await expect(
-    // oxlint-disable-next-line typescript/prefer-promise-reject-errors -- the case under test: a rejection that is no Error
-    rehomeStagedOutcome('/tree', '/root', () => Promise.reject(new Map([['at', '/tree']]))),
-  ).rejects.toEqual(new Map([['at', '/tree']]))
-})
 
 it("only a job's own log files are rehomed: not its other artifacts, nor a log that is no file", () => {
   const directory = mkdtempSync(join(tmpdir(), 'staged-job-'))

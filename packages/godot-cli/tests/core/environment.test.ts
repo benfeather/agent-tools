@@ -9,7 +9,7 @@ import { afterEach, expect, it, vi } from 'vitest'
 import { workspace } from '../../src/core/context.ts'
 import { devEnvironment } from '../../src/core/dev-shell.ts'
 import { emptyWorktrees } from '../../src/core/disk.ts'
-import { assertBun, privateCommand, versionAtLeast } from '../../src/core/environment.ts'
+import { privateCommand, versionAtLeast } from '../../src/core/environment.ts'
 import { fixture, onMac } from '../support/fixtures.ts'
 import { onPlatform } from '../support/platform.ts'
 
@@ -25,15 +25,6 @@ it('compares versions part by part, a missing part counting as 0', () => {
   expect(versionAtLeast('1.3.9', '1.4.0')).toBe(false)
   expect(versionAtLeast('7.0.2', '7.0.0')).toBe(true)
   expect(versionAtLeast('6.1.0', '7.0.0')).toBe(false)
-})
-
-it('refuses a Bun older than 1.4', () => {
-  expect(() => {
-    assertBun('1.3.9')
-  }).toThrow(expect.objectContaining({ code: 'RUNTIME_TOO_OLD' }))
-  expect(() => {
-    assertBun('1.4.0')
-  }).not.toThrow()
 })
 
 it('a profile that asks for Nix fails when nix is not on PATH, or there is no PATH', async () => {
@@ -57,24 +48,11 @@ it('a project outside git has no worktrees', () => {
   expect(emptyWorktrees(ws)).toEqual([])
 })
 
-it('a private network is refused off Linux and macOS', async () => {
-  await expect(onPlatform('win32', () => privateCommand(['godot']))).rejects.toMatchObject({
-    code: 'ISOLATION_UNAVAILABLE',
-  })
-})
-
 it('Linux runs the command in a network namespace of its own, as its own user, arguments whole', async () => {
   const command = ['godot', '--path', 'a folder']
   const wrapped = await onPlatform('linux', () => privateCommand(command))
   expect(wrapped[0]).toBe('unshare')
   expect(wrapped).toEqual(expect.arrayContaining(['--net', '--map-current-user']))
-  expect(wrapped.slice(-command.length)).toEqual(command)
-})
-
-it('macOS runs the command in its sandbox, arguments whole', async () => {
-  const command = ['godot', '--path', 'a folder']
-  const wrapped = await onPlatform('darwin', () => privateCommand(command))
-  expect(wrapped[0]).toBe('/usr/bin/sandbox-exec')
   expect(wrapped.slice(-command.length)).toEqual(command)
 })
 

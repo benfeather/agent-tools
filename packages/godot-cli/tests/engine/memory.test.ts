@@ -9,7 +9,6 @@ import {
   runMemory,
   type ProcessMemory,
   memoryScope,
-  scopeCeiling,
   scopeVerdict,
   run,
   ownEnv,
@@ -117,18 +116,6 @@ it('GODOT_CLI_MEMORY_FLOOR_GB sets the floor for one run over engine.memoryFloor
   expect(result.error?.message).toContain('GODOT_CLI_MEMORY_FLOOR_GB in the environment')
 })
 
-it('doctor reports the memory available, its floor and the limit with its source', async () => {
-  realFloor()
-  const f = withEngine('3.5')
-  const result = await execute('doctor', {}, f.ws.root)
-  const { memory } = z
-    .looseObject({ safeguards: z.looseObject({ memory: z.record(z.string(), z.unknown()) }) })
-    .parse(result.data).safeguards
-  expect(memory).toMatchObject({ floorGB: 4, processLimitGB: 3.5, source: 'GODOT_CLI_MEMORY_GB' })
-  expect(memory['availableGB']).toBeGreaterThan(0)
-  expect(['systemd', 'watchdog only']).toContain(memory['scope'])
-})
-
 const entry = (pid: number, rssMB: number): ProcessMemory => ({
   pid,
   pgid: pid,
@@ -206,10 +193,6 @@ const scoped =
     owner: 'godot-cli',
   })[0] === 'systemd-run'
 
-it('without a limit a command goes in no scope', () => {
-  expect(memoryScope(['godot', '--headless'])).toEqual(['godot', '--headless'])
-})
-
 const scopeLimit = {
   processBytes: 64 * mb,
   totalBytes: 64 * mb,
@@ -274,12 +257,6 @@ it('names both kills when systemd keeps no MemoryPeak', () => {
 
 it('reads a scope that ended any other way as no verdict', () => {
   expect(verdictOf('Result=exit-code\\nMemoryPeak=1\\n').error).toBeUndefined()
-})
-
-it("caps a scope's MemoryMax at RAM less the reserve, half the RAM on a small machine", () => {
-  const gib = 2 ** 30
-  expect(scopeCeiling(30.5 * gib)).toBe(26.5 * gib)
-  expect(scopeCeiling(6 * gib)).toBe(3 * gib)
 })
 
 // The real kernel kill, opt-in: every scope that ends in oom-kill makes GNOME's

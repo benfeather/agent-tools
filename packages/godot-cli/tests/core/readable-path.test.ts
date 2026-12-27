@@ -3,7 +3,7 @@ import { join } from 'node:path'
 
 import { afterEach, expect, it } from 'vitest'
 
-import { localPath, readablePath } from '../../src/core/context.ts'
+import { readablePath } from '../../src/core/context.ts'
 import { fixture } from '../support/fixtures.ts'
 
 const fixtures: ReturnType<typeof fixture>[] = []
@@ -50,10 +50,4 @@ it('a path missing from both, or linking out of both, is refused', () => {
   mkdirSync(join(main.ws.root, '.tmp/linked'), { recursive: true })
   symlinkSync(elsewhere.ws.root, join(main.ws.root, '.tmp/linked/out'))
   expect(() => readablePath(ws, '.tmp/linked/out/README.md')).toThrow('through a symlink')
-})
-
-it('a relative path outside the checkout says it is taken from the root', () => {
-  const f = fixture()
-  fixtures.push(f)
-  expect(() => localPath(f.ws, '../elsewhere.png')).toThrow("taken from the checkout's root")
 })

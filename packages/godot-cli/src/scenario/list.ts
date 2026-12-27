@@ -49,7 +49,7 @@ function playing(name: string, recipe: RecipeView): string[] {
  * @param cost - The cost.
  * @returns A recipe's line in scenario list.
  */
-export function recipeLine(name: string, recipe: RecipeView, cost?: PlayCost): string {
+function recipeLine(name: string, recipe: RecipeView, cost?: PlayCost): string {
   const notes = [
     ...players(recipe),
     ...playing(name, recipe),

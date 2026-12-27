@@ -3,7 +3,7 @@ import { expect, it } from 'vitest'
 
 import { auditFile } from '../../src/placement/audit-file.ts'
 import { compareReports } from '../../src/placement/compare.ts'
-import { findingLines, reportOf, type Report } from '../../src/placement/report.ts'
+import { reportOf, type Report } from '../../src/placement/report.ts'
 
 const run = { scene: 'res://yard.tscn', seed: 1 }
 type Found = Parameters<typeof reportOf>[2]['findings'][number]
@@ -74,16 +74,6 @@ it('an area with neither node nor box, or both, or a shared name, is refused', (
     ],
   ])
     expect(auditFile.safeParse({ scene: 'yard.tscn', areas }).success).toBe(false)
-})
-
-it('a long list of findings ends in how many more the report holds', () => {
-  const many = Array.from({ length: 30 }, (_, index) => floats(`Crate${index}`, index))
-  const lines = findingLines(reported(many).findings)
-  expect(lines.length).toBeLessThan(many.length)
-  expect(lines.at(-1)).toMatch(/^\.\.\. \d+ more$/u)
-  expect(findingLines(reported([floats('Kite', 0, { gap: null, other: null })]).findings)).toEqual([
-    expect.stringContaining('over nothing'),
-  ])
 })
 
 it('compare lists the findings a change made and those it fixed, and the counts of each area', () => {

@@ -4,7 +4,6 @@ import { ToolError } from '@agent-tools/engine-runtime'
 import { afterEach, expect, it } from 'vitest'
 
 import { parseArguments, runCommandLine } from '../../src/core/command.ts'
-import { withNameHint } from '../../src/core/operation-names.ts'
 import { execute, operations, z } from '../../src/core/operations.ts'
 import { defineProjectOperation } from '../../src/core/project-operation.ts'
 import { loadOperations } from '../../src/registry.ts'
@@ -65,18 +64,6 @@ async function refusal(argv: readonly string[]): Promise<string> {
   return error instanceof ToolError ? `${error.code}: ${error.message}` : String(error)
 }
 
-it('the old name sweep is no operation: it fails unknown, naming seed sweep', async () => {
-  const f = fixture()
-  fixtures.push(f)
-  const { error } = await execute('sweep', { first: 0, count: 2 }, f.ws.root)
-  expect(`${error?.code}: ${error?.message}`).toMatch(
-    /^UNKNOWN_OPERATION: .*did you mean: seed sweep\?/iu,
-  )
-  expect(await refusal(['sweep', '0', '2'])).toMatch(
-    /^INVALID_ARGUMENT: Unknown command sweep\..*did you mean: seed sweep\?/iu,
-  )
-})
-
 it("an argument error under the operation's own name gets no hint", async () => {
   const f = fixture()
   fixtures.push(f)
@@ -108,14 +95,6 @@ it('an unknown name names the operations whose last word is the same', async () 
   )
   // An unknown name no operation shares a last word with gets no hint.
   expect(await refusal(['zorp'])).not.toMatch(/did you mean/iu)
-})
-
-it('only an argument or unknown-operation error gets a hint; any other passes through as it is', () => {
-  const names = ['seed sweep', 'animation sweep']
-  const failed = new ToolError('ENGINE_ERROR', 'The run failed.')
-  const thrown = new TypeError('broken')
-  expect(withNameHint(failed, 'sweep', names)).toBe(failed)
-  expect(withNameHint(thrown, 'sweep', names)).toBe(thrown)
 })
 
 it('a second operation of the same name is refused as a duplicate', () => {

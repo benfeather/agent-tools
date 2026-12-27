@@ -54,11 +54,9 @@ function checkout(faults: Readonly<Record<number, string>>) {
 }
 
 it.each([
-  ['lint', {}],
   ['lint', { 4: 'bad' }],
   ['lint', { 0: 'bad', 1: 'bad', 9: 'bad' }],
   ['format', {}],
-  ['format', { 7: 'bad' }],
   ['format', { 0: 'bad', 5: 'bad', 9: 'torn' }],
   ['format', { 3: 'torn' }],
 ])('%s over scripts with faults %j gives what one process gives', async (name, faults) => {
@@ -80,14 +78,6 @@ it('little source is checked by one process', async () => {
   f.write('game/small.gd', 'extends Node\n')
   const ctx = { ws: f.ws, env: ownEnv(), signal: new AbortController().signal }
   await checkInParts(ctx, [join(f.ws.root, 'bin/lint')], ['game/small.gd', 'game/gone.gd'])
-  expect(started()).toBe(1)
-})
-
-it('scripts that are empty or gone still reach the checker', async () => {
-  const { f, started } = checkout({})
-  f.write('game/empty.gd', '')
-  const ctx = { ws: f.ws, env: ownEnv(), signal: new AbortController().signal }
-  await checkInParts(ctx, [join(f.ws.root, 'bin/lint')], ['game/empty.gd', 'game/gone.gd'])
   expect(started()).toBe(1)
 })
 

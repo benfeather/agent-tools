@@ -95,36 +95,22 @@ it("the profile's scenarios.checkBudget and shotBudget set the budgets", async (
   ).toBeUndefined()
 })
 
-inIsolation(
-  'a check stopped at its budget fails, saying to play it faster or mark it a sweep',
-  async () => {
-    const f = budgeted({ checkBudget: 1 })
-    const engine = join(f.ws.root, '.tmp/godot')
-    f.write('.tmp/godot', '#!/bin/sh\nsleep 5\necho "Scenario: 1 checks, 0 failures"\n')
-    chmodSync(engine, 0o755)
-    ownEnv()['GODOT'] = engine
-    try {
-      const result = await execute('scenario run', { names: ['check'] }, f.ws.root)
-      expect(result.error?.code).toBe('SCENARIOS_FAILED')
-      const { message } = defined(result.error)
-      expect(message).toMatch(/check budget: \d+ s against 1 s/u)
-      expect(result.error?.details).toMatchObject({
-        cases: [{ failure: { measured: expect.stringMatching(/^\d+ s$/u) as unknown } }],
-      })
-      expect(message).toContain('--speed 8')
-      expect(message).toContain('sweep')
-      expect(message).toContain('replay: godot-cli scenario run check')
-    } finally {
-      delete ownEnv()['GODOT']
-    }
-  },
-)
-
-it('a shot scenario stopped at its budget is told to split, play faster, or become a sweep', async () => {
-  const { overBudget } = await import('../../src/scenario/plan.ts')
-  const message = overBudget('casing', 'shots')
-  expect(message).toContain('budget of a shot scenario (scenarios.shotBudget)')
-  expect(message).toContain('split it')
-  expect(message).toContain('sweep: true')
-  expect(overBudget('check', 'check')).toContain('scenarios.checkBudget')
+inIsolation('a check stopped at its budget fails, measured against it', async () => {
+  const f = budgeted({ checkBudget: 1 })
+  const engine = join(f.ws.root, '.tmp/godot')
+  f.write('.tmp/godot', '#!/bin/sh\nsleep 5\necho "Scenario: 1 checks, 0 failures"\n')
+  chmodSync(engine, 0o755)
+  ownEnv()['GODOT'] = engine
+  try {
+    const result = await execute('scenario run', { names: ['check'] }, f.ws.root)
+    expect(result.error?.code).toBe('SCENARIOS_FAILED')
+    const { message } = defined(result.error)
+    expect(message).toMatch(/check budget.*1 s/u)
+    expect(result.error?.details).toMatchObject({
+      cases: [{ failure: { measured: expect.stringMatching(/^\d+ s$/u) as unknown } }],
+    })
+    expect(message).toContain('scenario run check')
+  } finally {
+    delete ownEnv()['GODOT']
+  }
 })

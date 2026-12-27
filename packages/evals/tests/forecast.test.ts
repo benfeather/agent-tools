@@ -116,22 +116,4 @@ describe('forecast', () => {
     expect(text).toMatch(/9 judgements, at an unknown cost/u)
     expect(text).not.toContain('in all')
   })
-
-  it('prices nothing for a fixture with no runs yet', async () => {
-    const text = await forecast(join(work, 'nowhere'), { runs: 5, judgements: 9 })
-    expect(text).not.toContain('$')
-    expect(text).toMatch(/5 runs, at an unknown cost/u)
-  })
-
-  it('names the conditions that set the price, which may not be those left to run', async () => {
-    const dir = await recorded('named', [{ diff: GREET_FIX, costUsd: 0.2 }])
-    expect(await forecast(dir, { runs: 5, judgements: 0 })).toContain('none 1')
-  })
-
-  it('refuses a folder that holds something else', async () => {
-    await recorded('other', [{ diff: GREET_FIX }])
-    await expect(forecast(join(work, 'other'), { runs: 1, judgements: 0 })).rejects.toMatchObject({
-      reason: 'bad-run',
-    })
-  })
 })

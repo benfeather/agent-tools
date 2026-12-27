@@ -6,7 +6,7 @@ import { describe, expect, it, vi } from 'vitest'
 import { workspace } from '../../src/core/context.ts'
 import { godotPool } from '../../src/core/engine-limits.ts'
 import { selftest, type SelftestMachine } from '../../src/selftest/selftest.ts'
-import { fixtureNote, setUp, tearDown } from '../../src/selftest/setup.ts'
+import { setUp, tearDown } from '../../src/selftest/setup.ts'
 import type { Run } from '../../src/selftest/tally.ts'
 import { fakeEngine } from '../support/fake-engine.ts'
 import { useFolders } from '../support/temp-folders.ts'
@@ -63,12 +63,6 @@ async function report(args: readonly string[], json: boolean, on: SelftestMachin
   log.mockRestore()
   return { status, printed }
 }
-
-it('prints its usage for --help and runs nothing', async () => {
-  const { status, printed } = await report(['--help'], false, machine(failing, false))
-  expect(status).toBe(0)
-  expect(printed).toContain('--keep DIR')
-})
 
 it("runs each check through godot-cli in the fixture or a worktree of it, failing each command's failure", async () => {
   const roots = new Set<string>()
@@ -146,25 +140,6 @@ describe('setUp', () => {
     writeFileSync(join(root, 'notes.md'), '# Mine\n')
     expect(() => setUp(['--keep', root], {})).toThrow(/not empty/u)
   })
-
-  it('takes GUT from --gut before $GODOT_CLI_GUT', () => {
-    const given = gutFolder()
-    const setup = setUp(['--gut', given], { GODOT_CLI_GUT: gutFolder() })
-    tearDown(setup)
-    expect(setup.gut).toBe(given)
-  })
-
-  it('takes GUT from $GODOT_CLI_GUT, and treats an empty one as unset', () => {
-    const gut = gutFolder()
-    const set = setUp([], { GODOT_CLI_GUT: gut })
-    const empty = setUp([], { GODOT_CLI_GUT: '' })
-    for (const setup of [set, empty]) tearDown(setup)
-    expect([set.gut, empty.gut]).toEqual([gut, null])
-  })
-
-  it('refuses a GUT folder without GUT in it', () => {
-    expect(() => setUp(['--gut', folder()], {})).toThrow(/gut_cmdln\.gd/u)
-  })
 })
 
 describe('tearDown', () => {
@@ -190,22 +165,5 @@ describe('tearDown', () => {
     tearDown(setup)
     expect(existsSync(fixture)).toBe(false)
     expect(existsSync(other)).toBe(true)
-  })
-})
-
-describe('fixtureNote', () => {
-  const setup = { root: '/tmp/fixture', kept: false, gut: null }
-
-  it("names the fixture's folder, whether it is gone and Godot's version", () => {
-    const note = fixtureNote(setup, '4.7')
-    expect(note).toContain('/tmp/fixture (removed)')
-    expect(note).toContain('4.7')
-    expect(note).not.toContain('GUT')
-  })
-
-  it('says when the fixture is kept and ran GUT', () => {
-    const note = fixtureNote({ ...setup, kept: true, gut: '/gut' }, '4.7')
-    expect(note).not.toContain('removed')
-    expect(note).toContain('GUT')
   })
 })

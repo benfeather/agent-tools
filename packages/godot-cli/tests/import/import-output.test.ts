@@ -46,3 +46,11 @@ it('an import whose output is missing after it ran is not fresh', () => {
   put(project, cacheEntry('art/a.png'), 'md5')
   expect(freshImport(project, 'art/a.png', before)).toBe(false)
 })
+
+it('an import that lists no output is not fresh, though it wrote its record', () => {
+  const project = setup({ 'art/a.png': 'png' }).ws.root
+  const before = snapshotImports(project, ['art/a.png'])
+  put(project, 'art/a.png.import', '[remap]\ndest_files=[]\n')
+  put(project, cacheEntry('art/a.png'), 'md5')
+  expect(freshImport(project, 'art/a.png', before)).toBe(false)
+})

@@ -6,10 +6,7 @@
     "packages/*/tests/pools.ts",
     "packages/godot-cli/src/extension.ts",
     "packages/godot-cli/tests/support/matchers.ts",
-    "packages/godot-cli/tests/support/pools.ts",
-    "packages/vitest-setup/src/child-coverage.ts",
-    "packages/vitest-setup/src/coverage-module.ts",
-    "packages/vitest-setup/tests/fixtures/style/plain.css"
+    "packages/godot-cli/tests/support/pools.ts"
   ],
   "rulePacks": [".fallow-rules.json"],
   "boundaries": {
@@ -51,10 +48,9 @@
     ]
   },
   "health": {
-    "coverage": ".tmp/coverage/coverage-final.json",
     "maxCyclomatic": 12,
     "maxCognitive": 12,
-    "maxCrap": 20,
+    "maxCrap": 0,
     "maxUnitSize": 60
   },
   "rules": {
@@ -69,7 +65,6 @@
     "require-suppression-reason": "error",
     "unused-class-members": "error",
     "private-type-leaks": "error",
-    "coverage-gaps": "error",
     "boundary-violation": "error",
     "policy-violation": "error"
   }

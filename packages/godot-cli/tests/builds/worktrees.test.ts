@@ -1,9 +1,9 @@
+// Scratch worktrees of older commits, and export, the operation that builds in one. Each runs in
+// this process; the engine is the fake one, under the private namespace.
 import { chmodSync, existsSync, mkdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs'
 import { join } from 'node:path'
 
 import { git } from '@agent-tools/engine-runtime'
-// Scratch worktrees of older commits, and export, the operation that builds in one. Each runs in
-// this process; the engine is the fake one, under the private namespace.
 import { afterEach, expect, it } from 'vitest'
 import { z } from 'zod'
 
@@ -181,24 +181,24 @@ inIsolation(
 
 it('the export presets named are chosen in order, and a missing one is named', () => {
   const presets = exportPresets(
-    '[preset.0]\nname="Web"\nplatform="Web"\n[preset.1]\nname="Win"\nplatform="Windows Desktop"\n',
+    [
+      '[preset.0]\nname="Web"\nplatform="Web"',
+      '[preset.1]\nname="Win"\nplatform="Windows Desktop"',
+      '[preset.1.options]\nname="not a preset"',
+      '[preset.2]\nplatform="Web"',
+      '[preset.3]\nname="Mac"\nexport_path="../out/My Game.zip"\n',
+    ].join('\n'),
   )
+  // One with no name is skipped, and an export path names its file.
   expect(presets).toEqual([
     { name: 'Web', file: 'game.html' },
     { name: 'Win', file: 'game.exe' },
+    { name: 'Mac', file: 'My Game.zip' },
   ])
   expect(selectPresets(presets, [])).toEqual(presets)
   expect(selectPresets(presets, ['Win', 'Web']).map((p) => p.name)).toEqual(['Win', 'Web'])
-  expect(() => selectPresets(presets, ['Mac'])).toThrow('Mac')
+  expect(() => selectPresets(presets, ['Beta'])).toThrow('Beta')
   expect(() => selectPresets([], [])).toThrow('No export presets are configured.')
-})
-
-it('a preset with no name is skipped, and an export path names its file', () => {
-  const presets = exportPresets(
-    '[preset.0]\nplatform="Web"\n[preset.1]\nname="Mac"\nexport_path="out/My Game.zip"\n[preset.1.options]\nname="not the preset"\n',
-  )
-  expect(presets).toEqual([{ name: 'Mac', file: 'My Game.zip' }])
-  expect(exportPresets('')).toEqual([])
 })
 
 inIsolation(
@@ -243,14 +243,3 @@ inIsolation(
     )
   },
 )
-
-it('export names and outputs come from the Godot preset file', () => {
-  expect(
-    exportPresets(
-      '[preset.0]\nname="Windows Desktop"\nplatform="Windows Desktop"\nexport_path="../build/my_game.exe"\n[preset.0.options]\nname="not a preset"\n[preset.1]\nname="Browser"\nplatform="Web"\n',
-    ),
-  ).toEqual([
-    { name: 'Windows Desktop', file: 'my_game.exe' },
-    { name: 'Browser', file: 'game.html' },
-  ])
-})

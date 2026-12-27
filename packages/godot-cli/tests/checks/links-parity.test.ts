@@ -15,10 +15,6 @@ const lines = (...text: readonly string[]) => `${text.join('\n')}\n`
 const missing = (path: string, line: number, url: string) =>
   `${path}:${line}: ${url}: no such file or folder`
 
-it('a broken inline link names its file, line and link', () => {
-  const f = setup({ 'notes.md': lines('# Notes', '', 'See [the plan](plan.md) first.') })
-  expect(checkLinks(f.ws, ['notes.md'])).toEqual([missing('notes.md', 3, 'plan.md')])
-})
 it('links resolve from the linking file, folders with or without a slash', () => {
   const f = setup({
     'docs/design/rules.md': '[Plan](../../plan.md), [ADRs](../adr), [ADRs](../adr/).\n',

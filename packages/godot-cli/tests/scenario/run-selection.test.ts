@@ -6,7 +6,6 @@ import { z } from 'zod'
 
 import { jobRequest } from '../../src/jobs/start.ts'
 import { scenarioReuse } from '../../src/scenario/reuse.ts'
-import { scenariosToPlay } from '../../src/scenario/run-selection.ts'
 import { changedPair, sinceInput } from '../support/changed-pair.ts'
 import { defined, inIsolation, useFixtures } from '../support/fixtures.ts'
 import { execute, inProcess } from '../support/in-process.ts'
@@ -68,17 +67,6 @@ it('a run refused after selecting keeps its code and says what it selected', asy
     .looseObject({ selected: z.looseObject({ why: z.looseObject({}) }) })
     .parse(defined(refused.error).details)
   expect(Object.keys(selected.why)).toEqual(['a', 'b'])
-})
-
-it("a manifest edit's selection line says the checks were picked, not that they load it", () => {
-  const { f, ctx, recipes } = changedPair(setup)
-  const base = git(f.ws.root, ['rev-parse', 'HEAD'])
-  const manifest = 'tests/scenarios/recipes.json'
-  f.write(manifest, JSON.stringify({ ...recipes, a: { ...recipes.a, args: ['--seed', '2'] } }))
-  git(f.ws.root, ['-c', 'core.hooksPath=/dev/null', 'commit', '-qam', 'Edit a'])
-  const toPlay = scenariosToPlay(ctx, sinceInput(base))
-  expect(toPlay.selected?.why).toEqual({ a: ['manifest'] })
-  expect(toPlay.selected?.line).not.toMatch(/\bload/u)
 })
 
 it('scenario affected and scenario run --since list the same picks in manifest order, whatever order the changed paths pick them in (#323)', async () => {

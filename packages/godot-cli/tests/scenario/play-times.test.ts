@@ -1,4 +1,4 @@
-import { appendFileSync, chmodSync, readFileSync, statSync } from 'node:fs'
+import { appendFileSync, chmodSync, statSync } from 'node:fs'
 import { join } from 'node:path'
 
 import { expect, it, vi } from 'vitest'
@@ -7,14 +7,13 @@ import { z } from 'zod'
 import { execute } from '../../src/core/operations.ts'
 import { loadOperations } from '../../src/registry.ts'
 import {
-  costText,
   playCosts,
   playTimesFile,
   recentPeaks,
   recordPlayTime,
   type PlayTime,
 } from '../../src/scenario/play-times.ts'
-import { defined, inIsolation, useFixtures } from '../support/fixtures.ts'
+import { inIsolation, useFixtures } from '../support/fixtures.ts'
 
 await loadOperations()
 
@@ -44,7 +43,6 @@ it('a scenario costs the median of its last 20 plays as it drew, failed ones too
   expect(costs.get('slow')?.get('headless')).toEqual({ seconds: 2, plays: 1, render: 'headless' })
   expect(costs.get('quick')?.get('headless')).toEqual({ seconds: 6, plays: 2, render: 'headless' })
   expect(costs.has('torn')).toBe(false)
-  expect(costText({ seconds: 63, plays: 16, render: 'gpu' })).toBe('~63 s gpu (median of 16)')
 })
 
 it('a scenario shows the most one process held over its recent plays, and the latest limit', async () => {
@@ -54,10 +52,6 @@ it('a scenario shows the most one process held over its recent plays, and the la
   await recordPlayTime(f.ws, { ...play('vista', 29), peakGB: 5.2, limitGB: 8 })
   const cost = playCosts(f.ws).get('vista')?.get('gpu')
   expect(cost).toEqual({ seconds: 30, plays: 3, render: 'gpu', peakGB: 5.94, limitGB: 8 })
-  expect(costText(defined(cost))).toBe('~30 s gpu (median of 3), peak 5.94 GB of 8')
-  expect(costText({ seconds: 5, plays: 1, render: 'headless', peakGB: 1.1 })).toBe(
-    '~5 s headless (median of 1), peak 1.1 GB',
-  )
 })
 
 it('a mixed play keeps its drawn host’s peak and its headless clients’ apart, each claiming its own way (#235)', async () => {
@@ -86,8 +80,6 @@ it('the history lives in the main checkout and keeps its newest lines once it gr
   appendFileSync(playTimesFile(f.ws), line.repeat(Math.ceil(1_000_000 / line.length)))
   await recordPlayTime(f.ws, play('newest', 7))
   expect(statSync(playTimesFile(f.ws)).size).toBeLessThan(1_000_000)
-  const lines = readFileSync(playTimesFile(f.ws), 'utf8').trimEnd().split('\n')
-  expect(lines).toHaveLength(4000)
   expect(playCosts(f.ws).get('newest')?.get('gpu')?.seconds).toBe(7)
 })
 

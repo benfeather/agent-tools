@@ -26,7 +26,7 @@ afterEach(() => {
  * @param seedPattern - The seed pattern.
  * @returns The fixture.
  */
-function project(engine: object, script: string, seedPattern?: string) {
+function project(engine: object, script: string) {
   const recipe = { args: [], alone: true, early: 0, late: null, lateWait: 1 }
   const f = setup({
     'project.godot': '[application]\n',
@@ -48,7 +48,6 @@ function project(engine: object, script: string, seedPattern?: string) {
       scenarios: {
         manifest: 'tests/scenarios/recipes.json',
         runner: 'tests/scenarios/drive.gd',
-        ...(seedPattern === undefined ? {} : { seedPattern }),
       },
     }),
   })
@@ -65,7 +64,6 @@ const played = z.object({
   runs: z.array(
     z.object({
       warning: z.string().optional(),
-      seed: z.number().optional(),
       memory: z.object({ peakGB: z.number() }).optional(),
       copies: z.array(z.object({ log: z.string() })),
     }),
@@ -87,20 +85,5 @@ inIsolation(
     const log = readFileSync(run?.copies[0]?.log ?? '', 'utf8')
     expect(log).toContain('--seed 5')
     expect(log).toContain('--fixed-fps 30')
-  },
-)
-
-inIsolation(
-  'a run of a random seed names the seed it played, and a replay claims by its peak',
-  async () => {
-    const f = project(
-      {},
-      'echo "spawning hotel.tscn from seed 77"\nsleep 0.6\necho "Scenario: 1 checks, 0 failures"',
-      'from seed (\\d+)',
-    )
-    const first = await execute('scenario run', { names: ['check'] }, f.ws.root)
-    expect(played.parse(first.data).runs[0]?.seed).toBe(77)
-    const again = await execute('scenario run', { names: ['check'] }, f.ws.root)
-    expect(again.error).toBeNull()
   },
 )

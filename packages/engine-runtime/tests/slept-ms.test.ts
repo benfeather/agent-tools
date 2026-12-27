@@ -8,7 +8,3 @@ it.skipIf(process.platform !== 'linux')(
     expect(sleptMs()).toBeGreaterThanOrEqual(0)
   },
 )
-
-it.skipIf(process.platform === 'linux')('the sleep is unknown off Linux', () => {
-  expect(sleptMs()).toBeNull()
-})

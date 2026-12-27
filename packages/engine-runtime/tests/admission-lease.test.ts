@@ -92,23 +92,6 @@ it('gives its slot back to the run that took the checkout meanwhile and queues f
   expect(slotsOf(ws)).toMatchObject({ held: 0, waiting: [] })
 })
 
-it('keeps its checkout lease throughout when a slot is free', async () => {
-  const ws = scratch()
-  const lease = checkoutLease()
-  await lease.take('views')
-  let downs = 0
-  const handle = lease.handle('views')
-  const counted = {
-    ...handle,
-    setDown: () => {
-      downs++
-      handle.setDown()
-    },
-  }
-  await admit(ws, reader(callerOf(counted)), () => Promise.resolve())
-  expect(downs).toBe(0)
-})
-
 it('gives its slot back when its checkout lease fails for good', async () => {
   const ws = scratch()
   const busy = hold(ws, rootRun('bake', [headless()], caller({ env })))

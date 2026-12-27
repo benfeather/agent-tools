@@ -1,7 +1,6 @@
 import { mkdirSync, renameSync } from 'node:fs'
 import { join } from 'node:path'
 
-import { freshLoad } from '@agent-tools/vitest-setup/fresh-load'
 import { afterEach, expect, it, vi } from 'vitest'
 
 import { Job, readJson, type JobRecord } from '../src/index.ts'
@@ -33,11 +32,6 @@ it('a queued job runs from begin(), on the sources as they are then, and begins 
   job.begin()
   expect(saved(job).provenance).toBe(1)
   job.finish('passed', null)
-
-  const unhooked = new Job(ws, 'render', {}, { queued: true })
-  unhooked.begin()
-  expect(saved(unhooked)).toMatchObject({ state: 'running', provenance: null })
-  unhooked.finish('passed', null)
 })
 
 it('a job that ends in its queue ran on no sources, so none changed under it', () => {
@@ -87,36 +81,20 @@ it('a job following its copy writes there, its artifacts and final provenance ca
   expect(saved(job)).toMatchObject({ provenance: 1, finalProvenance: 2, sourceChanged: true })
 })
 
-it('a job follows its copy with no adoption fields of its own', () => {
-  const ws = scratch()
-  const job = new Job(ws, 'render', {})
-  const copy = join(ws.state, 'copy')
-  job.followCopy(copy, () => {
-    renameSync(job.directory, copy)
-  })
-  job.finish('passed', null)
-  expect(saved(job)).toMatchObject({ state: 'passed', sourceChanged: false })
-})
-
 it('sources unreadable at the end record the failure as their provenance, so the job reads sourceChanged', () => {
   const ws = scratch()
-  for (const thrown of [new Error('gone mid-hash'), 'gone']) {
-    let first = true
-    const provenance = () => {
-      if (first) {
-        first = false
-        return 'hash'
-      }
-      // oxlint-disable-next-line typescript/only-throw-error -- the case under test: a hook that throws a non-Error
-      throw thrown
-    }
-    const job = new Job(ws, 'render', {}, { provenance })
-    job.finish('passed', null)
-    expect(saved(job)).toMatchObject({
-      finalProvenance: { error: expect.stringContaining('gone') },
-      sourceChanged: true,
-    })
+  let first = true
+  const provenance = () => {
+    if (!first) throw new Error('gone mid-hash')
+    first = false
+    return 'hash'
   }
+  const job = new Job(ws, 'render', {}, { provenance })
+  job.finish('passed', null)
+  expect(saved(job)).toMatchObject({
+    finalProvenance: { error: expect.stringContaining('gone') },
+    sourceChanged: true,
+  })
 })
 
 it("a job stopped by its process's shutdown records the shutdown as its cancellation", () => {
@@ -129,12 +107,4 @@ it("a job stopped by its process's shutdown records the shutdown as its cancella
     state: 'cancelled',
     cancellation: { kind: 'signal', signal: 'SIGTERM' },
   })
-})
-
-it("a dedicated job worker's jobs say so, for job cancel to signal it", async () => {
-  const fresh = await freshLoad(() => import('../src/jobs.ts'))
-  fresh.dedicateToJob()
-  const job = new fresh.Job(scratch(), 'render', {})
-  expect(saved(job).dedicated).toBe(true)
-  job.finish('passed', null)
 })

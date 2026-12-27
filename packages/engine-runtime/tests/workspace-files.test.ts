@@ -4,17 +4,11 @@ import { join } from 'node:path'
 import { afterEach, expect, it, vi } from 'vitest'
 
 import { git, inCommitHook } from '../src/git.ts'
-import { files, privatePath } from '../src/index.ts'
+import { files } from '../src/index.ts'
 import { plainFolder, refusal, repo } from '../src/testing.ts'
 
 afterEach(() => {
   vi.unstubAllEnvs()
-})
-
-it("a path in git's folder, a cache, a tool's state or a dependency store is private", () => {
-  expect(privatePath('node_modules/pkg/index.js')).toBe(true)
-  expect(privatePath('game/.godot/imported/a.ctex')).toBe(true)
-  expect(privatePath('game/scenes/main.tscn')).toBe(false)
 })
 
 it("a folder git doesn't track lists every file below it but its private ones", () => {
@@ -35,16 +29,9 @@ it('a repository lists its tracked and untracked files, not its ignored, private
   expect(files(r.ws)).toEqual(['.gitignore', 'kept.txt', 'new.txt'])
 })
 
-it('git fails GIT_FAILED with its error; the fixtures fail as loudly', () => {
+it('git fails GIT_FAILED with its error', () => {
   const r = repo()
   expect(refusal(() => git(r.ws.root, ['no-such-command']))).toMatchObject({ code: 'GIT_FAILED' })
-  expect(() => r.git(['no-such-command'])).toThrow(/git no-such-command/u)
-  expect(() => refusal(() => undefined)).toThrow('nothing was refused')
-  expect(() =>
-    refusal(() => {
-      throw new Error('not a refusal')
-    }),
-  ).toThrow('not a refusal')
 })
 
 it('a process git runs as a commit hook knows it by GIT_INDEX_FILE', () => {

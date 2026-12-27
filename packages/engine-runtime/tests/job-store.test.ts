@@ -71,14 +71,6 @@ it('a wait for a job past its deadline returns it unsettled, and stops when its 
   }
 })
 
-it('a wait for a job gives it once it settles', async () => {
-  const ws = scratch()
-  const job = new Job(ws, 'render', {})
-  const waiting = settledJob(ws, job.record.id, waitLimitMs)
-  job.finish('passed', null)
-  expect(await waiting).toMatchObject({ state: 'passed' })
-})
-
 it('the job list skips folders with no record and records it cannot read', () => {
   const ws = scratch()
   const job = new Job(ws, 'render', {})

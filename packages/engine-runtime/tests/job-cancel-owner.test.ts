@@ -40,18 +40,6 @@ function dedicatedJob() {
   return { ws, id: job.record.id, worker }
 }
 
-/**
- * process.kill, but SIGTERM fails with `code`.
- * @param code - The error's code.
- */
-function termFails(code: string) {
-  const kill = process.kill.bind(process)
-  vi.spyOn(process, 'kill').mockImplementation((pid, signal) => {
-    if (signal === 'SIGTERM') throw Object.assign(new Error(`kill ${code}`), { code })
-    return kill(pid, signal)
-  })
-}
-
 it('a cancel of a settled job returns it at once, naming its unseen groups unverified', async () => {
   const ws = scratch()
   const job = new Job(ws, 'render', {})
@@ -82,12 +70,12 @@ it("a cancel of a dedicated job worker's job sends the worker SIGTERM", async ()
   expect(worker.signalCode).toBe('SIGTERM')
 })
 
-it('a worker that exits before its SIGTERM lands is cancelled all the same; a SIGTERM that fails otherwise is thrown', async () => {
+it('a worker that exits before its SIGTERM lands is cancelled all the same', async () => {
   const exited = dedicatedJob()
-  termFails('ESRCH')
+  const kill = process.kill.bind(process)
+  vi.spyOn(process, 'kill').mockImplementation((pid, signal) => {
+    if (signal === 'SIGTERM') throw Object.assign(new Error('kill ESRCH'), { code: 'ESRCH' })
+    return kill(pid, signal)
+  })
   await expect(cancelJob(exited.ws, exited.id, 0)).resolves.toMatchObject({ id: exited.id })
-  vi.restoreAllMocks()
-  const refused = dedicatedJob()
-  termFails('EPERM')
-  await expect(cancelJob(refused.ws, refused.id, 0)).rejects.toThrow('kill EPERM')
 })

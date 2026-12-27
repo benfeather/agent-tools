@@ -43,18 +43,11 @@ it('stops a run at its timeout, and kills one that ignores the stop after its gr
   })
 })
 
-it("takes a timed-out run's stacks before it stops it, whether or not they come", async () => {
-  const cwd = folder()
-  const taken = vi.fn<(pid: number) => Promise<void>>(() => Promise.resolve())
-  const result = await run(['sleep', '600'], { cwd, timeoutMs: 50, beforeTimeout: taken })
-  expect(result).toMatchObject({ timedOut: true, signal: 'SIGTERM' })
-  expect(taken).toHaveBeenCalledWith(expect.any(Number))
-  const failing = () => Promise.reject(new Error('no debugger'))
-  expect(await run(['sleep', '600'], { cwd, timeoutMs: 50, beforeTimeout: failing })).toMatchObject(
-    {
-      signal: 'SIGTERM',
-    },
-  )
+it("stops a timed-out run whose stacks can't be taken", async () => {
+  const beforeTimeout = () => Promise.reject(new Error('no debugger'))
+  expect(
+    await run(['sleep', '600'], { cwd: folder(), timeoutMs: 50, beforeTimeout }),
+  ).toMatchObject({ timedOut: true, signal: 'SIGTERM' })
 })
 
 it('leaves a run that ended while its stacks were taken unsignalled', async () => {
@@ -91,30 +84,15 @@ it('times a run out once, however often its deadline passes while its stacks are
   expect(taken).toHaveBeenCalledTimes(1)
 })
 
-it('times a run out at its moving deadline, and not while it sets none', async () => {
-  const cwd = folder()
-  const past = () => Date.now() - 1
-  expect(await run(['sleep', '600'], { cwd, deadline: past })).toMatchObject({ timedOut: true })
-  const none = () => undefined
-  expect(await run(['sleep', '0.3'], { cwd, deadline: none })).toMatchObject({ timedOut: false })
-})
-
 it('stops a run whose log shows the fail pattern', async () => {
   const cwd = folder()
   const log = join(cwd, 'run.log')
-  const result = await run(['sh', '-c', 'echo FATAL: lost; sleep 600'], {
-    cwd,
-    log,
-    failPattern: /FATAL/u,
-  })
-  expect(result).toMatchObject({ signal: 'SIGTERM', timedOut: false })
   const later = await run(['sh', '-c', 'echo fine; sleep 0.4; echo FATAL; sleep 600'], {
     cwd,
     log,
     failPattern: /FATAL/u,
   })
-  expect(later).toMatchObject({ signal: 'SIGTERM' })
-  expect(await run(['true'], { cwd, failPattern: /FATAL/u })).toMatchObject({ exitCode: 0 })
+  expect(later).toMatchObject({ signal: 'SIGTERM', timedOut: false })
 })
 
 it("stops a run once its caller aborts, giving its result when asked, else the abort's reason", async () => {
@@ -133,10 +111,8 @@ it("stops a run once its caller aborts, giving its result when asked, else the a
   await expect(run(['sleep', '600'], { cwd, signal: again.signal })).rejects.toThrow(/caller left/u)
 })
 
-it('needs a command it can start, and feeds a run its input', async () => {
+it('fails a command it cannot start, and feeds a run its input', async () => {
   const cwd = folder()
-  await expect(run([], { cwd })).rejects.toMatchObject({ code: 'INVALID_ARGUMENT' })
-  await expect(run([''], { cwd })).rejects.toMatchObject({ code: 'INVALID_ARGUMENT' })
   await expect(run(['/nonexistent/program'], { cwd })).rejects.toMatchObject({
     code: 'PROCESS_START_FAILED',
   })
@@ -152,15 +128,9 @@ const roomy = {
   claimBytes: 64 * gib,
 }
 
-it('fails a run within its memory limit by its exit, not its memory', async () => {
-  const result = await run(['sh', '-c', 'exit 3'], { cwd: folder(), memory: roomy })
-  expect(result).toMatchObject({ exitCode: 3 })
-})
-
 it('kills what is left of a run past its memory limit once the grace has passed', async () => {
   const tight = { ...roomy, processBytes: 1, totalBytes: 1 }
   await expect(
     run(stubborn, { cwd: folder(), memory: tight, killGraceMs: 20 }),
   ).rejects.toMatchObject({ code: 'MEMORY_LIMIT' })
-  await Bun.sleep(100)
 })

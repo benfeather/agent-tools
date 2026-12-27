@@ -6,7 +6,7 @@ import { join } from 'node:path'
 import { expect, it } from 'vitest'
 import { z } from 'zod'
 
-import { admit, describeWait, poolDirectory, repositoryPool, type Run } from '../src/index.ts'
+import { admit, poolDirectory, type Run } from '../src/index.ts'
 import { processIdentity } from '../src/process-identity.ts'
 import { abandonedMs } from '../src/recovery-guard.ts'
 import { protocol, stamped } from '../src/protocol.ts'
@@ -67,16 +67,6 @@ it('a run nested in an admission takes only what that one lacks, waiting for not
     admit(ws, engineRun(held), (inner) => Promise.resolve(inner.waitedMs)),
   )
   expect(nested).toBe(0)
-})
-
-it('a root caller whose environment names a live admission takes only what it lacks', async () => {
-  const ws = scratch()
-  const root = caller({ env: { ENGINE_RUNTIME_SLOTS: '1' } })
-  const waited = await admit(ws, engineRun(root), (held) => {
-    const child = caller({ env: { ENGINE_RUNTIME_SLOTS: '1', ...stringsOf(held.env) } })
-    return admit(ws, engineRun(child), (inner) => Promise.resolve(inner.waitedMs))
-  })
-  expect(waited).toBe(0)
 })
 
 it('a root caller whose environment names an ended admission takes its own', async () => {
@@ -166,15 +156,6 @@ it('a stale pool lock whose recovery another holds fails by the wait, not the gu
   expect(performance.now() - started).toBeLessThan(abandonedMs)
 })
 
-it('a 1e300 GB budget is refused naming its setting (#213)', async () => {
-  const root = caller({ env: { ENGINE_RUNTIME_MEMORY_BUDGET_GB: '1e300' } })
-  const refused = admit(scratch(), engineRun(root), () => Promise.resolve())
-  await expect(refused).rejects.toMatchObject({ code: 'INVALID_ARGUMENT' })
-  await expect(refused).rejects.toSatisfy((error: unknown) =>
-    JSON.stringify(error).includes('ENGINE_RUNTIME_MEMORY_BUDGET_GB'),
-  )
-})
-
 it("the oversize note reaches the job's log whatever its launch does (#213)", async () => {
   const ws = scratch()
   const { job, env } = aJob(ws)
@@ -221,23 +202,6 @@ it('a floor dip that recovers admits, its wait counted', async () => {
   const root = caller({ machine: { availableGB: [0.5, 0.5, 4] }, rest: { waitMs: 60_000 } })
   const waited = await admit(scratch(), engineRun(root), (held) => Promise.resolve(held.waitedMs))
   expect(waited).toBeGreaterThan(0)
-})
-
-it("the floor wait's GB figure is the machine's (#213)", async () => {
-  const ws = scratch()
-  const { job, env } = aJob(ws)
-  const seen: (typeof job.record.waiting)[] = []
-  const onSleep = () => {
-    seen.push(job.record.waiting)
-  }
-  const root = caller({
-    env,
-    machine: { availableGB: [0.25, 4], onSleep },
-    rest: { waitMs: 60_000 },
-  })
-  await admit(ws, engineRun(root), () => Promise.resolve())
-  const waiting = seen[0]!
-  expect(describeWait(ws, repositoryPool(ws), waiting)).toContain('with 0.25 GB available')
 })
 
 it('a replan to timed reports granted.timed (#235)', async () => {

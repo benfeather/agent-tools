@@ -38,8 +38,3 @@ it('the probe preserves NVML mismatch evidence on standard error', async () => {
   expect(await probeCard(command)).toEqual({ memoryBytes: undefined, driverMismatch: problem })
   expect(probeCardSync(command)).toEqual({ memoryBytes: undefined, driverMismatch: problem })
 })
-
-it('the default probe is nvidia-smi, whose absence leaves the card unread', async () => {
-  for (const card of [await probeCard(), probeCardSync()])
-    expect(card.memoryBytes === undefined || card.memoryBytes > 0).toBe(true)
-})

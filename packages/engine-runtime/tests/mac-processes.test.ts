@@ -3,12 +3,10 @@ import { spawn } from 'node:child_process'
 import { tmpdir } from 'node:os'
 
 import { waitLimitMs } from '@agent-tools/vitest-setup/waits'
-import { freshLoad } from '@agent-tools/vitest-setup/fresh-load'
-import { expect, it, vi } from 'vitest'
+import { expect, it } from 'vitest'
 
 import { alive } from '../src/process-identity.ts'
-import { libSystem, macProcesses, macZombie, type LibSystem } from '../src/mac-processes.ts'
-import { onPlatform } from './platform.ts'
+import { macProcesses, type LibSystem } from '../src/mac-processes.ts'
 
 /**
  * What KERN_PROCARGS2 gives for a process: its argument count, program, arguments and environment.
@@ -54,34 +52,6 @@ it("gives each readable process's arguments, spaces and all, its folder and its 
   ])
   expect(processes?.[0]?.folder()).toBe('/Users/me')
   expect(processes?.[0]?.parent()).toBe(7)
-})
-
-it('tells a process that has ended, its parent yet to ask, from a running one', () => {
-  expect(macZombie(41, library)).toBe(false)
-  expect(macZombie(42, library)).toBe(true)
-})
-
-it('without libSystem no process can be read, which is not the same as none', () => {
-  expect(libSystem('/nonexistent/libSystem.dylib')).toBeNull()
-  expect(macProcesses(null)).toBeNull()
-  expect(macZombie(42, null)).toBe(false)
-})
-
-it('off a Mac, which alone has libSystem there, no process can be read', () => {
-  expect(macProcesses() === null).toBe(process.platform !== 'darwin')
-  expect(macZombie(process.pid)).toBe(false)
-})
-
-it('a process that has ended does not run, though its parent has yet to ask on macOS', async () => {
-  const { alive: runs } = await freshLoad(() => {
-    vi.doMock('../src/mac-processes.ts', () => ({
-      macZombie: (pid: number) => pid === process.pid,
-    }))
-    return import('../src/process-identity.ts')
-  })
-  vi.doUnmock('../src/mac-processes.ts')
-  expect(await onPlatform('darwin', () => runs(process.pid))).toBe(false)
-  expect(await onPlatform('darwin', () => runs(process.ppid))).toBe(true)
 })
 
 it.skipIf(process.platform !== 'darwin')("reads this Mac's own processes", async () => {

@@ -23,10 +23,6 @@ function statLine(comm: string, state: string, start: string): string {
   return `42 (${comm}) ${state} ${between.join(' ')} ${start} 0 0\n`
 }
 
-it("reads a process's state and start time", () => {
-  expect(parseStat(statLine('godot', 'S', '9001'))).toEqual({ state: 'S', startTime: '9001' })
-})
-
 it('reads past a command name that itself holds `) `', () => {
   expect(parseStat(statLine('a) Z 1 (b) c', 'S', '9001'))).toEqual({
     state: 'S',
@@ -63,18 +59,15 @@ function procWith(state: string): string {
   return proc
 }
 
-it('on Linux a zombie is not alive, and a live process is the one its start time names', async () => {
+it('on Linux a zombie or a process being reaped is not alive, and a live process is the one its start time names', async () => {
   const zombie = procWith('Z')
   expect(await onPlatform('linux', () => alive(process.pid, undefined, zombie))).toBe(false)
+  const reaped = procWith('X')
+  expect(await onPlatform('linux', () => alive(process.pid, undefined, reaped))).toBe(false)
   const running = procWith('S')
   expect(processIdentity(process.pid, running)).toBe('4242')
   expect(await onPlatform('linux', () => alive(process.pid, '4242', running))).toBe(true)
   expect(await onPlatform('linux', () => alive(process.pid, '4243', running))).toBe(false)
-})
-
-it('on Linux a process its parent is reaping is not alive', async () => {
-  const reaped = procWith('X')
-  expect(await onPlatform('linux', () => alive(process.pid, undefined, reaped))).toBe(false)
 })
 
 it('a live process whose stat this one may not read is alive, by the identity it recorded', async () => {

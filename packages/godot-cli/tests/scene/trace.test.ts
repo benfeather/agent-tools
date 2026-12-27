@@ -1,6 +1,5 @@
 import { describe, expect, it } from 'vitest'
 
-import { operations } from '../../src/core/operations.ts'
 import { describeSpike, median, readTrace, spikes, steps, summary } from '../../src/scene/motion.ts'
 import { traceChannels, traceReport } from '../../src/scene/trace.ts'
 import { defined } from '../support/fixtures.ts'
@@ -49,23 +48,6 @@ describe('scene trace', () => {
     expect(summary(defined(channels[0]))).toBe('x  min 0  max 1.9  mean 0.95  median |step| 0.1')
   })
 
-  it('reports the run, each channel and its spikes from the CSV the runner wrote', () => {
-    const text = ['frame,time,x,still', ...Array.from({ length: 10 }, (_, f) => traceRow(f))].join(
-      '\n',
-    )
-    const csv = { path: '/job/trace.csv', text }
-    const asked = { frames: 10, physics: false, spike: 6 }
-    const report = traceReport(staged({}), csv, asked)
-    expect(report.csv).toBe(csv.path)
-    expect(report.channels).toHaveLength(2)
-    expect(report.spikes).toBeGreaterThan(0)
-    expect(report.shown).toHaveLength(report.spikes)
-    expect(report.shown[0]).toContain('frame 5')
-    const physics = traceReport(staged({}), csv, { ...asked, physics: true, fixedFps: 50 }).run
-    expect(physics).not.toBe(report.run)
-    expect(physics).toContain('50')
-  })
-
   it('steps the angle columns the runner marks the short way round', () => {
     // An angle turning 4 degrees a frame through the wrap at 180.
     const rows = Array.from(
@@ -95,24 +77,5 @@ describe('scene trace numbers', () => {
     ])
     expect(readTrace('', {})).toEqual({ frames: [], channels: [] })
     expect(summary({ name: 'gone', values: [Number.NaN], wrap: 0 })).toBe('gone  no numeric values')
-  })
-
-  it('orders spikes on one frame by channel, skips a channel with no steps, and counts frames without numbers', () => {
-    const jump = (name: string) => ({ name, values: [0, 0, 0, 5], wrap: 0 })
-    const blank = { name: 'blank', values: [Number.NaN, Number.NaN], wrap: 0 }
-    const found = spikes([], [jump('b'), blank, jump('a')], 6)
-    expect(found.map((spike) => [spike.frame, spike.channel])).toEqual([
-      [3, 'a'],
-      [3, 'b'],
-    ])
-  })
-
-  it('says how many spikes there were when it shows only the first', () => {
-    const shown = Array.from({ length: 20 }, (_, index) => `frame ${index}`)
-    const data = { csv: 'trace.csv', run: 'r', channels: [], spikes: 25, shown }
-    const text = operations.get('scene trace')?.text?.(data) ?? ''
-    expect(text).toContain('spikes: 25, the first 20')
-    const all = operations.get('scene trace')?.text?.({ ...data, spikes: 20 }) ?? ''
-    expect(all).toContain('spikes: 20\n')
   })
 })

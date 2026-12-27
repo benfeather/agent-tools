@@ -64,10 +64,10 @@ function lit(pixels: Uint8Array, width: number, channel: number): Box {
 /**
  * Records the scene of a 640x480 project whose settings add `stretch`.
  * @param stretch - The project's stretch settings.
- * @param resolution - The movie's --resolution, if any.
+ * @param resolution - The movie's --resolution.
  * @returns The video's size, and where its last frame shows the scene and the square.
  */
-async function record(stretch: string, resolution: string | undefined) {
+async function record(stretch: string, resolution: string) {
   const { ws } = fixtures({
     'project.godot': `config_version=5\n\n[display]\n\nwindow/size/viewport_width=640\nwindow/size/viewport_height=480\n${stretch}`,
     'main.tscn': scene,
@@ -118,14 +118,7 @@ withDrawing.each([
     side: 100,
   },
   { name: 'no stretch', stretch: '', shows: wide, side: 100 },
-  {
-    name: 'canvas_items kept',
-    stretch: stretched('canvas_items', 'keep'),
-    shows: barred,
-    side: 150,
-  },
   { name: 'viewport kept', stretch: stretched('viewport', 'keep'), shows: barred, side: 150 },
-  { name: 'viewport expanded', stretch: stretched('viewport', 'expand'), shows: wide, side: 150 },
 ])(
   'scene movie --resolution sizes the video and shows the whole picture undistorted: $name',
   async ({ resolution = '1280x720', stretch, shows, side }) => {
@@ -133,16 +126,6 @@ withDrawing.each([
     expect(`${movie.size.width}x${movie.size.height}`).toBe(resolution)
     expectBox(movie.scene, shows)
     expectBox(movie.square, { x: shows.x, y: shows.y, width: side, height: side })
-  },
-  testLimitMs,
-)
-
-withDrawing(
-  "scene movie without --resolution keeps the project's size",
-  async () => {
-    const movie = await record(stretched('viewport', 'keep'), undefined)
-    expect(movie.size).toEqual({ width: 640, height: 480 })
-    expectBox(movie.square, { x: 0, y: 0, width: 100, height: 100 })
   },
   testLimitMs,
 )

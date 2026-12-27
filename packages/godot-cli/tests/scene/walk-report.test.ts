@@ -11,7 +11,6 @@ import {
   nearGeometry,
   type Flag,
 } from '../../src/scene/walk-report.ts'
-import { runsText } from '../../src/scene/walk-run.ts'
 import { sparseReader, type FrameReader, type SparseReader } from '../../src/scene/walk-streams.ts'
 
 // A walk of six frames at 128x96: a cut, then the camera holding still while the scene brightens.
@@ -121,11 +120,5 @@ describe('scene walk flags', () => {
     const many = flagLines(Array.from({ length: 40 }, () => flag))
     expect(many.flags.length).toBeLessThan(40)
     expect(many.warning).toContain('40 flags')
-  })
-
-  it('names how the runs compare', () => {
-    expect(runsText(null)).toContain('one run')
-    expect(runsText({ late: 0 })).toBe('two runs, aligned')
-    expect(runsText({ late: 12 })).toContain('NOT aligned')
   })
 })

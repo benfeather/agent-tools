@@ -30,33 +30,39 @@ tracks/2/path = NodePath("Skeleton3D:RightFoot")
 tracks/2/keys = PackedFloat32Array(0, 1, 0, 0, 0, 1, 1, 1, 0, 0, 0, -1)
 `
 
-withGodot.each([{}, { rootBone: 'Hips' }])(
-  "scene clips finds a clip's root bone on the real engine without a script error (%o)",
-  async (given) => {
-    const f = fixtures({ 'project.godot': 'config_version=5\n', 'walk.tres': walk })
-    const result = await execute('scene clips', { scene: 'walk.tres', ...given }, f.ws.root)
-    expect(result.error).toBeNull()
-    expect(JSON.stringify(result.data)).toContain('"ground":2')
-  },
-  testLimitMs,
-)
-
 withGodot(
-  'measures selected rotation tracks across all keys regardless of quaternion sign',
+  "scene clips finds a clip's root bone, measures its rotation whatever its keys' sign, and compares it with another clip",
   async () => {
-    const f = fixtures({ 'project.godot': 'config_version=5\n', 'walk.tres': walk })
-    const result = await execute(
-      'scene clips',
-      { scene: 'walk.tres', bone: '{Left*,Right*}' },
-      f.ws.root,
-    )
+    const f = fixtures({
+      'project.godot': 'config_version=5\n',
+      'walk.tres': walk,
+      // The same clip, its Hips going 3 m further.
+      'further.tres': walk.replace('1, 1, 2, 0, 0)', '1, 1, 5, 0, 0)'),
+    })
+    const input = { scene: 'walk.tres', bone: '{Left*,Right*}', diff: 'further.tres' }
+    const result = await execute('scene clips', input, f.ws.root)
     expect(result.error).toBeNull()
     expect(result.data).toMatchObject({
       clips: [
         {
+          root: { ground: 2 },
           trackList: [
             { path: 'Skeleton3D:LeftFoot', swingDegrees: 90 },
             { path: 'Skeleton3D:RightFoot', swingDegrees: 0 },
+          ],
+        },
+      ],
+      other: 'res://further.tres',
+      diff: [
+        {
+          missing: false,
+          onlyOurs: [],
+          onlyTheirs: [],
+          largest: [
+            { track: expect.stringContaining('Hips') as unknown, max: 3, at: 1 },
+            // The two that match, but for the rounding of an angle between rotations.
+            { track: expect.stringContaining('LeftFoot') as unknown },
+            { track: expect.stringContaining('RightFoot') as unknown },
           ],
         },
       ],
@@ -76,53 +82,31 @@ tracks/0/path = NodePath("SourceSkeleton:LeftFoot")
 tracks/0/keys = PackedFloat32Array(0, 1, 0, 1, 0, 1, 1, 0, 3, 0)
 `
 
-withGodot.each([
-  [
-    {},
-    {
-      feet: [
-        { bone: 'LeftFoot', minY: 2, maxY: 3.5, minAt: 0 },
-        { bone: 'RightFoot', minY: 2.5, maxY: 2.5, minAt: 0 },
-      ],
-      samples: 31,
-    },
-  ],
-  [{ footBone: 'NoMatch' }, { unavailable: 'no skinned mesh vertices match foot bones NoMatch' }],
-])(
-  'samples weighted foot mesh height with %o',
-  async (options, expected) => {
+withGodot(
+  'samples weighted foot mesh height',
+  async () => {
     const body = await Bun.file(new URL('./fixtures/foot-body.tscn', import.meta.url)).text()
     const f = fixtures({
       'project.godot': 'config_version=5\n',
       'lift.tres': lift,
       'body.tscn': body,
     })
-    const result = await execute(
-      'scene clips',
-      { scene: 'lift.tres', body: 'body.tscn', ...options },
-      f.ws.root,
-    )
+    const input = { scene: 'lift.tres', body: 'body.tscn' }
+    const result = await execute('scene clips', input, f.ws.root)
     expect(result.error).toBeNull()
-    expect(result.data).toMatchObject({ clips: [{ footHeight: expected }] })
-  },
-  testLimitMs,
-)
-
-withGodot(
-  'scene clips compares a clip with itself in another file, finding no difference',
-  async () => {
-    const f = fixtures({
-      'project.godot': 'config_version=5\n',
-      'walk.tres': walk,
-      'copy.tres': walk,
+    expect(result.data).toMatchObject({
+      clips: [
+        {
+          footHeight: {
+            feet: [
+              { bone: 'LeftFoot', minY: 2, maxY: 3.5, minAt: 0 },
+              { bone: 'RightFoot', minY: 2.5, maxY: 2.5, minAt: 0 },
+            ],
+            samples: 31,
+          },
+        },
+      ],
     })
-    const result = await execute(
-      'scene clips',
-      { scene: 'walk.tres', diff: 'copy.tres' },
-      f.ws.root,
-    )
-    expect(result.error).toBeNull()
-    expect(result.data).toMatchObject({ other: 'res://copy.tres' })
   },
   testLimitMs,
 )

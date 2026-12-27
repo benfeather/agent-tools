@@ -9,6 +9,7 @@ My agent-first tools: CLIs that coding agents run across many projects, in one B
 | [`@benfeather/godot-cli`](packages/godot-cli)     | `godot-cli`   | Runs a Godot 4 project's workflows: setup, checks, tests, scenarios, captures, the editor and its MCP |
 | [`@benfeather/blender-cli`](packages/blender-cli) | `blender-cli` | Runs headless Blender under the machine's engine controls                                             |
 | [`@benfeather/skill-evals`](packages/evals)       | `skill-evals` | Runs a task fixture under a condition in a headless agent, and grades the runs                        |
+| [`@benfeather/skill-lint`](packages/skill-lint)   | `skill-lint`  | Checks a repo's skills against the agentskills.io spec and the house rules                            |
 
 They run on Bun 1.4 or later, on Linux and macOS.
 
@@ -30,6 +31,7 @@ Keep `--no-install`: plain `bunx godot-cli` fetches an unrelated npm package whe
 | `packages/godot-cli/`      | godot-cli, on engine-runtime                        |
 | `packages/blender-cli/`    | blender-cli, on engine-runtime                      |
 | `packages/evals/`          | skill-evals, the eval harness                       |
+| `packages/skill-lint/`     | skill-lint                                          |
 | `packages/engine-runtime/` | The engine controls godot-cli and blender-cli share |
 | `packages/vitest-setup/`   | The test setup the packages share                   |
 
@@ -64,9 +66,11 @@ bun run fmt:fix   # format in place
 
 `scripts/release.sh <version>`, on an up-to-date and clean `master`, adds the commits since the previous tag to `CHANGELOG.md`, commits that, tags it `v<version>` and pushes both. The tag starts [`.github/workflows/release.yml`](.github/workflows/release.yml), which packs every package not marked `private` at that version, runs each one's tarball test, and publishes them to npm through trusted publishing, with provenance and no token. A version can be released once: a second run for it fails. Pull requests that change the release path, and manual runs of the workflow, dry-run the publish.
 
-npm binds each package's trusted publisher to this repository and to `release.yml`'s name, so a new package, or a renamed repository or workflow, needs its publisher set before it can release:
+npm binds each package's trusted publisher to this repository and to `release.yml`'s name, so a renamed repository or workflow needs its publisher set again before it can release. A new package has to be on npm before its publisher can be set, so publish its first version by hand, then trust this repository:
 
 ```sh
+scripts/pack-release.sh 0.0.1 .tmp/first
+npm publish ./.tmp/first/benfeather-<name>-0.0.1.tgz --access public
 npm trust github @benfeather/<name> --repo benfeather/agent-tools --file release.yml --allow-publish
 ```
 

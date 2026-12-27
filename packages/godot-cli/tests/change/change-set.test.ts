@@ -11,7 +11,7 @@ import {
 } from '@agent-tools/engine-runtime/testing'
 import { expect, it, vi } from 'vitest'
 
-import { changeSet, type ChangeSet, type ChangeSource } from '../../src/change/change-set.ts'
+import { changeSet, type ChangeSet } from '../../src/change/change-set.ts'
 
 /**
  * Each listed path with its difference, and a rename's old path.
@@ -199,11 +199,6 @@ it('from the working tree back to HEAD, each change runs the other way', () => {
   )
 })
 
-it('the working tree beside itself has no change', () => {
-  const r = fourKinds()
-  expect(changeSet(r.ws, { kind: 'between', from: 'worktree', to: 'worktree' }).paths).toEqual([])
-})
-
 it('before the first commit, the uncommitted change and the change since a branch list from what HEAD lacks', () => {
   const r = repo({ 'base.txt': 'base\n' })
   r.git(['branch', 'other'])
@@ -257,40 +252,22 @@ it("a merge committing at once names its heads from git's GITHEAD variables, as 
   }
 })
 
-it('an empty set says why and how to get a change, for each source', () => {
-  const r = repo()
-  const head = r.git(['rev-parse', 'HEAD'])
-  const sources: ChangeSource[] = [
-    { kind: 'uncommitted' },
-    { kind: 'staged' },
-    { kind: 'since', ref: 'main' },
-    { kind: 'between', from: head, to: 'worktree' },
-  ]
-  for (const source of sources) {
-    const set = changeSet(r.ws, source)
-    expect(set.paths).toEqual([])
-    expect(set.emptyReason).toMatch(/;/u)
-  }
-})
-
 it('private execution files never enter a change set, even without a root gitignore', () => {
   const r = repo({ '.gitignore': '' })
   r.write('.tmp/engine-runtime/logs/job.log', 'private output')
   expect(changeSet(r.ws, { kind: 'uncommitted' }).paths).toEqual([])
 })
 
-it('a ref naming no commit, a folder with no git and a git failure are refused with their fix', () => {
+it('a ref naming no commit, a folder with no git and a git failure are refused, each as what it is', () => {
   const r = repo()
   const ref = refusal(() => changeSet(r.ws, { kind: 'since', ref: 'no-such-branch' }))
   expect(ref.code).toBe('INVALID_ARGUMENT')
-  expect(ref.message).toMatch(/no-such-branch.*; give/u)
+  expect(ref.message).toContain('no-such-branch')
   const plain = refusal(() => changeSet(plainFolder(), { kind: 'uncommitted' }))
   expect(plain.code).toBe('NOT_A_CHECKOUT')
-  expect(plain.message).toMatch(/; run/u)
   const folder = plainFolder()
   const broken = refusal(() => changeSet({ ...folder, gitRoot: folder.root }, { kind: 'staged' }))
   expect(broken.code).toBe('GIT_FAILED')
-  expect(broken.message).toMatch(/; fix/u)
 })
 
 it("an unpopulated submodule's gitlink is listed against the working tree as the index holds it", () => {

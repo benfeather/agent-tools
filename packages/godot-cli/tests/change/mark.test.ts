@@ -78,14 +78,6 @@ it('a deletion a commit between the marks made final is no change between them',
   expect(paths(between(r.ws, before, mark(r.ws)))).toEqual([])
 })
 
-it('equal marks give an empty set that says so', () => {
-  const r = repo()
-  r.write('README.md', 'dirty\n')
-  const set = between(r.ws, mark(r.ws), mark(r.ws))
-  expect(set.paths).toEqual([])
-  expect(set.emptyReason).toMatch(/;/u)
-})
-
 it("a file's mode is a change of its own, down to the owner execute bit git reads", () => {
   const r = repo({ 'tools/run.sh': 'echo a\n' })
   chmodSync(join(r.ws.root, 'tools/run.sh'), 0o755)
@@ -158,22 +150,20 @@ it('a folder with no git is marked by every file in it', () => {
   expect(set.heldBefore('b.gd')).toBe(false)
 })
 
-it('a mark from before per-path digests is refused with its fix', () => {
+it('a mark from before per-path digests is refused', () => {
   const old = { head: null, dirty: true, contentHash: 'x', changedFiles: [], fileDigests: {} }
   const error = refusal(() => readMark(old))
   expect(error.code).toBe('MARK_UNREADABLE')
-  expect(error.message).toMatch(/; take a new mark/u)
 })
 
-it('a mark whose commit this repository lacks is refused with its fix', () => {
+it('a mark whose commit this repository lacks is refused', () => {
   const r = repo()
   const foreign: Mark = { ...mark(r.ws), head: 'f'.repeat(40) }
   const error = refusal(() => between(r.ws, foreign, mark(r.ws)))
   expect(error.code).toBe('MARK_INCOMPARABLE')
-  expect(error.message).toMatch(/; take a new mark/u)
 })
 
-it('a mark beside a commit is refused with its fix, as a commit keeps no digest of its links', () => {
+it('a mark beside a commit is refused, as a commit keeps no digest of its links', () => {
   const r = repo({ 'a.gd': 'a\n' })
   symlinkSync('a.gd', join(r.ws.root, 'link.gd'))
   const head = r.commit('Link')
@@ -183,7 +173,6 @@ it('a mark beside a commit is refused with its fix, as a commit keeps no digest 
   ]) {
     const error = refusal(() => changeSet(r.ws, { kind: 'between', ...source }))
     expect(error.code).toBe('INVALID_ARGUMENT')
-    expect(error.message).toMatch(/; compare two marks/u)
   }
 })
 

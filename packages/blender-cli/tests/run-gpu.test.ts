@@ -1,5 +1,5 @@
 // A GPU run's lease: held while it runs, and never queued for from inside a run that would deadlock.
-import { gpuPool, poolReport, poolStatus, type Workspace } from '@agent-tools/engine-runtime'
+import { gpuPool, poolStatus, type Workspace } from '@agent-tools/engine-runtime'
 import { testLimitMs, until } from '@agent-tools/vitest-setup/waits'
 import { expect, it, vi } from 'vitest'
 
@@ -7,15 +7,19 @@ import { checkout } from '../src/checkout.ts'
 import { blenderRun, runLog, runRequest } from '../src/execute.ts'
 import { blenderPool } from '../src/limits.ts'
 import { fakeBlender, session } from './fake.ts'
+import { settled } from './gui-deadline.ts'
 import { hold, slotsEngine } from './held.ts'
 
 it('a GPU run holds the GPU lease while it runs, and gives it back', async () => {
-  const s = session(fakeBlender())
+  const stop = new AbortController()
+  const s = session(fakeBlender(), stop.signal)
   const ws = checkout(s.cwd)
-  const request = runRequest({ kind: 'run', script: 'r.py', args: [], gpu: true }, s.cwd)
-  const report = await blenderRun(s, ws, request, runLog(ws, 'run'))
-  expect(report).toMatchObject({ gpu: { lease: true } })
-  expect(poolReport(ws, gpuPool()).held).toBe(0)
+  const request = runRequest({ kind: 'run', script: 'slow.py', args: [], gpu: true }, s.cwd)
+  const run = settled(blenderRun(s, ws, request, runLog(ws, 'run')))
+  await until(() => poolStatus(gpuPool()).held === 1)
+  stop.abort()
+  await run
+  expect(poolStatus(gpuPool()).held).toBe(0)
 })
 
 /**

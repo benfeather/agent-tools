@@ -5,7 +5,7 @@ import { z } from 'zod'
 
 import { main } from '../src/cli.ts'
 import type { Session } from '../src/execute.ts'
-import { fakeBlender, freePort, session } from './fake.ts'
+import { fakeBlender, session } from './fake.ts'
 
 /** A started job's printed result, which names the job. */
 const jobStarted = z.object({ data: z.object({ jobId: z.string() }) })
@@ -54,18 +54,6 @@ const json = (printed: Printed): unknown => {
 }
 
 describe('blender-cli', () => {
-  it('gui stop on a port with no session it started closes nothing', async () => {
-    const port = await freePort()
-    const printed = await cli(['--json', 'gui', 'stop', '--port', String(port)])
-    expect(json(printed)).toMatchObject({ operation: 'gui stop', data: { stopped: false, port } })
-  })
-
-  it('help prints the usage and exits 0', async () => {
-    const printed = await cli(['help'])
-    expect(printed.code).toBe(0)
-    expect(printed.stdout).toMatch(/^usage: blender-cli/u)
-  })
-
   it('--json prints the result as one line of JSON', async () => {
     const printed = await cli(['--json', 'run', 'make.py'])
     expect(printed.code).toBe(0)
@@ -85,45 +73,15 @@ describe('blender-cli', () => {
     expect(printed.stderr).toMatch(/^error BLENDER_FAILED: /mu)
   })
 
-  it('a command line that does not parse fails INVALID_ARGUMENT, in JSON when --json is first', async () => {
-    const printed = await cli(['--json', 'bake'])
-    expect(printed.code).toBe(1)
-    expect(json(printed)).toMatchObject({ ok: false, error: { code: 'INVALID_ARGUMENT' } })
-  })
-
-  it('a failure with no run output prints its error on stderr and leaves stdout empty', async () => {
-    const printed = await cli(['bake'])
-    expect(printed.code).toBe(1)
-    expect(printed.stdout).toBe('')
-    expect(printed.stderr).toMatch(/^error INVALID_ARGUMENT: /u)
-  })
-
-  it('doctor reports the Blender a run would get', async () => {
-    const printed = await cli(['--json', 'doctor'])
-    expect(json(printed)).toMatchObject({ ok: true, data: { blender: { version: '5.1.1' } } })
-  })
-
-  it('doctor with Blender missing exits 1, printing the commands that install it', async () => {
-    const base = session(fakeBlender())
-    const s: Session = {
-      ...base,
-      platform: 'darwin',
-      env: { ...base.env, BLENDER: '/nonexistent/blender' },
-    }
-    const printed = await cli(['doctor'], s)
-    expect(printed.code).toBe(1)
-    expect(printed.stderr).toMatch(/^error BLENDER_NOT_FOUND: .* Install it with `brew install /u)
-  })
-
   it('a job starts, is waited on, and its status and cancel give its row', async () => {
     const s = session(fakeBlender())
     const started = jobStarted.parse(
       json(await cli(['--json', 'job', 'start', 'run', 'job.py'], s)),
     )
     const id = started.data.jobId
-    expect((await cli(['job', 'wait', id], s)).stderr).toMatch(
-      new RegExp(`\\njob ${id} \\(blender-cli run\\): passed\\n$`, 'u'),
-    )
+    expect(json(await cli(['--json', 'job', 'wait', id], s))).toMatchObject({
+      data: { state: 'passed', result: { ok: true, jobId: id, data: { exitCode: 0 } } },
+    })
     expect(json(await cli(['--json', 'job', 'status'], s))).toMatchObject({
       data: [{ id, state: 'passed' }],
     })

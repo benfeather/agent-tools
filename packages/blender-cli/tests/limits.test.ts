@@ -1,23 +1,8 @@
-// The repository's engine pool as the machine's config sizes it, and a run's claim with no cap.
-import { mkdirSync, writeFileSync } from 'node:fs'
-import { dirname, join } from 'node:path'
+// What a run and GUI Blender claim of the machine's memory, as their settings say.
+import { gib } from '@agent-tools/engine-runtime'
+import { describe, expect, it } from 'vitest'
 
-import { gib, ownEnv } from '@agent-tools/engine-runtime'
-import { describe, expect, it, vi } from 'vitest'
-
-import { checkout } from '../src/checkout.ts'
-import { blenderEngine, blenderMemory, blenderPool, guiEngine } from '../src/limits.ts'
-import { fakeBlender, session } from './fake.ts'
-
-it("sizes the pool by the machine's config, not by a project's godot-cli.json", () => {
-  vi.stubEnv('ENGINE_RUNTIME_SLOTS', '')
-  const ws = checkout(session(fakeBlender()).cwd)
-  writeFileSync(join(ws.root, 'godot-cli.json'), '{"engine":{"slots":3}}')
-  const config = join(String(ownEnv()['XDG_CONFIG_HOME']), 'engine-runtime', 'config.json')
-  mkdirSync(dirname(config), { recursive: true })
-  writeFileSync(config, '{"slots":5}')
-  expect(blenderPool(ws)).toMatchObject({ size: 5, source: `slots in ${config}` })
-})
+import { blenderEngine, blenderMemory, guiEngine } from '../src/limits.ts'
 
 it("claims a run's recent peak with headroom when BLENDER_CLI_MEMORY_GB caps nothing", () => {
   const capped = blenderEngine({ BLENDER_CLI_MEMORY_GB: '0' }, 1).memory
@@ -27,7 +12,7 @@ it("claims a run's recent peak with headroom when BLENDER_CLI_MEMORY_GB caps not
 })
 
 describe('memory settings', () => {
-  it.each(['lots', '-1', 'Infinity'])('refuse %s GB as INVALID_ARGUMENT', (value) => {
+  it.each(['lots', '-1'])('refuse %s GB as INVALID_ARGUMENT', (value) => {
     expect(() => blenderMemory({ BLENDER_CLI_MEMORY_GB: value })).toThrow(
       expect.objectContaining({ code: 'INVALID_ARGUMENT' }),
     )

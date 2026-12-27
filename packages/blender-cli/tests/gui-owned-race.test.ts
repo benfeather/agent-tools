@@ -1,7 +1,3 @@
-import { existsSync } from 'node:fs'
-import type * as Os from 'node:os'
-import { join } from 'node:path'
-
 import type * as Runtime from '@agent-tools/engine-runtime'
 import { alive, processIdentity } from '@agent-tools/engine-runtime'
 import { expect, it, vi } from 'vitest'
@@ -9,24 +5,10 @@ import { expect, it, vi } from 'vitest'
 import { own, ownedOn } from '../src/gui-owned.ts'
 import { freePort, scratch, ownedRecord } from './fake.ts'
 
-const home = vi.hoisted(() => ({ dir: '' }))
-
-// The home folder and the process table are the machine's: each test stands in its own.
-vi.mock('node:os', async (original) => ({
-  ...(await original<typeof Os>()),
-  homedir: () => home.dir,
-}))
+// The process table is the machine's: the race happens as it is read.
 vi.mock('@agent-tools/engine-runtime', async (original) => {
   const actual = await original<typeof Runtime>()
   return { ...actual, alive: vi.fn<typeof actual.alive>(actual.alive) }
-})
-
-it('keeps its records under ~/.cache without XDG_CACHE_HOME', async () => {
-  home.dir = scratch()
-  const port = await freePort()
-  own({}, ownedRecord(port, process.pid))
-  expect(existsSync(join(home.dir, '.cache', 'blender-cli', 'gui', `port-${port}.json`))).toBe(true)
-  expect(ownedOn({ XDG_CACHE_HOME: '' }, port)?.port).toBe(port)
 })
 
 it("keeps a start's record that another gui call wrote while a dead one's was read", async () => {

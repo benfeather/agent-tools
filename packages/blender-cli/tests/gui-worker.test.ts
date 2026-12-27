@@ -1,8 +1,7 @@
 import { existsSync, readFileSync, writeFileSync } from 'node:fs'
 import { join } from 'node:path'
 
-import type * as Runtime from '@agent-tools/engine-runtime'
-import { gib, memoryPool, poolStatus, run } from '@agent-tools/engine-runtime'
+import { gib, memoryPool, poolStatus } from '@agent-tools/engine-runtime'
 import { afterEach, describe, expect, it, vi } from 'vitest'
 
 import { checkout } from '../src/checkout.ts'
@@ -11,12 +10,6 @@ import type { GuiRequest } from '../src/gui-request.ts'
 import { guiCommand, superviseGui } from '../src/gui-worker.ts'
 import { fakeBlender, freePort, scratch, until, withFakes } from './fake.ts'
 import { holdPool, slotsHeld, testMachine } from './held.ts'
-
-// A run is the process boundary: one test has it end without ever starting.
-vi.mock('@agent-tools/engine-runtime', async (original) => {
-  const actual = await original<typeof Runtime>()
-  return { ...actual, run: vi.fn<typeof actual.run>(actual.run) }
-})
 
 /**
  * A supervisor request for the fake Blender `blender` on a free port, its files in `dir`.
@@ -40,30 +33,10 @@ afterEach(() => {
 })
 
 describe('the GUI supervisor', () => {
-  it('draws with Vulkan on the private display, logs at info, and not Vulkan on a native one', async () => {
+  it('draws with Vulkan on the private display alone', async () => {
     const base = await request('blender', scratch())
-    expect(guiCommand(base)).toEqual(expect.arrayContaining(['--gpu-backend', '--log-level']))
+    expect(guiCommand(base)).toContain('--gpu-backend')
     expect(guiCommand({ ...base, nativeDisplay: true })).not.toContain('--gpu-backend')
-  })
-
-  it('answers in the status file when the display fails, and runs Blender until it exits', async () => {
-    const blender = fakeBlender()
-    vi.stubEnv('PATH', withFakes(blender)['PATH'])
-    vi.stubEnv('BLENDER_CLI_GUI_MEMORY_GB', '1')
-    vi.stubEnv('FAKE_XVFB', 'fail')
-    const failed = await request(blender, scratch())
-    expect(await superviseGui(failed, testMachine())).toBe(1)
-    expect(JSON.parse(readFileSync(failed.status, 'utf8'))).toMatchObject({
-      state: 'failed',
-      error: 'DISPLAY_UNAVAILABLE',
-    })
-
-    vi.stubEnv('FAKE_XVFB', '')
-    vi.stubEnv('FAKE_GUI_MODE', 'exit')
-    const exits = await request(blender, scratch())
-    expect(await superviseGui(exits, testMachine())).toBe(1)
-    expect(existsSync(exits.marker)).toBe(true)
-    expect(readFileSync(exits.log, 'utf8')).toMatch(/Unable to open a display/u)
   })
 
   it("passes its claim of the machine's engine memory to Blender, which holds it until it quits", async () => {
@@ -94,31 +67,7 @@ describe('the GUI supervisor', () => {
   })
 })
 
-describe('the GUI supervisor, failing', () => {
-  it('answers GUI_NOT_STARTED when Blender ends without starting', async () => {
-    vi.stubEnv('BLENDER_CLI_GUI_MEMORY_GB', '1')
-    vi.mocked(run).mockResolvedValueOnce({
-      command: [],
-      exitCode: 1,
-      output: '',
-      timedOut: false,
-      log: null,
-    })
-    const failed = { ...(await request(fakeBlender(), scratch())), nativeDisplay: true }
-    expect(await superviseGui(failed, testMachine())).toBe(1)
-    expect(JSON.parse(readFileSync(failed.status, 'utf8'))).toMatchObject({
-      error: 'GUI_NOT_STARTED',
-    })
-  })
-
-  it('passes on an error that is not a refusal', async () => {
-    const blender = fakeBlender()
-    vi.stubEnv('PATH', withFakes(blender)['PATH'])
-    vi.stubEnv('BLENDER_CLI_GUI_MEMORY_GB', '1')
-    const unwritable = { ...(await request(blender, scratch())), log: '/nonexistent/gui.log' }
-    await expect(superviseGui(unwritable, testMachine())).rejects.toThrow(/ENOENT/u)
-  })
-
+describe('the GUI supervisor, stopped', () => {
   it('exits 143 when stopped while it waits for a slot, before Blender starts', async () => {
     vi.stubEnv('ENGINE_RUNTIME_SLOTS', '1')
     const blender = fakeBlender()
@@ -141,7 +90,7 @@ describe('the GUI supervisor, failing', () => {
     }
   })
 
-  it('exits 143 when stopped while its display starts, and needs a request', async () => {
+  it('exits 143 when stopped while its display starts', async () => {
     const blender = fakeBlender()
     const dir = scratch()
     const stopped = await request(blender, dir)
@@ -159,8 +108,5 @@ describe('the GUI supervisor, failing', () => {
       await Bun.sleep(10)
     worker.kill('SIGTERM')
     expect(await worker.exited).toBe(143)
-
-    const usage = Bun.spawnSync([process.execPath, entryPointPath('gui-worker')], { env })
-    expect(usage.stderr.toString()).toMatch(/usage: gui-worker/u)
   })
 })

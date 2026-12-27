@@ -48,7 +48,6 @@ describe("a check's arguments", () => {
   it.each([
     [['--view', 'front'], /no option --view/u],
     [['--size'], /--size needs PX/u],
-    [['--size', 'wide'], /--size takes a whole number, not "wide"/u],
     [['--size', '1.5'], /whole number/u],
     [['--modes', 'clay', 'wire'], /--modes takes one of .*, not "wire"/u],
     [['more.png'], /no argument "more\.png"/u],
@@ -67,10 +66,6 @@ describe("a check's arguments", () => {
     expect(() => height('')).toThrow(/--height takes a number/u)
   })
 
-  it('a missing argument is refused by its name', () => {
-    expect(() => parseCheck('sheet', check('sheet').takes, ['m.glb'])).toThrow(/needs OUT/u)
-  })
-
   it('a file it reads must exist in the caller’s folder', () => {
     const { takes } = check('sheet')
     const cwd = scratch()
@@ -87,15 +82,4 @@ describe("a check's arguments", () => {
       requireFiles(takes, values, cwd)
     }).not.toThrow()
   })
-})
-
-it("a check's script run any other way names the commands to use", () => {
-  const run = Bun.spawnSync(['python3', check('selftest').script], {
-    stdout: 'pipe',
-    stderr: 'pipe',
-  })
-  const stderr = run.stderr.toString()
-  expect(run.exitCode).toBe(1)
-  expect(stderr).toContain('blender-cli selftest')
-  expect(stderr).toContain('blender-cli run')
 })

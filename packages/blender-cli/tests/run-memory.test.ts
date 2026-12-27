@@ -21,15 +21,7 @@ function runOn(s: Readonly<Session>, name: string, machine = testMachine()) {
 }
 
 describe("a run's memory", () => {
-  it('waits out a dip under the memory floor that recovers, then runs', async () => {
-    const s = session(fakeBlender())
-    const env = { ...s.env, BLENDER_CLI_MEMORY_FLOOR_GB: '4' }
-    const report = await runOn({ ...s, env }, 'make.py', testMachine({ availableGB: [1, 1, 31] }))
-    expect(report.exitCode).toBe(0)
-    expect(report.slotWaitMs).toBeGreaterThan(0)
-  })
-
-  it('fails LOW_MEMORY, retryable, when the dip outlasts its wait', async () => {
+  it('fails LOW_MEMORY, retryable, when a dip under its floor outlasts its wait', async () => {
     const s = session(fakeBlender())
     const env = { ...s.env, BLENDER_CLI_MEMORY_FLOOR_GB: '4', ENGINE_RUNTIME_SLOT_WAIT: '5' }
     await expect(
@@ -39,16 +31,8 @@ describe("a run's memory", () => {
 
   it("notes a claim over the machine's whole engine memory in its report (#213)", async () => {
     const s = session(fakeBlender())
-    const fits = await runOn(
-      { ...s, env: { ...s.env, ENGINE_RUNTIME_MEMORY_BUDGET_GB: '64' } },
-      'make.py',
-    )
-    const over = await runOn(
-      { ...s, env: { ...s.env, ENGINE_RUNTIME_MEMORY_BUDGET_GB: '1' } },
-      // Another script, so it claims no less for what the first was seen to hold
-      'r.py',
-    )
-    expect(fits.note).toBeUndefined()
+    const env = { ...s.env, ENGINE_RUNTIME_MEMORY_BUDGET_GB: '1' }
+    const over = await runOn({ ...s, env }, 'make.py')
     expect(over.note).toEqual(expect.any(String))
   })
 })

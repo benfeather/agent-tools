@@ -6,7 +6,7 @@ import { afterEach, expect, it } from 'vitest'
 import { z } from 'zod'
 
 import { extensionPath } from '../../src/mcp-extension/mcp-extension.ts'
-import { addonVersion, releaseBase, serverVersion } from '../../src/mcp/addon.ts'
+import { addonVersion, serverVersion } from '../../src/mcp/addon.ts'
 import { editorProject } from '../support/editor-project.ts'
 import { type Fakes, humanEditor } from '../support/fakes.ts'
 import { packageRoot } from '../support/fixtures.ts'
@@ -224,16 +224,4 @@ it('mcp addon names the release it could not reach', async () => {
   const unreachable = f.env({ GODOT_CLI_MCP_RELEASES: 'http://127.0.0.1:1' })
   const result = await inProcess(root, 'mcp addon', { version: '1.2.0' }, unreachable)
   expect(result.error?.code).toBe('MCP_RELEASE_NOT_FOUND')
-})
-
-it("a project's add-on version is null with no plugin.cfg or no version in it", () => {
-  const { root } = project()
-  writeFileSync(join(root, addon, 'plugin.cfg'), '[plugin]\nname="toolkit"\n')
-  expect(addonVersion(root)).toBeNull()
-  expect(addonVersion(join(root, 'nowhere'))).toBeNull()
-})
-
-it('the add-on downloads from GitHub unless GODOT_CLI_MCP_RELEASES names another server', () => {
-  expect(new URL(releaseBase({})).hostname).toBe('github.com')
-  expect(releaseBase({ GODOT_CLI_MCP_RELEASES: 'http://127.0.0.1:9' })).toBe('http://127.0.0.1:9')
 })

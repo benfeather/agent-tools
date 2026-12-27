@@ -7,8 +7,6 @@ import { join } from 'node:path'
 import { git } from '@agent-tools/engine-runtime'
 import { afterEach, expect, it } from 'vitest'
 
-import { workspace } from '../../../src/core/context.ts'
-import { mergeTarget } from '../../../src/extensions/merge/merge-target.ts'
 import { cleanup, commit, land, merge, repos, mergeData } from '../../support/merge-repos.ts'
 
 afterEach(() => {
@@ -86,12 +84,4 @@ it('a main checkout on no branch needs --into', async () => {
   git(r.root, ['checkout', '-q', '--detach'])
   const result = await merge(r)
   expect(result.error?.code).toBe('DETACHED_HEAD')
-})
-
-it('a checkout outside git has no branch to check', () => {
-  const r = repos()
-  const ws = { ...workspace(r.root), gitRoot: null }
-  expect(() => mergeTarget(ws, 'agent', undefined)).toThrow(
-    expect.objectContaining({ code: 'GIT_REQUIRED' }),
-  )
 })

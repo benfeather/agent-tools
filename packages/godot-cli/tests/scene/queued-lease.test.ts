@@ -1,12 +1,11 @@
-// A drawn job queued for the machine's leases (the GPU, or an engine slot) leaves its checkout to
-// the gate, then draws the checkout as the gate left it, holding its lease again.
+// A drawn job queued for the machine's GPU leaves its checkout to the gate, then draws the checkout
+// as the gate left it, holding its lease again. An engine slot's queue is queued-engine-lease's.
 import { chmodSync, existsSync, readFileSync } from 'node:fs'
 import { join } from 'node:path'
 
-import { ownEnv } from '@agent-tools/engine-runtime'
 import { afterEach, expect, vi } from 'vitest'
 
-import { holdGpu, holdSlots } from '../support/admissions.ts'
+import { holdGpu } from '../support/admissions.ts'
 import { fakes } from '../support/fakes.ts'
 import { inIsolation, until, useFixtures } from '../support/fixtures.ts'
 import { execute, inProcess } from '../support/in-process.ts'
@@ -28,8 +27,6 @@ const project = readFileSync(join(process.argv[process.argv.indexOf('--path') + 
 const owner = JSON.parse(readFileSync(process.env.DRAW_LEASE + '/owner.json', 'utf8'))
 writeFileSync(process.env.DRAW_MARK, JSON.stringify({ project, holder: owner.command }))
 `
-
-const slotEnv = { ENGINE_RUNTIME_SLOTS: '1' }
 
 /**
  * A project of one scene and its views file, drawn by the engine above.
@@ -53,7 +50,6 @@ function project() {
   const mark = join(f.ws.root, '.tmp/drawn')
   const display = fakes()
   const env = display.env({
-    ...slotEnv,
     GODOT: engine,
     GODOT_CLI_VULKAN_GPU: join(f.ws.root, '.tmp/nvidia.json'),
     DRAW_MARK: mark,
@@ -62,22 +58,16 @@ function project() {
   return { f, mark, display, env }
 }
 
-inIsolation.each([
-  { queue: 'the GPU', notice: /for the GPU/u },
-  { queue: 'an engine slot', notice: /for 1 of the 1 engine slots/u },
-])(
-  'a scene views run queued for $queue leaves the checkout free for a verify, then draws the tree as it is after the wait',
-  async ({ queue, notice }) => {
+inIsolation(
+  'a scene views run queued for the GPU leaves the checkout free for a verify, then draws the tree as it is after the wait',
+  async () => {
     const { f, mark, display, env } = project()
     const said = vi.spyOn(console, 'error').mockImplementation(() => {})
-    const other =
-      queue === 'the GPU'
-        ? await holdGpu(fixture().ws)
-        : await holdSlots(f.ws, 1, 'bake', { ...ownEnv(), ...slotEnv })
+    const other = await holdGpu(fixture().ws)
     try {
       const input = { views: 'views.json', render: 'gpu' }
       const views = inProcess(f.ws.root, 'scene views', input, env)
-      await until(() => said.mock.calls.some(([line]) => notice.test(String(line))))
+      await until(() => said.mock.calls.some(([line]) => String(line).includes('for the GPU')))
       f.write('project.godot', '[application]\nconfig/name="changed"\n')
       const gate = await execute(
         'verify',

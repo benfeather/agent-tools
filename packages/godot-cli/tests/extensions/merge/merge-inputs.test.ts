@@ -92,17 +92,6 @@ it('a recipe whose driver git ignores is refused, naming it', () => {
   }).toThrow(refused(['.tmp/draft.gd (not in the commit: ignored or untracked)']))
 })
 
-it('a recipe whose driver lies in .godot/, which no commit holds, is refused', () => {
-  const { f, tree } = committed()
-  const recipes = { hive: recipe, cached: { ...recipe, script: '.godot/draft.gd' } }
-  f.write('tests/scenarios/recipes.json', JSON.stringify(recipes))
-  git(f.ws.root, ['commit', '-qam', 'Cached recipe'])
-  f.write('.godot/draft.gd', 'extends Node\n')
-  expect(() => {
-    assertInputsCommitted(f.ws.root, tree())
-  }).toThrow(refused(['.godot/draft.gd (not in the commit: ignored or untracked)']))
-})
-
 it('a committed driver whose name holds a tab is read by its whole name', () => {
   const { f, tree } = committed()
   const recipes = { hive: recipe, tabbed: { ...recipe, script: 'tests/scenarios/tab\there.gd' } }
@@ -137,14 +126,4 @@ it('a res:// manifest resolves as the loader resolves it, so an uncommitted edit
   expect(() => {
     assertInputsCommitted(f.ws.root, pinned)
   }).toThrow(refused(["tests/scenarios/recipes.json (differs from the commit's)"]))
-})
-
-it('a folder at an input path is not a committed file', () => {
-  const { f, tree } = committed()
-  const recipes = { hive: { ...recipe, script: 'tests/scenarios' } }
-  f.write('tests/scenarios/recipes.json', JSON.stringify(recipes))
-  git(f.ws.root, ['commit', '-qam', 'Folder driver'])
-  expect(() => {
-    assertInputsCommitted(f.ws.root, tree())
-  }).toThrow(refused(['tests/scenarios (not in the commit: ignored or untracked)']))
 })

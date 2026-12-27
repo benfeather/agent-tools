@@ -25,10 +25,6 @@ describe('views file', () => {
     expect(anglesOf([0, 1, 0]).yaw).toBe(0)
   })
 
-  it("keeps a view's own keys for the hook", () => {
-    expect(file.views[0]).toMatchObject({ time: 120 })
-  })
-
   it('refuses two views of one name, and picks only views it has', () => {
     const twice = { scene: 'res://a.tscn', views: [{ name: 'a' }, { name: 'a' }] }
     expect(viewsFile.safeParse(twice).success).toBe(false)

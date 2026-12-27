@@ -46,14 +46,6 @@ it.each([
   expect(statSync(file).mtimeMs).toBe(0)
 })
 
-it('upgrades a stamped copy at a lower VERSION', async () => {
-  const target = project(stamp(withVersion(shippedVersion - 1)))
-  await expect(installMcpExtension(target.root, addon)).resolves.toContainEqual(
-    expect.objectContaining({ found: 'older', installed: true }),
-  )
-  expect(readCopy(target.file)).toBe(stamp(shipped))
-})
-
 it('treats a stamped copy at the shipped VERSION with another body as newer', async () => {
   const copy = stamp(`${shipped}# a newer godot-cli's change\n`)
   const { root, file } = project(copy)

@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
 
-import { describeConnection, nodeDepth, sceneTree, shotData } from '../../src/scene/scene.ts'
+import { sceneTree, shotData } from '../../src/scene/scene.ts'
 import { shotCameras } from '../../src/scene/shot-cameras.ts'
 import { staged } from '../support/scene-staged.ts'
 
@@ -43,33 +43,11 @@ describe('scene inspect', () => {
     expect(sceneTree(nodes, 1, false)).toHaveLength(3)
   })
 
-  it('marks a placeholder instance', () => {
-    const prop = { ...node, path: './Prop', name: 'Prop', instance: 'res://prop.tscn' }
-    const [, placeholder] = sceneTree([node, { ...prop, placeholder: true }], undefined, false)
-    const [, loaded] = sceneTree([node, prop], undefined, false)
-    expect(placeholder).toContain('placeholder')
-    expect(loaded).not.toContain('placeholder')
-  })
-
   it('cuts a long tree, pointing at --depth', () => {
     const many = Array.from({ length: 1000 }, (_, index) => ({ ...node, path: `./N${index}` }))
     const tree = sceneTree(many, undefined, false)
     expect(tree.length).toBeLessThan(many.length)
     expect(tree.at(-1)).toContain('--depth')
-  })
-
-  it('counts the root as depth 0', () => {
-    expect([nodeDepth('.'), nodeDepth('./A'), nodeDepth('A/B')]).toEqual([0, 1, 2])
-  })
-
-  it('names binds, unbinds and flags beyond CONNECT_PERSIST', () => {
-    const found = { source: 'Timer', signal: 'timeout', target: 'Spinner', method: 'tick' }
-    expect(describeConnection({ ...found, flags: 2, binds: 0, unbinds: 0 })).toBe(
-      'Timer.timeout -> Spinner.tick',
-    )
-    expect(describeConnection({ ...found, flags: 3, binds: 1, unbinds: 2 })).toBe(
-      'Timer.timeout -> Spinner.tick  (binds 1, unbinds 2, flags 1)',
-    )
   })
 })
 

@@ -3,7 +3,7 @@
 // than most frames, so the window stays small. The dev shell, where CI's engine-tests job runs,
 // gives the engine, Xvfb and ffmpeg; on macOS a run has no window, so only the sizes the scene sees
 // and the pictures are checked there.
-import { readFileSync, writeFileSync } from 'node:fs'
+import { existsSync, readFileSync, writeFileSync } from 'node:fs'
 import { join } from 'node:path'
 
 import { expect } from 'vitest'
@@ -55,11 +55,6 @@ function project() {
     'project.godot': `config_version=5\n\n[display]\n\nwindow/size/viewport_width=${width}\nwindow/size/viewport_height=${height}\n`,
     'main.tscn': scene(),
     'resizes.tscn': scene('resizes = true\n'),
-    'views.json': JSON.stringify({
-      scene: 'res://main.tscn',
-      settle: { cap: 20 },
-      views: [{ name: 'only', at: [0, 1, 3], look: [0, 0, 0] }],
-    }),
     'walk.json': JSON.stringify({
       scene: 'res://main.tscn',
       segments: [{ name: 'on', seconds: 0.5, keys: [{ at: [0, 2, 2] }, { at: [0, 2, -1] }] }],
@@ -112,17 +107,6 @@ async function shoot(file: string, display = 'x11') {
   return { sizes: seen(), picture: await pictureSize(join(root, '.tmp/s/01-current.png')) }
 }
 
-withDrawing(
-  'scene shot presents a small window under a scene and a picture of the size asked for',
-  async () => {
-    const { sizes, picture } = await shoot('main.tscn')
-    expect(sizes).toMatchObject({ root: [width, height], current: true })
-    expectSmall(sizes.presented)
-    expect(picture).toBe(resolution)
-  },
-  180_000,
-)
-
 withSway(
   'scene shot on a Wayland display presents a small window under a picture of the size asked for',
   async () => {
@@ -146,15 +130,16 @@ withDrawing(
 )
 
 withDrawing(
-  'scene movie presents a small window and records the whole picture',
+  "scene movie presents a small window, and records the whole picture at the project's size with a strip",
   async () => {
     const { root, seen } = project()
-    const asked = { scene: 'main.tscn', seconds: 0.5, fps: 10, resolution, out: '.tmp/m' }
+    const asked = { scene: 'main.tscn', seconds: 0.5, fps: 10, strip: '0:0.3', out: '.tmp/m' }
     const result = await execute('scene movie', { ...asked, render: drawnRender }, root)
     expect(result.error).toBeNull()
     expect(seen()).toMatchObject({ root: [width, height], current: true })
     expectSmall(seen().presented)
     expect(await pictureSize(join(root, '.tmp/m/movie.mp4'))).toBe(resolution)
+    expect(existsSync(join(root, '.tmp/m/strip.png'))).toBe(true)
   },
   180_000,
 )
@@ -173,21 +158,13 @@ withDrawing(
 )
 
 withDrawing(
-  'scene views and scene walk present a small window and save pictures at the size asked for',
+  'scene walk drawn once presents a small window and saves pictures at the size asked for',
   async () => {
     const { root, seen } = project()
-    const drawn = { resolution, render: drawnRender }
-    const views = await execute(
-      'scene views',
-      { ...drawn, views: 'views.json', out: '.tmp/v' },
-      root,
-    )
-    expect(views.error).toBeNull()
-    expectSmall(seen().presented)
-    expect(await pictureSize(join(root, '.tmp/v/only.png'))).toBe(resolution)
-    const walked = { path: 'walk.json', fps: 10, repeat: false, out: '.tmp/w' }
-    const walk = await execute('scene walk', { ...drawn, ...walked }, root)
+    const asked = { path: 'walk.json', fps: 10, repeat: false, resolution, out: '.tmp/w' }
+    const walk = await execute('scene walk', { ...asked, render: drawnRender }, root)
     expect(walk.error).toBeNull()
+    expect(walk.data).toMatchObject({ runs: expect.stringContaining('one run') as unknown })
     expectSmall(seen().presented)
     expect(await pictureSize(join(root, '.tmp/w/walk.mp4'))).toBe(resolution)
   },

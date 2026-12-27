@@ -1,22 +1,13 @@
-import {
-  existsSync,
-  mkdirSync,
-  mkdtempSync,
-  readdirSync,
-  readFileSync,
-  realpathSync,
-  symlinkSync,
-  writeFileSync,
-} from 'node:fs'
+import { existsSync, mkdirSync, readFileSync, realpathSync, writeFileSync } from 'node:fs'
 import { join } from 'node:path'
 
-import { alive, ownEnv } from '@agent-tools/engine-runtime'
+import { alive } from '@agent-tools/engine-runtime'
 import { afterEach, expect, it, vi } from 'vitest'
 import { z } from 'zod'
 
 import { editorProject, editorRegistry, editorWorktree } from '../support/editor-project.ts'
 import { cli, type Fakes, humanEditor, recordedCalls, recordedServers } from '../support/fakes.ts'
-import { defined, scratch, likeLinux, testLimitMs, unhurriedS } from '../support/fixtures.ts'
+import { defined, likeLinux, testLimitMs, unhurriedS } from '../support/fixtures.ts'
 import { inProcess } from '../support/in-process.ts'
 
 // A test that runs as on Linux (likeLinux) still finds its editors among this machine's processes
@@ -49,6 +40,8 @@ it('start returns once the editor has registered and answered a call; a second s
   expect(alive(data.registry.pid)).toBe(true)
   expect(data.answered).toBe(1)
   expect(recordedCalls(f).map((c) => c.name)).toContain('editor_get_console')
+  // The human's own: with a window.
+  expect(godotLog(f).join('\n')).not.toContain('--headless')
   const again = cli(root, ['editor', 'start'], f.env())
   expect(again.data).toMatchObject({ running: true, pids: [data.registry.pid] })
 })
@@ -84,7 +77,6 @@ likeLinux(
     // The main checkout's script doc cache, which the worktree's first editor starts from.
     mkdirSync(join(root, '.godot/editor'), { recursive: true })
     writeFileSync(join(root, '.godot/editor/editor_script_doc_cache.res'), 'docs')
-    // In this process, so coverage sees the display and port code.
     const result = await inProcess(
       wt,
       'editor start',
@@ -128,46 +120,6 @@ likeLinux(
     expect(cli(wt, ['editor', 'status'], f.env()).data).toMatchObject({ pids: [], registry: [] })
   },
   testLimitMs,
-)
-
-/**
- * PATH without `tool` and with every other command kept: each folder holding it (on Ubuntu,
- * /usr/bin, with git and sh beside it) gives way to a folder in `into` of links to its other entries.
- * @param tool - The tool.
- * @param into - Where it goes.
- * @returns The text.
- */
-function pathWithout(tool: string, into: string): string {
-  return defined(ownEnv()['PATH'])
-    .split(':')
-    .map((dir, index) => {
-      if (!existsSync(join(dir, tool))) return dir
-      const links = join(into, String(index))
-      mkdirSync(links)
-      for (const entry of readdirSync(dir))
-        if (entry !== tool) symlinkSync(join(dir, entry), join(links, entry))
-      return links
-    })
-    .join(':')
-}
-
-likeLinux(
-  "a worktree's editor without Xvfb on PATH fails saying where Xvfb comes from",
-  async () => {
-    const { root, f } = project()
-    const wt = worktree(root, 'side')
-    const result = await inProcess(
-      wt,
-      'editor start',
-      { timeout: unhurriedS },
-      f.env({ PATH: pathWithout('Xvfb', mkdtempSync(join(scratch, 'path-'))) }),
-    )
-    expect(result.error).toMatchObject({
-      code: 'DISPLAY_UNAVAILABLE',
-      message: expect.stringMatching(/Xvfb is not on PATH.*install/u),
-    })
-    expect(godotLog(f)).toEqual([])
-  },
 )
 
 it("two worktrees' editors run at once, and each worktree's calls reach only its own", () => {

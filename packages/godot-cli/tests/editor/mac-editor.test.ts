@@ -63,15 +63,6 @@ it('the main checkout opens headless when asked, and a restart keeps it so', asy
   await onMacOs(f, root, 'editor stop', { grace: 5, main: true })
 })
 
-it('the main checkout opens on the desktop unless asked, and a restart keeps it so', async () => {
-  const { root, f } = editorProject(later)
-  const started = await onMacOs(f, root, 'editor start', { timeout: unhurriedS })
-  expect(argumentsOf(f, started)).not.toContain('--headless')
-  const restarted = await onMacOs(f, root, 'editor restart', { timeout: unhurriedS, grace: 5 })
-  expect(argumentsOf(f, restarted)).not.toContain('--headless')
-  await onMacOs(f, root, 'editor stop', { grace: 5, main: true })
-})
-
 it("a worktree's editor is headless unless drawn on the GPU, with ports of its own", async () => {
   const { root, f } = editorProject(later)
   const worktree = editorWorktree(root, 'side', later)

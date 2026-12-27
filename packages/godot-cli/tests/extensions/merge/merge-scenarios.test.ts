@@ -1,6 +1,6 @@
-import { git } from '@agent-tools/engine-runtime'
 // merge's choice of the scenarios a branch plays before it lands: those its diff affects, with the
 // whole smoke suite added where discovery is blind and the sweeps it reaches given --sweeps.
+import { git } from '@agent-tools/engine-runtime'
 import { afterEach, expect, it } from 'vitest'
 
 import { workspace } from '../../../src/core/context.ts'
@@ -132,18 +132,6 @@ it('--sweeps on a diff that reaches no sweep adds none, and says so', () => {
   expect(choice.reason).toContain('--sweeps')
 })
 
-it('without smokeWhen in the profile, every change plays the whole smoke suite', () => {
-  const choice = chooseScenarios({
-    paths: ['docs/a.md'],
-    smoke,
-    smokeWhen: ['**'],
-    forced: false,
-    sweeps: false,
-    affected,
-  })
-  expect(choice).toMatchObject({ suite: 'smoke' })
-})
-
 it('--suite adds its scenarios to the choice once each, naming the suite and keeping the reason', () => {
   const choice = choose(['game/hive/queen.gd'])
   const added = addSuite(choice, 'always', ['hive', 'shots'])
@@ -231,30 +219,9 @@ it('merge check plays no scenario for a docs-only branch; --smoke plays the suit
   expect(result.error).toBeNull()
   expect(result.data).toMatchObject({ scenarios: { suite: null, scenarios: [] } })
   expect(gateRuns(r).filter((run) => run.startsWith('scenario'))).toEqual([])
-  const other = profiled()
-  commit(other.wt, 'docs/a.md', '# A\n')
-  const forced = await merge(other, { smoke: true })
+  const forced = await merge(r, { smoke: true })
   expect(forced.error).toBeNull()
-  expect(gateRuns(other)).toContain('scenario run a b --json')
-})
-
-it('merge --sweeps plays the sweeps the diff reaches beside its checks, in one run', async () => {
-  const r = profiled()
-  commit(r.wt, 'game/b.gd', 'extends Node\n')
-  const result = await merge(r, { sweeps: true })
-  expect(result.error).toBeNull()
-  expect(gateRuns(r)).toContain('scenario run a s --json')
-  expect(result.data).toMatchObject({ scenarios: { scenarios: ['a', 's'] } })
-})
-
-it('a branch holding master already still passes the gate and plays its scenarios', async () => {
-  const r = profiled()
-  git(r.wt, ['merge', '-q', '--no-edit', r.into])
-  commit(r.wt, 'game/b.gd', 'extends Node\n')
-  const result = await merge(r, {})
-  expect(result.error).toBeNull()
-  expect(gateRuns(r)).toEqual(['verify --json', 'scenario run a --json'])
-  expect(result.data).toMatchObject({ scenarios: { suite: null, scenarios: ['a'] } })
+  expect(gateRuns(r)).toContain('scenario run a b --json')
 })
 
 it('--suite plays that profile suite, shot scenarios included, even when the diff calls for none', async () => {

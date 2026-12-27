@@ -107,6 +107,14 @@ describe('scene clips --samples', () => {
     expect(looping.times.at(-1)).toBeLessThan(2)
   })
 
+  withGodot("gives a bone's pose in the skeleton's frame unless another is asked for", () => {
+    const lower = meanOf(byClip, 'reach', 'Lower')
+    expect({ yAxis: near(lower.yAxis), origin: near(lower.origin) }).toEqual({
+      yAxis: [-1, 0, 0],
+      origin: [-1, 1, 0],
+    })
+  })
+
   withGodot('means rotations across the ±180 degree wrap, where averaged Euler angles fail', () => {
     const root = meanOf(byClip, 'turn', 'Root')
     // The quaternion of a half turn about Y is ±(0, 1, 0, 0).
@@ -115,21 +123,21 @@ describe('scene clips --samples', () => {
   })
 })
 
-withGodot.each([
-  [{}, { yAxis: [-1, 0, 0], origin: [-1, 1, 0] }],
-  [{ frame: 'Upper' }, { yAxis: [0, 1, 0], origin: [0, 1, 0] }],
-])(
-  "gives a bone's pose in another bone's frame, on a --body's skeleton (%o)",
-  async (frame, expected) => {
+withGodot(
+  "gives a bone's pose in another bone's frame, on a --body's skeleton",
+  async () => {
     const byClip = await sampled({
       scene: 'reach.tres',
       body: 'rig.tscn',
       bone: 'Lower',
       times: '0.5',
-      ...frame,
+      frame: 'Upper',
     })
     const lower = meanOf(byClip, 'reach', 'Lower')
-    expect({ yAxis: near(lower.yAxis), origin: near(lower.origin) }).toEqual(expected)
+    expect({ yAxis: near(lower.yAxis), origin: near(lower.origin) }).toEqual({
+      yAxis: [0, 1, 0],
+      origin: [0, 1, 0],
+    })
   },
   testLimitMs,
 )

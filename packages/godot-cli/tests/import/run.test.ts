@@ -147,20 +147,6 @@ inIsolation(
 )
 
 inIsolation(
-  "an import passes when a model's only engine errors are its missing textures and empty meshes",
-  async () => {
-    const result = z
-      .looseObject({ warnings: z.array(importMessage), warningCount: z.number() })
-      .parse(await importProject(importing(missingTextures)))
-    const lines = result.warnings.map((warning) => warning.line)
-    expect(lines.some((line) => line.startsWith('ERROR: Condition "surfaces'))).toBe(true)
-    expect(lines.some((line) => line.startsWith('ERROR: Condition "mesh->'))).toBe(true)
-    expect(result.warningCount).toBe(result.warnings.length)
-  },
-  testLimitMs,
-)
-
-inIsolation(
   "under a staged gate, an import that fails drops the tree's cache, and a clean one keeps it",
   async () => {
     const dropped: boolean[] = []

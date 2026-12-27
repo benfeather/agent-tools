@@ -4,7 +4,7 @@ import { chmodSync, existsSync, readFileSync } from 'node:fs'
 import { join } from 'node:path'
 
 import { git } from '@agent-tools/engine-runtime'
-import { afterEach, describe, expect, vi } from 'vitest'
+import { afterEach, expect, vi } from 'vitest'
 
 import { holdAdmission, slotsEngine, type Held } from '../support/admissions.ts'
 import { fakeEngine } from '../support/fake-engine.ts'
@@ -68,17 +68,15 @@ function project(): { f: Fixture; mark: string } {
 const gib = 2 ** 30
 
 /** What a run queues for: how another run holds all of it, and what the run says as it waits. */
-const queues = [
-  {
-    queue: 'an engine slot',
+const queues = {
+  slot: {
     notice: /for 1 of the 1 engine slots/u,
     hold: (f: Fixture): Promise<Held> => {
       vi.stubEnv('ENGINE_RUNTIME_SLOTS', '1')
       return holdAdmission(f.ws, { operation: 'bake', engines: slotsEngine(1) })
     },
   },
-  {
-    queue: 'engine memory',
+  memory: {
     notice: /GB of the machine's 8 GB engine memory/u,
     hold: (f: Fixture): Promise<Held> => {
       vi.stubEnv('ENGINE_RUNTIME_SLOTS', '4')
@@ -87,11 +85,11 @@ const queues = [
       return holdAdmission(f.ws, { operation: 'bake', engines: [{ render: 'headless', memory }] })
     },
   },
-]
+}
 
 /** Each command: its input, what changes in the checkout as it waits, and what then shows that. */
-const commands = [
-  {
+const commands = {
+  run: {
     command: 'scenario run',
     input: { names: ['solo'] },
     change: (f: Fixture) => {
@@ -102,7 +100,7 @@ const commands = [
     },
     launched: '--added-recipe-option',
   },
-  {
+  test: {
     command: 'test',
     input: {},
     change: (f: Fixture) => {
@@ -110,7 +108,7 @@ const commands = [
     },
     launched: 'second_test.gd',
   },
-  {
+  export: {
     command: 'export',
     input: {},
     change: (f: Fixture) => {
@@ -120,61 +118,67 @@ const commands = [
     },
     launched: '--export-debug Added',
   },
-]
+}
 
-describe.each(queues)('queued for $queue', ({ notice, hold }) => {
-  /**
-   * Starts `command` while another run holds what it queues for, and resolves once it waits.
-   * @param f - The project.
-   * @param command - The command.
-   * @param input - Its input.
-   * @returns The run, in a box so it is not awaited, and what it waits behind.
-   */
-  async function queued(f: Fixture, command: string, input: object) {
-    const said = vi.spyOn(console, 'error').mockImplementation(() => {})
-    const other = await hold(f)
-    const running = execute(command, input, f.ws.root)
-    await until(() => said.mock.calls.some(([line]) => notice.test(String(line))))
-    return { running, other }
-  }
+/**
+ * Starts `command` while another run holds what it queues for, and resolves once it waits.
+ * @param f - The project.
+ * @param queue - What it queues for.
+ * @param command - The command.
+ * @param input - Its input.
+ * @returns The run, in a box so it is not awaited, and what it waits behind.
+ */
+async function queued(f: Fixture, queue: keyof typeof queues, command: string, input: object) {
+  const { notice, hold } = queues[queue]
+  const said = vi.spyOn(console, 'error').mockImplementation(() => {})
+  const other = await hold(f)
+  const running = execute(command, input, f.ws.root)
+  await until(() => said.mock.calls.some(([line]) => notice.test(String(line))))
+  return { running, other }
+}
 
-  inIsolation.each(commands)(
-    '$command leaves the checkout free for a verify, then reads the tree as it is after the wait',
-    async ({ command, input, change, launched }) => {
-      const { f, mark } = project()
-      const { running, other } = await queued(f, command, input)
-      try {
-        f.write('project.godot', named('after'))
-        change(f)
-        const gateInput = { files: ['README.md'], noGodot: true, wait: 0 }
-        const gate = await execute('verify', gateInput, f.ws.root)
-        expect(gate.error).toBeNull()
-        expect(existsSync(mark)).toBe(false)
-      } finally {
-        await other.release()
-      }
-      expect((await running).error).toBeNull()
-      const launches = readFileSync(mark, 'utf8')
-      expect(launches).toContain(launched)
-      expect(launches).toContain('config/name="after"')
-      expect(launches).not.toContain('config/name="before"')
-      // Every launch ran with the lease held again, by the command itself.
-      const holders = launches.match(/"command": *"[^"]*"/gu) ?? []
-      expect(holders.length).toBeGreaterThan(0)
-      expect(holders.every((line) => line.endsWith(`"${command}"`))).toBe(true)
-    },
-  )
-
-  inIsolation(
-    'test --changed whose change is committed as it waits starts no Godot, saying nothing changed',
-    async () => {
-      const { f, mark } = project()
-      f.write('tests/first_test.gd', 'extends GutTest\n\nfunc test_one():\n\tpass\n')
-      const { running, other } = await queued(f, 'test', { changed: true })
-      git(f.ws.root, ['commit', '--quiet', '--all', '--message', 'The change'])
-      await other.release()
-      expect((await running).data).toMatchObject({ verdict: { outcome: 'nothing ran' } })
+// The wait for engine memory is the slot's own but for what is counted, so one command shows it.
+inIsolation.each([
+  { queue: 'slot', ...commands.run },
+  { queue: 'slot', ...commands.test },
+  { queue: 'slot', ...commands.export },
+  { queue: 'memory', ...commands.test },
+] as const)(
+  '$command queued for engine $queue leaves the checkout free for a verify, then reads the tree as it is after the wait',
+  async ({ command, queue, input, change, launched }) => {
+    const { f, mark } = project()
+    const { running, other } = await queued(f, queue, command, input)
+    try {
+      f.write('project.godot', named('after'))
+      change(f)
+      const gateInput = { files: ['README.md'], noGodot: true, wait: 0 }
+      const gate = await execute('verify', gateInput, f.ws.root)
+      expect(gate.error).toBeNull()
       expect(existsSync(mark)).toBe(false)
-    },
-  )
-})
+    } finally {
+      await other.release()
+    }
+    expect((await running).error).toBeNull()
+    const launches = readFileSync(mark, 'utf8')
+    expect(launches).toContain(launched)
+    expect(launches).toContain('config/name="after"')
+    expect(launches).not.toContain('config/name="before"')
+    // Every launch ran with the lease held again, by the command itself.
+    const holders = launches.match(/"command": *"[^"]*"/gu) ?? []
+    expect(holders.length).toBeGreaterThan(0)
+    expect(holders.every((line) => line.endsWith(`"${command}"`))).toBe(true)
+  },
+)
+
+inIsolation(
+  'test --changed whose change is committed as it waits starts no Godot, saying nothing changed',
+  async () => {
+    const { f, mark } = project()
+    f.write('tests/first_test.gd', 'extends GutTest\n\nfunc test_one():\n\tpass\n')
+    const { running, other } = await queued(f, 'slot', 'test', { changed: true })
+    git(f.ws.root, ['commit', '--quiet', '--all', '--message', 'The change'])
+    await other.release()
+    expect((await running).data).toMatchObject({ verdict: { outcome: 'nothing ran' } })
+    expect(existsSync(mark)).toBe(false)
+  },
+)

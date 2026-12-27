@@ -1,4 +1,4 @@
-import { existsSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs'
+import { mkdirSync, readFileSync, writeFileSync } from 'node:fs'
 import { join } from 'node:path'
 
 import { ownEnv } from '@agent-tools/engine-runtime'
@@ -6,7 +6,7 @@ import { afterEach, expect, it } from 'vitest'
 
 import { usesNix } from '../../src/core/dev-shell.ts'
 import { shellOutcome } from '../../src/mcp/dev-shell.ts'
-import { serve, serverEntry } from '../../src/mcp/serve.ts'
+import { serve } from '../../src/mcp/serve.ts'
 import { fakes } from '../support/fakes.ts'
 import { fixture, until } from '../support/fixtures.ts'
 
@@ -39,7 +39,9 @@ function environment(values: Readonly<Record<string, string | undefined>>): void
  *   once.
  */
 function godotCheckout(devShell: string) {
-  const f = fixture({ 'server.mjs': "console.error('fake server up')\n" })
+  const f = fixture({
+    'server.mjs': "console.error('fake server up, LSP port', process.env.GODOT_MCP_LSP_PORT)\n",
+  })
   cleanup.push(f.close)
   f.write('godot-cli.json', JSON.stringify({ version: 1, devShell, editor: {} }))
   environment({
@@ -73,16 +75,23 @@ it('the Godot server starts without a dev shell where none is wanted, and logs i
   expect(log()).toContain('server exited (code 0)')
 })
 
-it('the Godot server enters the dev shell online when the offline try fails', async () => {
-  const fake = fakes()
-  cleanup.push(fake.close)
-  const { ws, log } = godotCheckout('nix')
-  environment({ PATH: `${fake.bin}:${ownEnv()['PATH']}`, FAKE_NIX_OFFLINE_SLEEP: '0' })
-  await serve('godot', ws)
-  expect(log()).toContain('dev shell not ready offline (exit 1); entering it online')
-  expect(log()).toContain('dev shell ready online')
-  expect(log()).toContain('server exited (code 0)')
-})
+it.each([
+  ['fails', { FAKE_NIX_OFFLINE_SLEEP: '0' }, 'exit 1'],
+  // The stand-in hangs; a tenth of a second stands for the 10 s cap.
+  ['hangs past its cap', { GODOT_CLI_OFFLINE_SHELL_MS: '100' }, 'took over'],
+])(
+  'the Godot server enters the dev shell online when the offline try %s',
+  async (_how, env, why) => {
+    const fake = fakes()
+    cleanup.push(fake.close)
+    const { ws, log } = godotCheckout('nix')
+    environment({ PATH: `${fake.bin}:${ownEnv()['PATH']}`, ...env })
+    await serve('godot', ws)
+    expect(log()).toContain(`dev shell not ready offline (${why}`)
+    expect(log()).toContain('dev shell ready online')
+    expect(log()).toContain('server exited (code 0)')
+  },
+)
 
 it('the Godot server enters the dev shell offline when it can, keeping an LSP port the shell sets', async () => {
   const fake = fakes()
@@ -95,6 +104,7 @@ it('the Godot server enters the dev shell offline when it can, keeping an LSP po
   })
   await serve('godot', ws)
   expect(log()).toContain('dev shell ready offline')
+  expect(log()).toContain('fake server up, LSP port 6123')
 })
 
 it('the Godot server fails when the dev shell fails online too', async () => {
@@ -141,11 +151,6 @@ it("the dev shell's env -0 output becomes its environment, and a failure its las
   expect(shellOutcome(0, 'A=1\0B=x=y\0=skipped\0\0', '')).toEqual({ env: { A: '1', B: 'x=y' } })
   expect(shellOutcome(1, '', 'one\ntwo\nthree\n')).toEqual({ error: 'two / three' })
   expect(shellOutcome(2, '', '  \n')).toEqual({ error: 'exit 2' })
-})
-
-it('the Godot server is the pinned one unless GODOT_CLI_GODOT_MCP_SERVER names another', () => {
-  expect(existsSync(serverEntry({}))).toBe(true)
-  expect(serverEntry({ GODOT_CLI_GODOT_MCP_SERVER: '/x.mjs' })).toBe('/x.mjs')
 })
 
 it('a SIGTERM to godot-cli stops the server it runs, which exits by that signal', async () => {

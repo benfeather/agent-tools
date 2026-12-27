@@ -1,5 +1,5 @@
 // image stats and image diff on real files through ImageMagick, as text and as their refusals.
-import { mkdirSync, writeFileSync } from 'node:fs'
+import { existsSync, mkdirSync, writeFileSync } from 'node:fs'
 import { join } from 'node:path'
 
 import { expect, it } from 'vitest'
@@ -48,8 +48,13 @@ it.skipIf(!magick)('diffs two images into a heatmap of no regions, as text', asy
     join(root, 'shots/150.ppm'),
     writePpm({ width: 4, height: 2, data: Buffer.alloc(24, 150) }),
   )
-  const diff = await execute('image diff', { a: 'shots/100.ppm', b: 'shots/150.ppm' }, root)
+  const diff = await execute(
+    'image diff',
+    { a: 'shots/100.ppm', b: 'shots/150.ppm', heatmap: 'out/heat.png' },
+    root,
+  )
   expect(diff.error).toBeNull()
+  expect(existsSync(join(root, 'out/heat.png'))).toBe(true)
   const text = renderResult(diff, root)
   expect(text).toMatch(/^heatmap: /u)
   expect(text).toContain('delta 50,50,50 luma 50')

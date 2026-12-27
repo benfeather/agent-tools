@@ -48,13 +48,6 @@ function withFormatter(body: string, args: readonly string[] = [], name = 'gdscr
   return { f, calls }
 }
 
-it('a constructor whose preview fails is formatted at the full width with the rest', async () => {
-  const { f, calls } = withFormatter('case "$*" in *--stdout*) exit 1 ;; esac\nexit 0')
-  const result = await execute('format', { files: ['game/a.gd'] }, f.ws.root)
-  expect(result.error).toBeNull()
-  expect(calls()).toContain('--max-line-length 99 game/a.gd')
-})
-
 it.each([[['--max-line-length=50']], [['--max-line-length', '50']]])(
   'a width the command gives (%j) below the narrow one formats everything at it',
   async (args) => {

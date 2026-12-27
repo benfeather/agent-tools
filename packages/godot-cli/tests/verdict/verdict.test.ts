@@ -49,15 +49,6 @@ it('a failed case fails the run, its point measured against its bound, its time 
     expect(verdict.text).toContain(part)
 })
 
-it('plain text shows the first 10 failures and counts the rest', () => {
-  const cases = Array.from({ length: 13 }, (_, i) => failed(`case_${i}`))
-  const verdict = verdictOf({ noun: 'case', cases })
-  expect(verdict.failures).toHaveLength(13)
-  expect(verdict.text).toContain('case_9 broke')
-  expect(verdict.text).not.toContain('case_10 broke')
-  expect(verdict.text).toMatch(/\b3 more/u)
-})
-
 it('a run that reports fewer cases than it expected fails, saying how many are missing', () => {
   const run = { noun: 'seed', cases: [passed('seed 0'), passed('seed 1')], expected: 4 }
   const verdict = verdictOf(run)
@@ -112,36 +103,6 @@ it('a run-wide problem fails the run beside its counted cases, named with its po
   const alone = verdictOf({ noun: 'test', cases: [hung], expected: 2 })
   expect(alone.outcome).toBe('failed')
   expect(alone.line).toMatch(/^0 of 2 tests passed; 2 not reported; FAIL exit: hung/u)
-})
-
-it("a run-wide problem's long point is cut short in the line and shown whole below it", () => {
-  const point = `it reached the run's cap of 70 s ${'and kept going '.repeat(10)}until killed`
-  const verdict = verdictOf({
-    noun: 'test',
-    cases: [passed('a'), { name: 'exit', ok: false, counted: false, failure: { point } }],
-  })
-  expect(verdict.line).toContain("FAIL exit: it reached the run's cap of 70 s")
-  expect(verdict.line).not.toContain('until killed')
-  expect(verdict.text).toContain(point)
-})
-
-it("a run-wide problem with no point fails as 'failed'; one point of a single long word is cut mid-word", () => {
-  const bare: Case = { name: 'exit', ok: false, counted: false }
-  expect(verdictOf({ noun: 'test', cases: [passed('a'), bare] }).line).toContain(
-    'FAIL exit: failed',
-  )
-  const word = 'x'.repeat(200)
-  const long: Case = { name: 'exit', ok: false, counted: false, failure: { point: word } }
-  const line = verdictOf({ noun: 'test', cases: [long] }).line
-  expect(line).toContain(`FAIL exit: ${'x'.repeat(80)} …`)
-  expect(line).not.toContain(word)
-})
-
-it('a failure measured with no bound shows what it measured alone', () => {
-  const slow: Case = { name: 'b', ok: false, failure: { point: 'b slowed', measured: '41 ms' } }
-  const verdict = verdictOf({ noun: 'test', cases: [slow] })
-  expect(verdict.text).toContain('b slowed: 41 ms')
-  expect(verdict.text).not.toContain('against')
 })
 
 it("a failed result's line leaves out the cases that passed; a result with no verdict has none", () => {

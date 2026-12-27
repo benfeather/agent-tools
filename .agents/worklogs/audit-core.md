@@ -27,3 +27,5 @@ Tools (gitignored): packages/godot-cli/.tmp/cut.ts FILE TITLE... deletes a test 
 - scenario (3) F: report-edges (report holds its failures). D: refusal-edges "--alone over one"; run-selection "a manifest edit's selection line"; run-shapes "random seed"; scenarios "headless run of a scenario that exists" (the --no-shots test holds it); report "names how it drew"; video-tools "ffprobe cannot read". shot-stems: distinct names. Relax report, refusals.
   Baseline: 1761 tests, 9 skipped, none failing, 647.4 s summed (top 247/18.4, core 423/77.0, engine 144/77.4, jobs 72/50.9, workers 24/2.6, setup 134/65.6, output 24/6.4, verdict 14/0.6, selftest 68/4.1, format 34/13.3, scenario 205/127.8, verify 124/84.9, change 101/35.4, checks 52/38.9, game-tests 95/44.2).
   Every file is judged. Next: apply the cuts, by folder.
+
+Done: cuts applied, passing and committed for top, core, engine, jobs, workers, setup, output, verdict, selftest, format. Next: scenario, verify, change, checks, game-tests; then the table, the checks and the report.

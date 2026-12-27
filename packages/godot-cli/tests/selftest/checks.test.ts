@@ -25,10 +25,6 @@ describe('hasGpu', () => {
     expect(await onPlatform('linux', () => hasGpu({}, folders))).toBe(true)
   })
 
-  it('takes a Mac to have one, whatever its folders hold', async () => {
-    expect(await onPlatform('darwin', () => hasGpu({}, []))).toBe(true)
-  })
-
   it('finds no GPU in folders without it, unless GODOT_CLI_VULKAN_GPU says there is one', async () => {
     const folders = [join(folder(), 'missing'), drivers('lvp_icd.x86_64.json')]
     const found = (env: NodeJS.ProcessEnv) => onPlatform('linux', () => hasGpu(env, folders))

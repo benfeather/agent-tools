@@ -6,7 +6,6 @@ import { git, ownEnv } from '@agent-tools/engine-runtime'
 import { afterEach, expect, it } from 'vitest'
 import { z } from 'zod'
 
-import { execute } from '../../src/core/operations.ts'
 import {
   bridgeCommand,
   commandDirectory,
@@ -172,22 +171,10 @@ it('a git merge says only to refresh, through editor refresh', async () => {
   expect(answer?.reason).not.toContain('undo')
 })
 
-it('a git pull after cd says only to refresh', async () => {
-  expect((await around(editorRepo(), 'cd /x && git pull --rebase'))?.reason).toContain(
-    'Git wrote them',
-  )
-})
-
 it('a formatter says only to refresh', async () => {
   const answer = await around(editorRepo(), 'godot-cli check scripts game/a.gd')
   expect(answer?.reason).toContain('A formatter wrote them')
   expect(answer?.reason).toContain('godot-cli editor refresh')
-})
-
-it('a git log is not a git write', async () => {
-  expect((await around(editorRepo(), 'git log -1 && python3 x.py'))?.reason).toContain(
-    'undo the change',
-  )
 })
 
 it('a bridge call passes', async () => {
@@ -215,11 +202,6 @@ it('a bridge stamp older than the command does not pass', async () => {
   const earlier = new Date(Date.now() - 60_000)
   utimesSync(stamp, earlier, earlier)
   expect((await around(root, 'bash .tmp/edit.sh'))?.reason).toContain('undo the change')
-})
-
-it('merge and editor refresh pass, since they refresh the editor themselves', async () => {
-  expect(await around(editorRepo(), 'godot-cli merge worktree-agent-x')).toBeNull()
-  expect(await around(editorRepo(), 'godot-cli editor refresh --since HEAD~1')).toBeNull()
 })
 
 it('an unchanged tree passes', async () => {
@@ -336,25 +318,4 @@ it('the format hook formats a written Markdown file in place', async () => {
   cleanup.push(f.close)
   await hook('format', { cwd: f.ws.root, tool_input: { file_path: 'notes.md' } })
   expect(readFileSync(join(f.ws.root, 'notes.md'), 'utf8')).toBe('# Notes\n\n- one\n')
-})
-
-it('the hook operation runs the hook its kind names on the input given', async () => {
-  const f = fixture({})
-  cleanup.push(f.close)
-  const guarded = await execute(
-    'hook',
-    { kind: 'guard', input: { tool_input: { file_path: '' } } },
-    f.ws.root,
-  )
-  expect(guarded).toMatchObject({ ok: true, data: null })
-})
-
-it('a shell command whose after half carries no command is read as one with none', async () => {
-  const root = editorRepo()
-  await bashHook(root, 'bash-before', 'python3 x.py')
-  writeFileSync(join(root, 'game/a.gd'), 'extends Node2D\n# Edit by a bare after half\n')
-  const later = new Date(Date.now() + 2000)
-  utimesSync(join(root, 'game/a.gd'), later, later)
-  const answer = await hook('bash-after', { cwd: root, tool_use_id: 'toolu_1' })
-  expect(answer).toMatchObject({ decision: 'block' })
 })

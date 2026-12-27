@@ -16,6 +16,7 @@ import { afterAll, expect, it } from 'vitest'
 import { z } from 'zod'
 
 import { cliPath, fixture, useFixtures } from '../support/fixtures.ts'
+import { inProcess } from '../support/in-process.ts'
 
 const mergeFixtures = useFixtures()
 
@@ -36,15 +37,14 @@ function hooksRepo() {
 }
 afterAll(() => installer?.close())
 
-function install(root: string, env: Readonly<Record<string, string | undefined>> = {}) {
-  const proc = Bun.spawnSync(['bun', cliPath, '--json', 'hooks', 'install'], {
-    cwd: root,
-    env: { ...ownEnv(), CLAUDE_CODE_REMOTE: undefined, ...env },
-    stdout: 'pipe',
-  })
-  return z
-    .looseObject({ ok: z.boolean(), data: z.record(z.string(), z.unknown()) })
-    .parse(JSON.parse(proc.stdout.toString()))
+async function install(root: string, env: Readonly<Record<string, string | undefined>> = {}) {
+  const result = await inProcess(
+    root,
+    'hooks install',
+    {},
+    { ...ownEnv(), CLAUDE_CODE_REMOTE: undefined, ...env },
+  )
+  return z.looseObject({ ok: z.boolean(), data: z.record(z.string(), z.unknown()) }).parse(result)
 }
 
 function foreign(hook: string, body: string): string {
@@ -54,9 +54,9 @@ function foreign(hook: string, body: string): string {
   return text
 }
 
-it('with no hook, install writes ours, executable and marked', () => {
+it('with no hook, install writes ours, executable and marked', async () => {
   const { root, hook } = hooksRepo()
-  expect(install(root)).toMatchObject({ ok: true, data: { preCommit: { installed: true } } })
+  expect(await install(root)).toMatchObject({ ok: true, data: { preCommit: { installed: true } } })
   expect(readFileSync(hook, 'utf8')).toContain('# Installed by godot-cli hooks install.')
   expect(statSync(hook).mode & 0o111).not.toBe(0)
 })
@@ -95,14 +95,14 @@ function hookCheckout(text: string) {
   }
 }
 
-function ourHook() {
+async function ourHook() {
   const { root, hook } = hooksRepo()
-  install(root)
+  await install(root)
   return readFileSync(hook, 'utf8')
 }
 
-it("our hook runs the checkout's own godot-cli with no PATH, before one on PATH", () => {
-  const checkout = hookCheckout(ourHook())
+it("our hook runs the checkout's own godot-cli with no PATH, before one on PATH", async () => {
+  const checkout = hookCheckout(await ourHook())
   checkout.local()
   checkout.onPath()
   expect(checkout.out('pre-commit', '')).toBe('local merge= verify --quiet --staged')
@@ -111,8 +111,8 @@ it("our hook runs the checkout's own godot-cli with no PATH, before one on PATH"
   checkout.close()
 })
 
-it('without a local install our hook runs the godot-cli on PATH, and fails the commit without one', () => {
-  const checkout = hookCheckout(ourHook())
+it('without a local install our hook runs the godot-cli on PATH, and fails the commit without one', async () => {
+  const checkout = hookCheckout(await ourHook())
   checkout.onPath()
   expect(checkout.out('pre-commit', join(checkout.dir, 'bin'))).toBe(
     'path merge= verify --quiet --staged',
@@ -123,10 +123,10 @@ it('without a local install our hook runs the godot-cli on PATH, and fails the c
   checkout.close()
 })
 
-it("replaces godot-dev's hook, its predecessor", () => {
+it("replaces godot-dev's hook, its predecessor", async () => {
   const { root, hook, mergeHook } = hooksRepo()
   writeFileSync(hook, '#!/bin/sh\n# Installed by godot-dev hooks install.\nexec godot-dev verify\n')
-  expect(install(root).data).toMatchObject({
+  expect((await install(root)).data).toMatchObject({
     preCommit: { installed: true },
     preMergeCommit: { installed: true },
   })
@@ -134,10 +134,10 @@ it("replaces godot-dev's hook, its predecessor", () => {
   expect(readFileSync(hook, 'utf8')).not.toContain('godot-dev')
 })
 
-it('upgrades a checkout with only an older pre-commit hook and can be run again', () => {
+it('upgrades a checkout with only an older pre-commit hook and can be run again', async () => {
   const { root, hook, mergeHook } = hooksRepo()
   writeFileSync(hook, '#!/bin/sh\n# Installed by godot-cli hooks install.\nexec old/dev verify\n')
-  const result = install(root)
+  const result = await install(root)
   expect(result.data).toMatchObject({
     preCommit: { installed: true },
     preMergeCommit: { installed: true },
@@ -147,15 +147,15 @@ it('upgrades a checkout with only an older pre-commit hook and can be run again'
   expect(readFileSync(mergeHook, 'utf8')).toBe(script)
   expect(statSync(mergeHook).mode & 0o111).not.toBe(0)
 
-  expect(install(root)).toEqual(result)
+  expect(await install(root)).toEqual(result)
   expect(readFileSync(hook, 'utf8')).toBe(script)
   expect(readFileSync(mergeHook, 'utf8')).toBe(script)
 })
 
-it("another installer's hook that runs the gate is kept, without a warning", () => {
+it("another installer's hook that runs the gate is kept, without a warning", async () => {
   const { root, hook } = hooksRepo()
   const text = foreign(hook, 'exec godot-cli verify --quiet')
-  const result = install(root)
+  const result = await install(root)
   expect(result.ok).toBe(true)
   expect(result.data).toMatchObject({ preCommit: { installed: false, kept: hook } })
   expect(result.data).toHaveProperty('preCommit.reason', expect.stringContaining('gate too'))
@@ -163,29 +163,29 @@ it("another installer's hook that runs the gate is kept, without a warning", () 
   expect(readFileSync(hook, 'utf8')).toBe(text)
 })
 
-it('a hook naming the gate only in a comment is kept with a warning', () => {
+it('a hook naming the gate only in a comment is kept with a warning', async () => {
   const { root, hook } = hooksRepo()
   const text = foreign(hook, '# Unlike godot-cli verify, this lints only.\nexec lint')
-  const result = install(root)
+  const result = await install(root)
   expect(result.ok).toBe(true)
   expect(result.data).toHaveProperty('preCommit.warning', expect.stringContaining('skip the gate'))
   expect(readFileSync(hook, 'utf8')).toBe(text)
 })
 
-it('an unrelated hook is kept with a warning, and install still succeeds', () => {
+it('an unrelated hook is kept with a warning, and install still succeeds', async () => {
   const { root, hook } = hooksRepo()
   const text = foreign(hook, 'exec other-tool')
-  const result = install(root)
+  const result = await install(root)
   expect(result.ok).toBe(true)
   expect(result.data).toMatchObject({ preCommit: { installed: false, kept: hook } })
   expect(result.data).toHaveProperty('preCommit.warning', expect.stringContaining('by hand'))
   expect(readFileSync(hook, 'utf8')).toBe(text)
 })
 
-it('keeps a foreign merge hook while installing the commit hook', () => {
+it('keeps a foreign merge hook while installing the commit hook', async () => {
   const { root, hook, mergeHook } = hooksRepo()
   const script = foreign(mergeHook, 'exec other-tool')
-  const result = install(root)
+  const result = await install(root)
   expect(result.ok).toBe(true)
   expect(result.data).toMatchObject({
     preCommit: { installed: true, path: hook },
@@ -195,14 +195,16 @@ it('keeps a foreign merge hook while installing the commit hook', () => {
   expect(readFileSync(mergeHook, 'utf8')).toBe(script)
 })
 
-it('a cloud session installs nothing', () => {
+it('a cloud session installs nothing', async () => {
   const { root, hook, mergeHook } = hooksRepo()
-  expect(install(root, { CLAUDE_CODE_REMOTE: 'true' }).data).toMatchObject({ installed: false })
+  expect((await install(root, { CLAUDE_CODE_REMOTE: 'true' })).data).toMatchObject({
+    installed: false,
+  })
   expect(existsSync(hook)).toBe(false)
   expect(existsSync(mergeHook)).toBe(false)
 })
 
-function mergeIncoming(doc: string) {
+async function mergeIncoming(doc: string) {
   const f = mergeFixtures({
     'godot-cli.json': JSON.stringify({ version: 1, devShell: 'none' }),
   })
@@ -220,7 +222,7 @@ function mergeIncoming(doc: string) {
   git(root, ['commit', '-qm', 'Current branch doc'])
   const before = git(root, ['rev-parse', 'HEAD'])
 
-  expect(install(root).ok).toBe(true)
+  expect((await install(root)).ok).toBe(true)
   const bin = join(root, '.git/bin')
   mkdirSync(bin)
   const executable = join(bin, 'godot-cli')
@@ -244,15 +246,17 @@ function mergeIncoming(doc: string) {
   }
 }
 
-it('commits a clean merge when the staged gate passes', () => {
-  const { root, before, incoming, exitCode, output } = mergeIncoming('# Incoming\n')
+it('commits a clean merge when the staged gate passes', async () => {
+  const { root, before, incoming, exitCode, output } = await mergeIncoming('# Incoming\n')
   expect(output).toContain('PASS')
   expect(exitCode).toBe(0)
   expect(git(root, ['rev-parse', 'HEAD^1', 'HEAD^2'])).toBe(`${before}\n${incoming}`)
 })
 
-it('blocks a clean merge when the staged gate fails', () => {
-  const { root, before, exitCode, output } = mergeIncoming('# Incoming\n\n[gone](missing.md)\n')
+it('blocks a clean merge when the staged gate fails', async () => {
+  const { root, before, exitCode, output } = await mergeIncoming(
+    '# Incoming\n\n[gone](missing.md)\n',
+  )
   expect(output).toContain('LINKS_FAILED')
   expect(output).toContain('missing.md')
   expect(exitCode).not.toBe(0)

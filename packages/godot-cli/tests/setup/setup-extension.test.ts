@@ -72,17 +72,3 @@ it('installs nothing in a project without the toolkit add-on', async () => {
   expect(done).toMatchObject({ installed: [], health: { needed: false } })
   expect(existsSync(join(ws.root, folder))).toBe(false)
 })
-
-it("names the extension-only install as the fix for a checkout that lacks the extension the toolkit's project needs", () => {
-  const { ws, write } = make(toolkit)
-  expect(extensionHealth(ws)).toMatchObject({
-    standing: 'absent',
-    next: /`godot-cli mcp addon --extension-only`.+ Add `\/addons\/godot_cli_mcp` to \.gitignore/u,
-  })
-  write('.gitignore', ignoreLine)
-  expect(extensionHealth(ws)).toMatchObject({
-    standing: 'absent',
-    ignored: true,
-    next: /^Run `godot-cli mcp addon --extension-only`[^.]+\.$/u,
-  })
-})

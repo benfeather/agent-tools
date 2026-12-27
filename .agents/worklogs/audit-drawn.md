@@ -116,3 +116,134 @@ Done: scene, placement, image, bench, assets, import, editor. Next: extensions, 
 | mcp-extension, the other ten files                                       | kept           |                                                                                                     |
 
 Done: every folder. Next: the unused helpers and seams, the gate, a fair timing of the base. Tried and failed: nothing.
+
+## Final numbers
+
+Old and new tests run back to back on the same machine, 3 workers, both green: 607 tests, 543.0 summed seconds → 501 tests, 362.2 s. (The seconds in the headings above compare runs under different load; use these.)
+
+| File                                        | Tests   | Seconds     |
+| ------------------------------------------- | ------- | ----------- |
+| assets/move                                 | 2 → 2   | 1.0 → 0.7   |
+| bench/bench-engine                          | 2 → 2   | 8.2 → 6.7   |
+| bench/bench-file                            | 4 → 4   | 0.0 → 0.0   |
+| bench/compare                               | 12 → 12 | 0.2 → 0.2   |
+| bench/measure                               | 6 → 6   | 0.0 → 0.0   |
+| bench/report-text                           | 4 → 3   | 0.0 → 0.0   |
+| bench/targets                               | 7 → 6   | 0.0 → 0.0   |
+| builds/portability                          | 5 → 5   | 0.2 → 0.2   |
+| builds/scratch-cache                        | 4 → 4   | 2.6 → 3.3   |
+| builds/worktrees                            | 10 → 8  | 18.0 → 11.6 |
+| editor/asset-rescan                         | 1 → 1   | 2.1 → 2.6   |
+| editor/editor-claims                        | 1 → 1   | 2.1 → 2.1   |
+| editor/editor-display                       | 1 → 1   | 5.4 → 2.8   |
+| editor/editor-edges                         | 4 → 4   | 4.3 → 4.9   |
+| editor/editor-gpu                           | 8 → 7   | 19.3 → 11.7 |
+| editor/editor-refresh                       | 6 → 5   | 7.7 → 5.1   |
+| editor/editor-restart                       | 3 → 2   | 23.4 → 13.9 |
+| editor/editor-waits                         | 4 → 4   | 0.4 → 0.8   |
+| editor/editor                               | 6 → 5   | 16.4 → 11.7 |
+| editor/first-scan                           | 4 → 4   | 0.6 → 0.8   |
+| editor/import-cache                         | 5 → 5   | 12.4 → 9.9  |
+| editor/lsp-port                             | 1 → 0   | 0.2 → 0.0   |
+| editor/mac-editor                           | 6 → 5   | 13.9 → 8.1  |
+| editor/managed-processes                    | 2 → 2   | 0.3 → 0.3   |
+| editor/ports-edges                          | 3 → 2   | 0.3 → 0.3   |
+| editor/ports                                | 1 → 1   | 3.3 → 2.2   |
+| editor/processes                            | 12 → 4  | 1.7 → 0.7   |
+| editor/settings-form                        | 16 → 14 | 1.8 → 1.7   |
+| extensions/merge/evidence-copy              | 7 → 7   | 1.3 → 1.3   |
+| extensions/merge/merge-child                | 13 → 13 | 1.0 → 1.8   |
+| extensions/merge/merge-conflicts            | 7 → 6   | 9.8 → 6.9   |
+| extensions/merge/merge-dirty                | 9 → 4   | 10.3 → 4.6  |
+| extensions/merge/merge-evidence             | 6 → 6   | 11.6 → 7.8  |
+| extensions/merge/merge-gut-pass             | 5 → 3   | 44.3 → 27.4 |
+| extensions/merge/merge-gut                  | 5 → 4   | 13.9 → 9.8  |
+| extensions/merge/merge-inputs               | 10 → 8  | 2.2 → 1.8   |
+| extensions/merge/merge-judge                | 2 → 1   | 0.0 → 0.0   |
+| extensions/merge/merge-preflight            | 3 → 3   | 2.2 → 2.6   |
+| extensions/merge/merge-scenarios            | 21 → 18 | 24.6 → 18.5 |
+| extensions/merge/merge-subfolder            | 1 → 1   | 0.3 → 0.4   |
+| extensions/merge/merge-text                 | 3 → 0   | 0.0 → 0.0   |
+| extensions/merge/merge                      | 9 → 9   | 17.7 → 15.6 |
+| image/crop                                  | 3 → 3   | 1.5 → 1.8   |
+| image/measure                               | 9 → 8   | 1.5 → 0.0   |
+| image/numbers                               | 4 → 4   | 1.5 → 1.5   |
+| image/paths                                 | 5 → 2   | 0.8 → 0.7   |
+| image/sheet-cli                             | 2 → 2   | 1.6 → 1.9   |
+| image/sheet-font                            | 2 → 1   | 0.5 → 0.1   |
+| import/bring-back                           | 1 → 1   | 1.2 → 0.9   |
+| import/drift-text                           | 2 → 0   | 0.0 → 0.0   |
+| import/helper-classes                       | 2 → 1   | 4.4 → 3.4   |
+| import/import-commit                        | 6 → 3   | 5.6 → 2.2   |
+| import/import-edges                         | 5 → 2   | 0.4 → 0.3   |
+| import/import-output                        | 3 → 4   | 0.3 → 0.6   |
+| import/import-recording                     | 1 → 1   | 0.2 → 0.2   |
+| import/log                                  | 10 → 10 | 0.0 → 0.0   |
+| import/post-import-drift                    | 3 → 2   | 1.6 → 1.3   |
+| import/post-import-editor                   | 2 → 2   | 1.2 → 1.2   |
+| import/post-import-engine                   | 2 → 1   | 42.2 → 24.4 |
+| import/post-import-scripts                  | 3 → 2   | 2.7 → 1.5   |
+| import/progress                             | 4 → 4   | 0.5 → 0.7   |
+| import/run                                  | 6 → 5   | 4.5 → 4.2   |
+| import/stale-edges                          | 3 → 3   | 0.4 → 0.5   |
+| import/state                                | 16 → 16 | 3.0 → 2.9   |
+| import/stopped-attempt                      | 2 → 2   | 6.1 → 5.7   |
+| mcp-extension/bundle-version                | 1 → 1   | 0.0 → 0.0   |
+| mcp-extension/gdscript                      | 3 → 3   | 2.8 → 2.3   |
+| mcp-extension/global-names                  | 2 → 2   | 4.8 → 4.1   |
+| mcp-extension/install-mcp-extension-bundle  | 11 → 10 | 0.1 → 0.1   |
+| mcp-extension/install-mcp-extension-partial | 1 → 1   | 0.0 → 0.0   |
+| mcp-extension/install-mcp-extension-removal | 3 → 3   | 0.1 → 0.0   |
+| mcp-extension/install-mcp-extension         | 6 → 6   | 0.1 → 0.1   |
+| mcp-extension/order                         | 2 → 2   | 0.0 → 0.0   |
+| mcp-extension/protocol-matches              | 3 → 3   | 0.0 → 0.0   |
+| mcp-extension/require-editor-extension      | 13 → 11 | 0.3 → 0.4   |
+| mcp-extension/restore-install               | 4 → 4   | 0.3 → 0.6   |
+| mcp-extension/source                        | 1 → 1   | 0.0 → 0.0   |
+| mcp/addon                                   | 12 → 10 | 3.4 → 3.5   |
+| mcp/bridge-cut                              | 8 → 5   | 5.1 → 2.4   |
+| mcp/catalog                                 | 2 → 2   | 0.8 → 1.0   |
+| mcp/check-calls                             | 2 → 1   | 0.0 → 0.0   |
+| mcp/mcp                                     | 4 → 4   | 1.1 → 0.6   |
+| mcp/node-clear-route                        | 2 → 2   | 0.0 → 0.0   |
+| mcp/node-set-route                          | 3 → 3   | 0.0 → 0.0   |
+| mcp/refusals                                | 3 → 2   | 0.3 → 0.4   |
+| mcp/resource-write-route                    | 4 → 4   | 0.0 → 0.0   |
+| mcp/serve                                   | 10 → 10 | 1.2 → 1.3   |
+| placement/audit-engine                      | 7 → 7   | 11.7 → 7.1  |
+| placement/report                            | 8 → 7   | 0.0 → 0.0   |
+| scene/capture-engine                        | 4 → 3   | 28.8 → 18.3 |
+| scene/capture-inputs                        | 3 → 3   | 1.0 → 0.7   |
+| scene/clip-samples-engine                   | 4 → 4   | 1.3 → 0.7   |
+| scene/clips-engine                          | 6 → 2   | 4.8 → 1.2   |
+| scene/clips                                 | 7 → 7   | 0.0 → 0.0   |
+| scene/movie-size                            | 6 → 3   | 23.6 → 9.8  |
+| scene/movie                                 | 7 → 6   | 0.7 → 0.7   |
+| scene/queued-engine-lease                   | 8 → 5   | 7.1 → 3.7   |
+| scene/queued-lease                          | 2 → 1   | 2.4 → 0.9   |
+| scene/rig                                   | 12 → 5  | 0.0 → 0.0   |
+| scene/scene-engine                          | 5 → 4   | 12.7 → 4.3  |
+| scene/scene                                 | 8 → 5   | 0.0 → 0.0   |
+| scene/settle-drift                          | 1 → 1   | 8.0 → 5.9   |
+| scene/shot-camera                           | 1 → 1   | 1.9 → 0.8   |
+| scene/shot-memory-limit                     | 3 → 3   | 0.0 → 0.0   |
+| scene/shot-setup                            | 9 → 6   | 3.2 → 2.3   |
+| scene/small-window                          | 6 → 5   | 18.6 → 9.3  |
+| scene/stage-gpu                             | 2 → 0   | 1.0 → 0.0   |
+| scene/stage-stops                           | 1 → 1   | 0.8 → 0.6   |
+| scene/stage                                 | 5 → 4   | 0.0 → 0.0   |
+| scene/trace                                 | 9 → 6   | 0.0 → 0.0   |
+| scene/views-file                            | 5 → 4   | 0.0 → 0.0   |
+| scene/walk-blocks                           | 3 → 2   | 0.0 → 0.0   |
+| scene/walk-detect                           | 15 → 15 | 1.2 → 0.6   |
+| scene/walk-frames                           | 3 → 2   | 0.0 → 0.0   |
+| scene/walk-moving-engine                    | 3 → 3   | 26.1 → 20.5 |
+| scene/walk-path                             | 9 → 9   | 0.0 → 0.0   |
+| scene/walk-pictures                         | 2 → 1   | 1.0 → 0.3   |
+| scene/walk-report                           | 6 → 5   | 0.1 → 0.1   |
+
+Red checks: broke one source line at a time (the view hook's keys, the clip diff, the pass key's environment, the LSP port, staged edits in `uncommittedFiles`, a headless desktop editor, the empty `dest_files`, the audit's seed). The merged test that should notice went red each time; the source is restored.
+
+For the orchestrator, in `src/` (not mine to change): `attemptFailure` and `ImportStop` (import/attempt.ts), `serverEntry` (mcp/serve.ts) and `runsText` (scene/walk-run.ts) are exported for no one now: `fallow dead-code` names them, `fallow audit --gate all` passes. `releaseBase` (mcp/addon.ts), `nodeDepth` and `describeConnection` (scene/scene.ts) are used in their own files alone. In tests/support, nothing sets `FAKE_TEST_RESULT` any more.
+
+Done: all of it. Next: nothing. Tried and failed: nothing.

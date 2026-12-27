@@ -14,7 +14,7 @@ let boot: string | null | undefined
  * The kernel's boot id, or null where its file is missing or empty.
  * @returns The boot id, or null.
  */
-function bootId(): string | null {
+function readBootId(): string | null {
   try {
     return readFileSync('/proc/sys/kernel/random/boot_id', 'utf8').trim() || null
   } catch {
@@ -28,7 +28,7 @@ function bootId(): string | null {
  */
 export function beatStamp(): BeatStamp | null {
   // The boot id is the same for the life of the process.
-  if (boot === undefined) boot = bootId()
+  if (boot === undefined) boot = readBootId()
   const monotonicMs = clockMs('monotonic')
   return boot === null || monotonicMs === null ? null : { boot, monotonicMs }
 }

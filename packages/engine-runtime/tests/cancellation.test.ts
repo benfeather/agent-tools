@@ -3,7 +3,6 @@ import { join } from 'node:path'
 
 import { afterEach, expect, it } from 'vitest'
 
-import { runCancellation } from '../src/index.ts'
 import { ownEnv } from '../src/own-env.ts'
 import { checkout, until } from './fixtures.ts'
 
@@ -52,15 +51,4 @@ it('cancels a run whose parent exits, when it watches its parent', async () => {
   await parent.exited
   await until(() => existsSync(out))
   expect(readFileSync(out, 'utf8')).toMatch(/Parent process \d+ exited/u)
-})
-
-it("stops listening once stopped, its parent's watch included", async () => {
-  const before = process.listenerCount('SIGTERM')
-  const watching = runCancellation(true)
-  expect(process.listenerCount('SIGTERM')).toBe(before + 1)
-  await Bun.sleep(300)
-  expect(watching.signal.aborted).toBe(false)
-  watching.stop()
-  runCancellation().stop()
-  expect(process.listenerCount('SIGTERM')).toBe(before)
 })

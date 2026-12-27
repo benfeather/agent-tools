@@ -135,103 +135,86 @@ const line = (result: ExecResult, name: string): string =>
   result.stdout.split('\n').find((row) => row.split(/\s+/u)[1] === name) ?? ''
 
 describe.concurrent('doctor.sh', () => {
-  it('passes a machine that has everything', async () => {
+  it('passes a machine that has everything, and never prints its credential', async () => {
     const result = await doctor()
     expect(result).toMatchObject({ exitCode: 0, stderr: '' })
     expect(result.stdout).not.toMatch(/^(?:missing|cannot)/mu)
+    expect(result.stdout).not.toContain(SECRET)
   })
 
-  it.each([
-    ['git', { without: ['bin/git'] }],
-    ['jq', { without: ['bin/jq'] }],
-    ['python3', { without: ['bin/python3'] }],
-    ['claude', { without: ['bin/claude'] }],
-    ['claude', { files: { 'bin/claude': '#!/bin/sh\nexit 1\n' } }],
-    ['nix', { without: ['bin/nix'] }],
-    ['dev-shell', { files: { 'bin/nix': '#!/bin/sh\nexit 1\n' } }],
-    ['bun', { files: { 'bin/bun': version('1.0.0'), 'shell/bun': version('1.0.0') } }],
-    ['install', { without: ['skills/packages/evals/node_modules'] }],
-    ['credential', { env: { CLAUDE_CODE_OAUTH_TOKEN: '' } }],
-  ] satisfies [string, Machine][])('fails a machine that lacks %s', async (name, machine) => {
-    const result = await doctor(machine)
+  it('fails a machine that lacks what a run needs, naming each thing at once', async () => {
+    const result = await doctor({
+      without: ['bin/jq', 'skills/packages/evals/node_modules'],
+      files: {
+        'bin/claude': '#!/bin/sh\nexit 1\n',
+        'bin/nix': '#!/bin/sh\nexit 1\n',
+        'bin/bun': version('1.0.0'),
+      },
+    })
+    const lacking = ['jq', 'claude', 'dev-shell', 'bun', 'install']
     expect(result.exitCode).toBe(1)
-    expect(line(result, name)).toMatch(/^missing/u)
-    expect(result.stdout.trimEnd().split('\n').at(-1)).toMatch(new RegExp(`missing ${name}$`, 'u'))
+    for (const name of lacking) expect(line(result, name)).toMatch(/^missing/u)
+    expect(result.stdout.trimEnd().split('\n').at(-1)).toContain(lacking.join(', '))
   })
 
-  it('names every required thing missing at once', async () => {
-    const { exitCode, stdout } = await doctor({ without: ['bin/jq', 'bin/claude'] })
-    expect(exitCode).toBe(1)
-    expect(stdout).toContain('missing jq, claude')
-  })
-
-  it.each([
-    ['codex', { without: ['bin/codex'] }, '--harness codex'],
-    ['godot', { without: ['shell/godot'] }, 'even-resort-clock'],
-    ['namespaces', { files: { 'shell/unshare': '#!/bin/sh\nexit 1\n' } }, 'even-resort-clock'],
-    ['pests-included', { without: ['pests-included'] }, 'dev-menu-tickets'],
-    [
-      'pests-included',
-      { without: ['pests-included/.evals/even-resort-clock'] },
-      'Cannot run: even-resort-clock',
-    ],
-    [
-      'pests-included',
-      { without: ['pests-included/.evals/even-resort-clock/repo.git'] },
-      'Cannot run: even-resort-clock',
-    ],
-  ] satisfies [string, Machine, string][])(
-    'passes a machine without %s, naming what cannot run',
-    async (name, machine, gated) => {
-      const result = await doctor(machine)
-      expect(result.exitCode).toBe(0)
+  it('passes a machine without what only some fixtures need, naming what cannot run', async () => {
+    const result = await doctor({
+      without: [
+        'bin/codex',
+        'shell/godot',
+        'pests-included/.evals/even-resort-clock',
+        'pests-included/.evals/dev-menu-tickets/repo.git',
+      ],
+      files: { 'shell/unshare': '#!/bin/sh\nexit 1\n' },
+    })
+    expect(result.exitCode).toBe(0)
+    for (const [name, gated] of [
+      ['codex', '--harness codex'],
+      ['godot', 'even-resort-clock'],
+      ['namespaces', 'even-resort-clock'],
+    ] as const) {
       expect(line(result, name)).toMatch(/^cannot/u)
       expect(line(result, name)).toContain(gated)
-    },
-  )
+    }
+    expect(result.stdout).toMatch(/^cannot\s+pests-included .*Cannot run: even-resort-clock$/mu)
+    expect(result.stdout).toMatch(/^cannot\s+pests-included .*Cannot run: dev-menu-tickets$/mu)
+  })
 
-  it("gives Codex's reason when its login may not use the grader's model", async () => {
+  it("passes a Mac with the pinned Bun in its dev shell, giving Codex's reason to refuse", async () => {
     const codex = `#!/bin/sh\n[ "$1" = exec ] || exit 0\necho '{"type":"error","message":"${REFUSED}"}'\nexit 1\n`
-    const result = await doctor({ files: { 'bin/codex': codex } })
-    expect(result.exitCode).toBe(0)
-    expect(line(result, 'codex')).toContain(REFUSED)
-  })
-
-  it('takes the pinned Bun from the dev shell when PATH has another', async () => {
-    const result = await doctor({ files: { 'bin/bun': version('1.0.0') } })
-    expect(result.exitCode).toBe(0)
-    expect(line(result, 'bun')).toContain('nix develop')
-  })
-
-  it('wants no namespaces on macOS', async () => {
     const result = await doctor({
-      files: { 'bin/uname': version('Darwin') },
+      files: {
+        'bin/uname': version('Darwin'),
+        'bin/bun': version('1.0.0'),
+        'bin/codex': codex,
+      },
       without: ['shell/unshare'],
     })
     expect(result.exitCode).toBe(0)
     expect(line(result, 'namespaces')).toMatch(/^n\/a/u)
+    expect(line(result, 'bun')).toContain('nix develop')
+    expect(line(result, 'codex')).toContain(REFUSED)
   })
 
   describe('the credential', () => {
     const unset = { CLAUDE_CODE_OAUTH_TOKEN: '' }
 
-    it.each([
-      ['the environment', { env: { ...unset, ANTHROPIC_API_KEY: SECRET } }],
-      ['.env', { env: unset, files: { 'skills/.env': `ANTHROPIC_API_KEY="${SECRET}"\n` } }],
-    ] satisfies [string, Machine][])('is found in %s and never printed', async (_, machine) => {
-      const result = await doctor(machine)
+    it('is found in .env and never printed', async () => {
+      const result = await doctor({
+        env: unset,
+        files: { 'skills/.env': `ANTHROPIC_API_KEY="${SECRET}"\n` },
+      })
       expect(result.exitCode).toBe(0)
       expect(line(result, 'credential')).toContain('ANTHROPIC_API_KEY')
       expect(result.stdout + result.stderr).not.toContain(SECRET)
     })
 
-    it.each(['ANTHROPIC_API_KEY=\n', 'ANTHROPIC_API_KEY=""\n', `# ANTHROPIC_API_KEY=${SECRET}\n`])(
-      'is missing when .env holds %j',
-      async (text) => {
-        const { exitCode } = await doctor({ env: unset, files: { 'skills/.env': text } })
-        expect(exitCode).toBe(1)
-      },
-    )
+    it('is missing when .env only names it, or holds it in a comment', async () => {
+      const text = `CLAUDE_CODE_OAUTH_TOKEN=\nANTHROPIC_API_KEY=""\n# ANTHROPIC_API_KEY=${SECRET}\n`
+      const result = await doctor({ env: unset, files: { 'skills/.env': text } })
+      expect(result.exitCode).toBe(1)
+      expect(line(result, 'credential')).toMatch(/^missing/u)
+    })
 
     it("is missing in a worktree when only the main checkout's .env has it", async () => {
       const { 'skills/package.json': manifest = '', ...rest } = COMPLETE

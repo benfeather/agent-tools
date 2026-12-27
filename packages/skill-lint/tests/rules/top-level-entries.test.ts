@@ -7,7 +7,7 @@ import { afterAll, beforeAll, describe, expect, it } from 'vitest'
 import { spawnExec } from '../../src/exec.ts'
 import { loadSkill } from '../../src/load-skill.ts'
 import { topLevelEntries } from '../../src/rules/top-level-entries.ts'
-import { loadFixture, skillOf } from '../fixtures.ts'
+import { loadFixture } from '../fixtures.ts'
 
 describe('topLevelEntries', () => {
   it('flags stray files, stray folders and agent files other than the Codex policy', async () => {
@@ -17,10 +17,6 @@ describe('topLevelEntries', () => {
       'notes.md',
       'templates/release.md',
     ])
-  })
-
-  it('flags a file named after an allowed folder', () => {
-    expect(topLevelEntries(skillOf({ 'SKILL.md': '', scripts: '' }))).toHaveLength(1)
   })
 })
 

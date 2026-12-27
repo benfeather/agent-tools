@@ -1,8 +1,7 @@
-import { join } from 'node:path'
-
 import { afterEach, describe, expect, it } from 'vitest'
 
 import { checkout } from '../src/checkout.ts'
+import { dispatchGui } from '../src/gui-command.ts'
 import { ownedOn } from '../src/gui-owned.ts'
 import { stopGui } from '../src/gui-process.ts'
 import { launchGui } from '../src/gui.ts'
@@ -29,22 +28,27 @@ afterEach(async () => {
 
 describe('GUI Blender', () => {
   it('starts once the add-on answers, reuses it with its scene, and stops only it', async () => {
-    const s = onLinux(gui('listen'))
+    const s = onLinux(gui('listen', { DISPLAY: ':7', WAYLAND_DISPLAY: 'wayland-0' }))
     const ws = checkout(s.cwd)
     const port = await freePort()
     started.push({ s, port })
-    const first = await launchGui(s, ws, { port, file: 'scene.blend', timeoutS: unhurriedS })
-    expect(first).toMatchObject({ state: 'ready', reused: false, owned: true, port })
-    expect(first.file).toBe(join(s.cwd, 'scene.blend'))
+    const command = { kind: 'gui', port, file: 'scene.blend' } as const
+    expect(await dispatchGui(command, unhurriedS, s, ws)).toMatchObject({
+      state: 'ready',
+      reused: false,
+      owned: true,
+      port,
+      file: `${s.cwd}/scene.blend`,
+    })
+    const pid = ownedOn(s.env, port)?.pid
     expect(pool(ws).holders).toMatchObject([{ operation: 'blender-cli gui' }])
-    expect(ownedOn(s.env, port)?.pid).toBe(first.pid)
 
-    // On its private Xvfb display, never the desktop's.
+    // On its private Xvfb display, never the desktop's, its Wayland emptied, not unset.
     expect(await execute(port, 'bpy.data.meshes.new("x")')).toMatchObject({
       result: { display: ':99|' },
     })
     const second = await launchGui(s, ws, { port, file: 'other.blend', timeoutS: unhurriedS })
-    expect(second).toMatchObject({ reused: true, owned: true, pid: first.pid, objects: 4 })
+    expect(second).toMatchObject({ reused: true, owned: true, pid, objects: 4 })
     expect(second.note).toMatch(/other\.blend was not opened/u)
 
     expect(await stopGui(s, port)).toMatchObject({ stopped: true, port })
@@ -82,14 +86,6 @@ describe('GUI Blender beside other sessions', () => {
 })
 
 describe("GUI Blender's display", () => {
-  it("opens on its private display even where the desktop's is set", async () => {
-    const s = onLinux(gui('listen', { DISPLAY: ':7', WAYLAND_DISPLAY: 'wayland-0' }))
-    const port = await freePort()
-    started.push({ s, port })
-    await launchGui(s, checkout(s.cwd), { port, timeoutS: unhurriedS })
-    expect(await execute(port, 'x')).toMatchObject({ result: { display: ':99|' } })
-  })
-
   it("opens on the desktop's own display off Linux, starting no Xvfb", async () => {
     const env = { DISPLAY: ':7', WAYLAND_DISPLAY: 'wayland-0', FAKE_XVFB: 'fail' }
     const s: Session = { ...gui('listen', env), platform: 'darwin' }

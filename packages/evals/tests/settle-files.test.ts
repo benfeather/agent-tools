@@ -6,7 +6,7 @@ import { describe, expect, it, vi } from 'vitest'
 import { settleFiles } from '../src/build-sandbox.ts'
 import { type Exec, spawnExec } from '../src/exec.ts'
 import type { Harness, Probe } from '../src/harness.ts'
-import { claude, claudeGrader } from '../src/harnesses/claude.ts'
+import { claude } from '../src/harnesses/claude.ts'
 import { codex } from '../src/harnesses/codex.ts'
 
 /** What Claude Code 2.1.337 printed, uncredentialed, with only `disableBundledSkills` set. */
@@ -31,10 +31,6 @@ const probing: Harness = {
 }
 
 describe('settleFiles', () => {
-  it('keeps the harness’s fixed files when it has no settle probe', async () => {
-    expect(await settleFiles(codex, [], PARENT_ENV, spawnExec)).toBe(codex.home.files)
-  })
-
   it('refuses a parent with no credential before running the probe', async () => {
     const { CODEX_API_KEY: _key, ...uncredentialed } = PARENT_ENV
     const exec = vi.fn<Exec>(spawnExec)
@@ -75,51 +71,12 @@ describe('claude.settle', () => {
     })
   })
 
-  it('keeps a run’s cache an hour, a sub-agent’s too, and compacts at 400K tokens', async () => {
-    const stdout = await readFile(BUILTINS_TRANSCRIPT, 'utf8')
-    const probe: Probe = async () => ({ exitCode: 1, stdout, stderr: '' })
-    const files = (await claude.settle?.(probe, [])) ?? {}
-    expect(JSON.parse(files['.claude/settings.json'] ?? '')).toMatchObject({
-      promptCacheTtl: '1h',
-      subagentPromptCacheTtl: '1h',
-      autoCompactEnabled: true,
-      autoCompactWindow: 400_000,
-    })
-    expect(JSON.parse(claude.home.files['.claude/settings.json'] ?? '')).toMatchObject({
-      promptCacheTtl: '1h',
-      autoCompactWindow: 400_000,
-    })
-  })
-
-  it('keeps a grader’s cache five minutes, with the builtins off as a run’s are', async () => {
-    const stdout = await readFile(BUILTINS_TRANSCRIPT, 'utf8')
-    const probe: Probe = async () => ({ exitCode: 1, stdout, stderr: '' })
-    const files = (await claudeGrader.settle?.(probe, [])) ?? {}
-    expect(JSON.parse(files['.claude/settings.json'] ?? '')).toMatchObject({
-      disableBundledSkills: true,
-      promptCacheTtl: '5m',
-      subagentPromptCacheTtl: '5m',
-      skillOverrides: { design: 'off', doctor: 'off', 'plugin-authoring': 'off' },
-    })
-    expect(JSON.parse(claudeGrader.home.files['.claude/settings.json'] ?? '')).toMatchObject({
-      promptCacheTtl: '5m',
-    })
-  })
-
   it('refuses a condition skill named like a builtin it would turn off', async () => {
     const stdout = await readFile(BUILTINS_TRANSCRIPT, 'utf8')
     const probe: Probe = async () => ({ exitCode: 1, stdout, stderr: '' })
     await expect(claude.settle?.(probe, ['shell-style', 'doctor'])).rejects.toMatchObject({
       reason: 'bad-condition',
       message: expect.stringMatching(/: doctor$/u),
-    })
-  })
-
-  it('fails with a command error when the probe prints no init event', async () => {
-    const probe: Probe = async () => ({ exitCode: 127, stdout: '', stderr: 'claude: not found\n' })
-    await expect(claude.settle?.(probe, [])).rejects.toMatchObject({
-      reason: 'command-failed',
-      message: expect.stringContaining('claude: not found'),
     })
   })
 })

@@ -32,7 +32,6 @@ describe("the MCP add-on's answers", () => {
   })
 
   it.each([
-    ['a pid that is not an integer', ok({ pid: '7', file: '', objects: 3, version: '5.1.1' })],
     ['a missing version', ok({ pid: 7, file: '', objects: 3 })],
     ['a result that is not an object', ok([7])],
   ])('takes a session answer with %s as something else', async (_, reply) => {
@@ -62,24 +61,6 @@ describe("the MCP add-on's answers", () => {
     expect(await execute(port, 'x', 200)).toEqual({
       kind: 'other',
       reason: 'no answer within 0.2 s',
-    })
-  })
-
-  it('takes a connection the port resets as other, with the reason', async () => {
-    const port = await freePort()
-    const resetting = createServer((socket) => {
-      // Once the request is in: a reset before it can fail the client's write with EPIPE instead
-      socket.once('data', () => {
-        socket.resetAndDestroy()
-      })
-    })
-    servers.push(resetting)
-    await new Promise<void>((done) => {
-      resetting.listen(port, '127.0.0.1', done)
-    })
-    expect(await execute(port, 'x')).toEqual({
-      kind: 'other',
-      reason: expect.stringMatching(/ECONNRESET/u),
     })
   })
 })

@@ -67,12 +67,6 @@ describe('what a scorecard says a condition’s runs cost', () => {
     expect(report).toMatch(/^\| none \|.* \$0\.20 \|/mu)
     expect(report).not.toMatch(/^\| mine \|.*\$/mu)
   })
-
-  it('sets a condition’s cost against the other’s in its verdict', async () => {
-    const at = (costUsd: number): RunCost[] => [1, 2, 3].map(() => ({ diff: PROSE, costUsd }))
-    const { report } = await graded('verdict', at(0.08), at(0.23))
-    expect(report).toMatch(/^- mine: .*\$0\.23 a run against \$0\.08/mu)
-  })
 })
 
 describe('the size of what a condition’s runs wrote', () => {

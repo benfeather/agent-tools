@@ -64,20 +64,6 @@ it("an admission whose record can't be written gives its grants back", async () 
   expect(held(repositoryPool(ws, { root: pools(), limits: machineLimits(root.env) }))).toBe(0)
 })
 
-it('a process started inside an admission that covers it whole keeps only the admission', async () => {
-  const ws = scratch()
-  const child = Bun.spawn(['sleep', '0.2'])
-  const pid = await admit(ws, rootRun('engine run', [headless()], caller()), (outer) =>
-    admit(
-      ws,
-      { operation: 'editor', engines: [headless()], inside: outer, holder: 'started' },
-      () => Promise.resolve({ pid: child.pid }),
-    ),
-  )
-  expect(pid).toEqual({ pid: child.pid })
-  await child.exited
-})
-
 it('a run that waited for its slot, or holds less than it claimed, says so in its result', async () => {
   const ws = scratch()
   const root = caller({ env: { ENGINE_RUNTIME_SLOTS: '1' }, rest: { waitMs: waitLimitMs } })

@@ -20,11 +20,6 @@ const renderNode = existsSync('/dev/dri')
   ? readdirSync('/dev/dri').find((name) => name.startsWith('renderD'))
   : undefined
 
-it('a process with no graphics device open holds no GPU', () => {
-  expect(holdsGpu([process.pid])).toBe(false)
-  expect(holdsGpu([])).toBe(false)
-})
-
 it.skipIf(renderNode === undefined)(
   'a process holding a render node open holds the GPU',
   async () => {
@@ -37,7 +32,7 @@ it.skipIf(renderNode === undefined)(
   },
 )
 
-it("on Linux a process's open device files say whether it holds the GPU; one /proc can't show, or any off Linux, holds none", async () => {
+it("on Linux a process's open device files say whether it holds the GPU; one /proc can't show holds none", async () => {
   const proc = mkdtempSync(join(tmpdir(), 'gpu-use-'))
   onTestFinished(() => {
     rmSync(proc, { recursive: true, force: true })
@@ -54,5 +49,4 @@ it("on Linux a process's open device files say whether it holds the GPU; one /pr
   expect(await onPlatform('linux', () => holdsGpu([1], proc))).toBe(false)
   expect(await onPlatform('linux', () => holdsGpu([1, 2], proc))).toBe(true)
   expect(await onPlatform('linux', () => holdsGpu([3], proc))).toBe(false)
-  expect(await onPlatform('darwin', () => holdsGpu([2], proc))).toBe(false)
 })

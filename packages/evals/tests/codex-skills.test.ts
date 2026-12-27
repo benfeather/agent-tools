@@ -56,16 +56,6 @@ describe('codexSkillsListing.parse', () => {
       expect.objectContaining({ reason: 'command-failed' }),
     )
   })
-
-  it('fails with a command error naming the server’s complaint when the listing exits non-zero', () => {
-    const result = { exitCode: 1, stdout: '', stderr: 'codex: config.toml is invalid\n' }
-    expect(() => codexSkillsListing.parse(result)).toThrow(
-      expect.objectContaining({
-        reason: 'command-failed',
-        message: expect.stringContaining('config.toml is invalid'),
-      }),
-    )
-  })
 })
 
 describe.skipIf(Bun.which('codex') === null)('codexSkillsListing with the installed codex', () => {

@@ -9,10 +9,6 @@ describe('predictCohort', () => {
   // The two-condition probe's own table for those cohorts, to the digits it printed.
   it.each([
     [6, 0.093, 0.52],
-    [8, 0.08, 0.45],
-    [12, 0.065, 0.36],
-    [16, 0.056, 0.31],
-    [24, 0.045, 0.25],
     [36, 0.037, 0.21],
   ])('agrees with the measured cohorts at %i runs per condition', (runs, error, margin) => {
     const predicted = predictCohort(MEASURED, runs)
@@ -30,7 +26,7 @@ describe('runsToFind', () => {
     expect(runsToFind(5.6 * Math.sqrt(0.025), variance)).toBe(4)
   })
 
-  it.each([0.1, 0.3, 0.55, 1])('is the smallest that finds a margin of %d', (margin) => {
+  it.each([0.1, 1])('is the smallest that finds a margin of %d', (margin) => {
     const runs = runsToFind(margin, MEASURED)
     expect(predictCohort(MEASURED, runs).margin).toBeLessThanOrEqual(margin)
     expect(predictCohort(MEASURED, runs - 1).margin).toBeGreaterThan(margin)

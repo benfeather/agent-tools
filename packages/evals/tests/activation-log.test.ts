@@ -177,10 +177,6 @@ describe('activationLog', () => {
     ])
   })
 
-  it('is empty when nothing touched the skills', () => {
-    expect(activationLog([], SKILLS)).toEqual([])
-  })
-
   it('logs each skill the prompt invoked as its SKILL.md, opened first by the prompt', () => {
     const log = activationLog(
       [

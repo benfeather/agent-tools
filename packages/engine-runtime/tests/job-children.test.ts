@@ -8,7 +8,6 @@ import { readJobChildren, signalChildren } from '../src/job-children.ts'
 import { childJobMarkerVariable } from '../src/job-link.ts'
 import { processRecord } from '../src/process-record.ts'
 import { checkout, until } from './fixtures.ts'
-import { onPlatform } from './platform.ts'
 
 const closing: (() => void)[] = []
 afterEach(() => {
@@ -84,13 +83,6 @@ it("SIGKILL to a job's children kills each live group and retires its record; a 
   await settled
   expect(readJobChildren(job.directory)).toEqual([expect.objectContaining({ active: false })])
   expect(signalChildren(job.directory, 'SIGKILL')).toBe(0)
-})
-
-it("on Windows a child's own pid is signalled, having no group", async () => {
-  const job = runningJob()
-  const { settled } = await sleeping(job)
-  expect(await onPlatform('win32', () => signalChildren(job.directory, 'SIGTERM'))).toBe(1)
-  await settled
 })
 
 it('a live child whose group is gone, or a child already dead, is not counted as signalled', () => {

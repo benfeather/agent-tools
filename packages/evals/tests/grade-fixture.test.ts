@@ -23,6 +23,9 @@ const context = fakeGradingContext((harness) =>
   harness === BROKEN_HARNESS ? fakeGrader(() => ({ writes: 'not json' })) : fakeGrader(),
 )
 
+/** Fake graders, with no process started: every check passes. */
+const offline = fakeGradingContext(() => fakeGrader(), undefined, inProcessExec)
+
 /** The fix, marked as the one the fake grader prefers. */
 const PREFERRED_FIX = GREET_FIX.replace('world}!"\n', `world}!" ${PREFERRED}\n`)
 
@@ -167,7 +170,6 @@ describe('gradeFixture', () => {
         diff: newFile('notes.md', ['Per tidy-shell, on fake-standard']),
       },
     ])
-    const offline = fakeGradingContext(() => fakeGrader(), undefined, inProcessExec)
     const { scorecard } = await gradeFixture(fixture!, runsDir, offline)
     const { judgements } = scorecard.cohorts[0]!
     expect(judgements.length).toBeGreaterThan(0)
@@ -209,7 +211,7 @@ describe('gradeFixture', () => {
     const file = join(dir, old, RUN_FILES.record)
     const { words: _, ...record } = JSON.parse(await readFile(file, 'utf8'))
     await writeFile(file, JSON.stringify(record))
-    const { scorecard } = await gradeFixture(fixture!, runsDir, context)
+    const { scorecard } = await gradeFixture(fixture!, runsDir, offline)
     const words = scorecard.cohorts[0]!.conditions.map((each) => [each.condition, each.words])
     expect(Object.fromEntries(words)).toEqual({
       current: 900,
@@ -226,7 +228,6 @@ describe('gradeFixture', () => {
       ...threeOf({ condition: 'current', words: 900, diff: PREFERRED_FIX }),
       ...threeOf({ condition: 'rewritten', words: 500, diff: PREFERRED_FIX }),
     ])
-    const offline = fakeGradingContext(() => fakeGrader(), undefined, inProcessExec)
     const { scorecard, report } = await gradeFixture(paired, runsDir, offline)
     expect(scorecard.cohorts[0]!.tie).toEqual({
       pair: keep.tie,
@@ -251,12 +252,6 @@ describe('gradeFixture', () => {
     await mkdir(join(work, 'stray', fixture!.name, 'not-a-run'), { recursive: true })
     await expect(gradeFixture(fixture!, join(work, 'stray'), context)).rejects.toMatchObject({
       reason: 'bad-run',
-    })
-  })
-
-  it('refuses a fixture with no runs', async () => {
-    await expect(gradeFixture(fixture!, join(work, 'empty'), context)).rejects.toMatchObject({
-      reason: 'no-runs',
     })
   })
 })

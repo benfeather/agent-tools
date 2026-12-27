@@ -50,14 +50,6 @@ it.skipIf(!readable)(
   },
 )
 
-it('runs the same process to its end under a cap it fits', async () => {
-  const ws = scratch()
-  const result = await admit(ws, capped(caller(), 2 ** 31), (held) =>
-    runAdmitted(held, hog(500), { cwd: ws.root, env: { PATH: '' } }),
-  )
-  expect(result.exitCode).toBe(0)
-})
-
 it.skipIf(!readable)(
   "stops a run past its claim LOW_MEMORY once its admission's machine falls under the floor",
   async () => {

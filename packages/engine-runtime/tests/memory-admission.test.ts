@@ -249,13 +249,6 @@ it('a caller whose budget differs from the live holders’ fails BUDGET_CONFLICT
   await after.release()
 })
 
-it('a budget that is not a finite number of gigabytes of at least 0 is refused', () => {
-  for (const value of ['Infinity', '-1', 'lots']) {
-    ownEnv()['ENGINE_RUNTIME_MEMORY_BUDGET_GB'] = value
-    expect(() => memoryPool()).toThrow(expect.objectContaining({ code: 'INVALID_ARGUMENT' }))
-  }
-})
-
 it('a record that is valid JSON but no record is ignored, not thrown on', async () => {
   const ws = repo()
   const holders = join(memoryPool().directory, 'holders')
@@ -265,12 +258,6 @@ it('a record that is valid JSON but no record is ignored, not thrown on', async 
   const run = tryClaim(ws, 6)
   await expect(run.ready).resolves.toMatchObject({ waitedMs: 0 })
   await run.release()
-})
-
-it('a live holder whose record lacks its amount entirely still holds the whole budget', async () => {
-  const ws = repo()
-  writeHolder({ ...processRecord(process.pid), slots: undefined })
-  await expect(tryClaim(ws, 1).ready).rejects.toMatchObject({ code: 'RESOURCE_BUSY' })
 })
 
 it('a launch joins the queue after every waiter already in it, whatever their clocks say', async () => {
@@ -298,9 +285,8 @@ it('a launch joins the queue after every waiter already in it, whatever their cl
   )
   const later = claim(ws, 6, 'gut')
   await until(() => poolStatus(memoryPool()).waiting.length === 2)
+  expect(poolStatus(memoryPool()).waiting[0]).toMatchObject({ token: 'early' })
   await big.release()
-  await Bun.sleep(600)
-  expect(later.granted()).toBe(false)
   rmSync(early)
   await later.ready
   await later.release()

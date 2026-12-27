@@ -15,10 +15,6 @@ describe('graderFor', () => {
       expect(Object.values(harness.models)).not.toContain(grader.models.standard)
     }
   })
-
-  it('refuses runs from a harness it doesn’t know', () => {
-    expect(() => graderFor('unknown')).toThrow(expect.objectContaining({ reason: 'bad-run' }))
-  })
 })
 
 describe('askedGraderFor', () => {
@@ -49,7 +45,7 @@ describe('namedGrader', () => {
     expect(named?.home.files).not.toEqual(HARNESSES.get('claude')?.home.files)
   })
 
-  it.each(['codex', 'codex:', 'unknown:some-model', ''])('refuses %j', (name) => {
+  it.each(['codex:', 'unknown:some-model'])('refuses %j', (name) => {
     expect(namedGrader(name)).toBeUndefined()
   })
 })

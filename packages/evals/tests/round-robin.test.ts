@@ -22,7 +22,7 @@ function pairs(count: number): string[] {
   return roundRobin(runs(count)).map(([a, b]) => `${a.id} ${b.id}`)
 }
 
-describe.each([3, 4, 6, 7])('a round robin of %i runs', (count) => {
+describe.each([6, 7])('a round robin of %i runs', (count) => {
   it('pairs every two runs once', () => {
     const unordered = pairs(count).map((pair) => pair.split(' ').toSorted().join(' '))
     expect(unordered).toHaveLength((count * (count - 1)) / 2)

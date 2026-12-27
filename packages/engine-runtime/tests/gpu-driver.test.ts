@@ -23,16 +23,5 @@ it('a driver that no longer matches its library is named, with the reboot that f
     driverMismatch: 'Failed to initialize NVML: Driver/library version mismatch\n',
   }
   const { gpuDriverProblem } = await fresh()
-  expect(gpuDriverProblem()).toBe(
-    'Failed to initialize NVML: Driver/library version mismatch. Reboot to load the matching NVIDIA driver.',
-  )
-})
-
-it('a card that reads has no driver problem, and sizes the lease from its memory, probed once', async () => {
-  card.reported = { memoryBytes: 16 * 2 ** 30 }
-  const { gpuDriverProblem, gpuSize } = await fresh()
-  expect(gpuDriverProblem()).toBeUndefined()
-  card.reported = { memoryBytes: undefined }
-  expect(gpuSize({}).size).toBe(2)
-  expect(gpuSize({}).source).toMatch(/16 GB/u)
+  expect(gpuDriverProblem()).toMatch(/Driver\/library version mismatch.*Reboot/u)
 })

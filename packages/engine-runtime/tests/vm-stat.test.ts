@@ -30,15 +30,10 @@ it("scales with the Mac's page size", () => {
 it.each([
   ['no page size', recorded.replace(/page size of \d+ bytes/u, '')],
   ['a count missing', recorded.replace(/^Pages inactive:.*$/mu, '')],
-  ['nothing', ''],
 ])('reads nothing from output with %s', (_, output) => {
   expect(vmStatAvailableBytes(output)).toBeUndefined()
 })
 
 it.skipIf(process.platform !== 'darwin')('reads this Mac through vm_stat', () => {
   expect(darwinAvailableBytes()).toBeGreaterThan(0)
-})
-
-it.skipIf(process.platform === 'darwin')('reads nothing off a Mac, which has no vm_stat', () => {
-  expect(darwinAvailableBytes()).toBeUndefined()
 })

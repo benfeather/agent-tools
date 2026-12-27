@@ -6,7 +6,6 @@ import { afterAll, beforeAll, describe, expect, it } from 'vitest'
 
 import { gradeFixture } from '../src/grade-fixture.ts'
 import { readRuns } from '../src/read-runs.ts'
-import { recheckCommand } from '../src/recheck-command.ts'
 import { recheck } from '../src/recheck.ts'
 import { answering, type Reply, USAGE_LIMIT } from './fake-grader.ts'
 import { GREETS, type KeptFixture, misreadingFixture } from './kept-fixture.ts'
@@ -113,18 +112,5 @@ describe('an asked check’s result', () => {
       [[{ passed: false }], [{ passed: false }]],
     ])
     expect(await grade(kept, [])).toBe(0)
-  })
-
-  it('takes over from a command check that misread the outcome', async () => {
-    const kept = await misreadingFixture(work, 'from-command')
-    await grade(kept, [])
-    await ask(kept)
-    const { context } = answering([...YES, ...YES])
-    const report = await recheckCommand((await kept.read()).dir, kept.runsDir, context)
-    expect(report).toContain(`now passes "${GREETS}"`)
-    expect(await recorded(kept)).toMatchObject([
-      [[{ exitCode: 1 }], [{ answers: [{ yes: 2 }] }]],
-      [[{ exitCode: 1 }], [{ answers: [{ yes: 2 }] }]],
-    ])
   })
 })

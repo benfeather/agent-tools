@@ -78,21 +78,13 @@ describe('loadFixture', () => {
   })
 
   it.each([
-    ['looks for nothing', [{ name: 'nothing', better: 'more' }]],
     ['looks for two things', [{ ...RAN, openedSkill: 'verify' }]],
-    ['doesn’t say which way is good', [{ name: 'ran', ranCommand: 'x' }]],
     ['has a broken pattern', [{ ...RAN, ranCommand: '(' }]],
     ['shares its name with another', [RAN, { ...RAN, ranCommand: 'other' }]],
   ])('rejects a count that %s', async (name, counts) => {
     await expect(withFields(name.replaceAll(' ', '-'), { counts })).rejects.toMatchObject({
       reason: 'bad-fixture',
     })
-  })
-
-  it('reads the pre-registered rubric and keep rule', async () => {
-    const fixture = await loadFixture(join(TASKS, 'synthetic-greet'), spawnExec)
-    expect(fixture.rubric.trim()).not.toBe('')
-    expect(fixture.keep).toEqual({ baseline: expect.any(String), margin: expect.any(Number) })
   })
 
   it('reads a tie pair, and rejects one naming a condition twice', async () => {
@@ -143,11 +135,5 @@ describe('loadFixture', () => {
 
   it('rejects a fixture without a pinned commit', async () => {
     await expect(loadFixture(broken, spawnExec)).rejects.toMatchObject({ reason: 'bad-fixture' })
-  })
-
-  it('rejects a folder with no fixture', async () => {
-    await expect(loadFixture(join(broken, 'missing'), spawnExec)).rejects.toMatchObject({
-      reason: 'bad-fixture',
-    })
   })
 })

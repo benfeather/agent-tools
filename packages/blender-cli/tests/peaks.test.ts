@@ -1,6 +1,6 @@
 // A Blender run's claim of the machine's engine memory: the recent peak of runs like it, with
 // headroom, at most its cap (#437).
-import { gib, ownEnv } from '@agent-tools/engine-runtime'
+import { gib, memoryPool, ownEnv, poolStatus } from '@agent-tools/engine-runtime'
 import { describe, expect, it } from 'vitest'
 
 import { checkout } from '../src/checkout.ts'
@@ -10,7 +10,7 @@ import { learnedPeak, recentPeakGB, recordPeak } from '../src/peaks.ts'
 import { fakeBlender, session } from './fake.ts'
 
 describe("a run's claim (#437)", () => {
-  it('claims the recent peak of runs like it with headroom, not its whole cap', async () => {
+  it('claims the recent peak of runs like it with headroom while Blender runs, and nothing after', async () => {
     const s = session(fakeBlender())
     const ws = checkout(s.cwd)
     ownEnv()['ENGINE_RUNTIME_MEMORY_BUDGET_GB'] = '64'
@@ -19,6 +19,7 @@ describe("a run's claim (#437)", () => {
       recordPeak(ws, request, 2 * gib)
       const report = await blenderRun(s, ws, request, runLog(ws, 'run'))
       expect(report.output).toContain(`"slots": ${String(2.5 * gib)}`)
+      expect(poolStatus(memoryPool()).held).toBe(0)
     } finally {
       delete ownEnv()['ENGINE_RUNTIME_MEMORY_BUDGET_GB']
     }
@@ -39,6 +40,7 @@ describe("a run's claim (#437)", () => {
     expect(blenderEngine(env).memory.claimBytes).toBe(4 * gib)
     expect(blenderEngine(env, 1).memory.claimBytes).toBe(1.5 * gib)
   })
+
   it('learns only from a clean run: a crash or a timeout never sets a claim', () => {
     const usage = { peakProcessBytes: 2 * gib }
     expect(learnedPeak({ exitCode: 0, timedOut: false, usage })).toBe(2 * gib)

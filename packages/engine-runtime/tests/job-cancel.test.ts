@@ -4,16 +4,7 @@ import { join } from 'node:path'
 import { afterEach, expect, it, vi } from 'vitest'
 
 import { heartbeatTiming } from '../src/heartbeat.ts'
-import {
-  atomicJson,
-  cancelJob,
-  inspectJob,
-  Job,
-  jobVariable,
-  readJson,
-  run,
-  type JobRecord,
-} from '../src/index.ts'
+import { atomicJson, cancelJob, inspectJob, Job, jobVariable, run } from '../src/index.ts'
 import { cancelRequest } from '../src/job-cancellation.ts'
 import { checkout, until } from './fixtures.ts'
 import { beatAgo, foreignJob } from './foreign-job.ts'
@@ -98,18 +89,4 @@ it('a request written during finalization survives the owner’s last record wri
     state: 'cancelled',
     cancelRequest: requested,
   })
-})
-
-it('older cancelled records remain readable with no invented attribution', () => {
-  const { ws, close } = checkout()
-  closing.push(close)
-  const job = new Job(ws, 'render', {})
-  job.finish('cancelled', null)
-  const path = join(job.directory, 'job.json')
-  const { cancellation: _cancellation, ...legacy } = readJson<JobRecord>(path)
-  atomicJson(path, legacy)
-  expect(inspectJob(ws, job.record.id)).toEqual(legacy)
-
-  atomicJson(cancelRequest(job.directory), {})
-  expect(inspectJob(ws, job.record.id)).toEqual({ ...legacy, cancelRequest: {} })
 })

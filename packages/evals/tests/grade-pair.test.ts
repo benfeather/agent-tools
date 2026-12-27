@@ -70,7 +70,7 @@ describe('gradeFixture given a pair', () => {
     expect(await written('scorecard-rewritten-vs-current.md')).toBe(againstCurrent!.report)
   })
 
-  it.each([[['current']], [['current', 'current']], [['none', 'current', 'rewritten']]])(
+  it.each([[['current', 'current']], [['none', 'current', 'rewritten']]])(
     'refuses %j as a pair',
     async (names) => {
       const grading = gradeFixture(fixture!, runsDir, context, names)

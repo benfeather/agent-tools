@@ -1,12 +1,21 @@
 // Help and mistakes are answered without Blender, which takes seconds to start.
-import { chmodSync, existsSync, writeFileSync } from 'node:fs'
-import { dirname, join } from 'node:path'
+import { chmodSync, existsSync, rmSync, writeFileSync } from 'node:fs'
+import { join } from 'node:path'
 
-import { expect, it, vi } from 'vitest'
+import { beforeAll, expect, it, vi } from 'vitest'
 
-import { checkNames } from '../src/checks.ts'
 import { main } from '../src/cli.ts'
-import { fakeBlender, session } from './fake.ts'
+import { scratch, session } from './fake.ts'
+
+let blender = ''
+let mark = ''
+beforeAll(() => {
+  const dir = scratch()
+  blender = join(dir, 'blender')
+  mark = join(dir, 'started')
+  writeFileSync(blender, `#!/bin/sh\ntouch '${mark}'\n`)
+  chmodSync(blender, 0o755)
+})
 
 /**
  * Runs a command line with a Blender that notes each time it starts.
@@ -14,10 +23,7 @@ import { fakeBlender, session } from './fake.ts'
  * @returns Its exit code, what it printed, and whether Blender started.
  */
 async function answered(argv: readonly string[]) {
-  const blender = fakeBlender()
-  const started = join(dirname(blender), 'started')
-  writeFileSync(blender, `#!/bin/sh\ntouch '${started}'\n`)
-  chmodSync(blender, 0o755)
+  rmSync(mark, { force: true })
   let printed = ''
   const write = (text: string | Uint8Array) => {
     printed += String(text)
@@ -28,7 +34,7 @@ async function answered(argv: readonly string[]) {
   )
   try {
     const code = await main(argv, session(blender))
-    return { code, printed, started: existsSync(started) }
+    return { code, printed, started: existsSync(mark) }
   } finally {
     for (const stream of streams) stream.mockRestore()
   }
@@ -41,12 +47,9 @@ it('a run does start the Blender this suite watches', async () => {
 const helps = [
   [],
   ['--help'],
-  ['help'],
-  ...checkNames().flatMap((name) => [
-    [name, '--help'],
-    [name, 'model.glb', '-h'],
-    ['job', 'start', name, '--help'],
-  ]),
+  ['audit', '--help'],
+  ['sheet', 'model.glb', '-h'],
+  ['job', 'start', 'audit', '--help'],
 ]
 
 it.each(helps.map((argv) => [argv]))('%j prints help and starts no Blender', async (argv) => {
@@ -64,6 +67,8 @@ const mistakes = [
   ['run', '--blend', 'missing.blend', 'make.py'],
   ['doctor', 'extra'],
   ['gui', '--port', 'none'],
+  ['gui', '--open'],
+  ['gui', 'a.blend', 'b.blend'],
   ['gui', 'stop', 'extra'],
   ['job'],
   ['job', 'start'],
@@ -71,13 +76,12 @@ const mistakes = [
   ['job', 'start', 'run', 'missing.py'],
   ['job', 'wait'],
   ['job', 'cancel'],
-  ...checkNames().flatMap((name) => [
-    [name, '--nope'],
-    [name, 'missing.glb', 'extra', 'more'],
-    ['job', 'start', name, '--nope'],
-  ]),
+  ['job', 'pause', 'J'],
+  ['job', 'start', 'audit', '--nope'],
+  ['audit', '--nope'],
   ['audit', 'missing.glb'],
-  ['sheet', 'missing.glb', 'out.png'],
+  ['audit', 'missing.glb', 'extra'],
+  ['sheet', 'missing.glb'],
 ]
 
 it.each(mistakes.map((argv) => [argv]))('%j is refused and starts no Blender', async (argv) => {

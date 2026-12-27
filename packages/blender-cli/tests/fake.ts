@@ -18,7 +18,7 @@ export { until, waitLimitMs } from '@agent-tools/vitest-setup/waits'
 // --python gui_start.py -- PORT STATUS. FAKE_GUI_MODE picks what it does: `listen` answers the
 // add-on's protocol on PORT (a request whose code makes a mesh adds an object), `missing` reports
 // the add-on missing, `exit` fails to open a display, `hang` never runs its startup script, and
-// `deaf` says it listens but doesn't. FAKE_GUI_DELAY_MS delays `listen`. As the session answers,
+// `deaf` says it listens but doesn't. As the session answers,
 // `display` is the DISPLAY and WAYLAND_DISPLAY it was given: `:99|`.
 const fakeAddon = `import { readFileSync, renameSync, writeFileSync } from 'node:fs'
 import { createServer } from 'node:net'
@@ -55,10 +55,8 @@ if (mode === 'exit') {
   process.exit(1)
 }
 if (mode === 'missing') answer({ state: 'failed', error: 'ADDON_MISSING', message: 'no add-on' })
-if (mode === 'broken') answer({ state: 'failed' })
 if (mode === 'hang') console.log('hanging')
 if (mode === 'deaf') answer({ state: 'listening', port: Number(port) })
-if (mode === 'listen') await Bun.sleep(Number(process.env['FAKE_GUI_DELAY_MS'] ?? '0'))
 if (mode === 'listen') {
   createServer((socket) => {
     socket.on('data', (data) => {
@@ -78,12 +76,17 @@ setInterval(() => {
 }, 1000)
 `
 
+// Each version's fake, written once a test file: macOS takes a quarter-second to check a new one.
+const fakes = new Map<string, string>()
+
 /**
- * Writes a fake Blender of `version` in a folder of its own; returns its path.
+ * The test file's fake Blender of `version`, in a folder of its own; returns its path.
  * @param version - The version it prints.
  * @returns The fake's path.
  */
 export function fakeBlender(version = '5.1.1'): string {
+  const known = fakes.get(version)
+  if (known !== undefined) return known
   const dir = mkdtempSync(join(tmpdir(), 'blender-cli-tests', 'fake-'))
   const path = join(dir, 'blender')
   writeFileSync(
@@ -107,6 +110,7 @@ exec ${process.execPath} ${join(dir, 'addon.ts')} "$@"
     '#!/bin/sh\n[ "$FAKE_XVFB" = fail ] && { echo "Fatal server error" >&2; exit 1; }\n[ "$FAKE_XVFB" = hang ] && exec sleep 300\n[ "$FAKE_XVFB" = slow ] && sleep 1\necho 99\nexec sleep 300\n',
   )
   chmodSync(xvfb, 0o755)
+  fakes.set(version, path)
   return path
 }
 

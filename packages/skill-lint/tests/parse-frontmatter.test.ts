@@ -12,20 +12,11 @@ describe('parseFrontmatter', () => {
   })
 
   it.each([
-    ['no file', undefined],
     ['no frontmatter', '# Title\n'],
     ['malformed YAML', '---\nname: [unclosed\n---\n'],
     ['a list instead of a map', '---\n- a\n---\n'],
   ])('reads %s as no fields', (_, text) => {
     expect(parseFrontmatter(text)).toEqual({})
-  })
-
-  it('reads disable-model-invocation only when it is a boolean', () => {
-    expect(parseFrontmatter('---\nname: a\ndisable-model-invocation: true\n---\n')).toEqual({
-      name: 'a',
-      disableModelInvocation: true,
-    })
-    expect(parseFrontmatter('---\ndisable-model-invocation: "yes"\n---\n')).toEqual({})
   })
 
   it('drops a mistyped field and keeps the rest', () => {

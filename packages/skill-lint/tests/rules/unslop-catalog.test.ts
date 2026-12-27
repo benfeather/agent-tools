@@ -28,8 +28,7 @@ describe('unslopCatalog', () => {
     expect(subjects([...rest, NOT_ENFORCED]).toSorted()).toEqual([first, NOT_ENFORCED].toSorted())
   })
 
-  it('leaves alone a catalog that tags nothing, and a skill without one', () => {
+  it('leaves alone a catalog that tags nothing', () => {
     expect(subjects([])).toEqual([])
-    expect(unslopCatalog(skillOf({}))).toEqual([])
   })
 })

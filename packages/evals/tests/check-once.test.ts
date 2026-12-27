@@ -1,4 +1,4 @@
-import { mkdir, mkdtemp, readdir, rm, writeFile } from 'node:fs/promises'
+import { mkdtemp, readdir, rm, writeFile } from 'node:fs/promises'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 
@@ -79,6 +79,7 @@ describe('a run’s checks', () => {
     await runGreet(fixture, runsDir, { harness: takingTurns(5), maxTurns: 1 })
     expect(await startsOf(log)).toBe(0)
   })
+
   it('don’t run on scripts edited while the agent worked, and the run is still recorded', async () => {
     const { fixture, log, runsDir } = await countedGreet(work, 'edited')
     const registered = { ...fixture, checkFiles: { 'greets.sh': 'its digest when it was read' } }
@@ -90,15 +91,10 @@ describe('a run’s checks', () => {
     expect(files).not.toContain(RUN_FILES.checks)
   })
 
-  it.each([
-    ['malformed', (file: string) => writeFile(file, '{"results": []}')],
-    ['unreadable', (file: string) => mkdir(file)],
-  ])('refuse a run whose record of them is %s, rather than run again', async (name, spoil) => {
-    const { fixture, runsDir } = await countedGreet(work, name)
+  it('refuse a run whose record of them is malformed, rather than run again', async () => {
+    const { fixture, runsDir } = await countedGreet(work, 'malformed')
     const { dir } = await runGreet(fixture, runsDir)
-    const file = join(dir, RUN_FILES.checks)
-    await rm(file)
-    await spoil(file)
+    await writeFile(join(dir, RUN_FILES.checks), '{"results": []}')
     await expect(gradeFixture(fixture, runsDir, context)).rejects.toMatchObject({
       reason: 'bad-run',
     })

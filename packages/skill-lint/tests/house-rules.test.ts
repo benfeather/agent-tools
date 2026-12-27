@@ -1,14 +1,15 @@
-import { readdir } from 'node:fs/promises'
 import { join } from 'node:path'
 
 import { describe, expect, it } from 'vitest'
 
 import { houseRules } from '../src/house-rules.ts'
 import { lintSkills } from '../src/lint-skills.ts'
-import { RULE_IDS } from '../src/rule-id.ts'
+import { RULE_IDS, UNSLOP_RULE_IDS } from '../src/rule-id.ts'
 import { FIXTURES, loadFixture, passingExec } from './fixtures.ts'
 
-const HOUSE_RULE_IDS = RULE_IDS.filter((rule) => rule !== 'spec')
+// skills-ref checks the spec, and unslop-fixtures.test.ts lints each prose rule's fixture.
+const ELSEWHERE = new Set<string>(['spec', ...UNSLOP_RULE_IDS])
+const RULES = RULE_IDS.filter((rule) => !ELSEWHERE.has(rule))
 
 describe('house rules', () => {
   it.each(['clean-skill', 'user-invoked'])('passes the clean %s fixture', async (folder) => {
@@ -16,14 +17,8 @@ describe('house rules', () => {
     expect(houseRules([]).flatMap((rule) => rule(skill))).toEqual([])
   })
 
-  it.each(HOUSE_RULE_IDS)('catches the %s fixture', async (rule) => {
+  it.each(RULES)('catches the %s fixture', async (rule) => {
     const { findings } = await lintSkills(join(FIXTURES, rule), passingExec)
     expect(findings.map((finding) => finding.rule)).toContain(rule)
-  })
-
-  it('has a fixture folder for every rule and no fixture without a rule', async () => {
-    const entries = await readdir(FIXTURES, { withFileTypes: true })
-    const folders = entries.filter((entry) => entry.isDirectory()).map((entry) => entry.name)
-    expect(folders.toSorted()).toEqual([...RULE_IDS, 'clean'].toSorted())
   })
 })

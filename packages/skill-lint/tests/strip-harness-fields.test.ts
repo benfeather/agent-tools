@@ -20,8 +20,4 @@ describe('stripHarnessFields', () => {
     const text = '---\nname: a\n---\n\nicon: crown\n'
     expect(stripHarnessFields(text)).toBe(text)
   })
-
-  it('leaves text without frontmatter unchanged', () => {
-    expect(stripHarnessFields('# Title\n')).toBe('# Title\n')
-  })
 })

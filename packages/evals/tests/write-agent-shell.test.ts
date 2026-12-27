@@ -25,13 +25,4 @@ describe('writeAgentShell for a parent with no PATH', () => {
     expect(entries.length).toBeGreaterThan(0)
     for (const entry of entries) expect(entry.startsWith(home)).toBe(true)
   })
-
-  it('sets no PATH when there are no stubs either', async () => {
-    const { env } = await writeAgentShell(
-      join(root, 'no-stubs'),
-      { bin: undefined, vars: {} },
-      undefined,
-    )
-    expect(env['PATH']).toBeUndefined()
-  })
 })

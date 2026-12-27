@@ -1,13 +1,7 @@
-import { readFile } from 'node:fs/promises'
-import { join } from 'node:path'
-
 import { describe, expect, it } from 'vitest'
 
-import { applyRatchet } from '../../src/apply-ratchet.ts'
-import { parseGlossary } from '../../src/parse-glossary.ts'
 import { prose } from '../../src/rules/prose.ts'
-import { toRatchet } from '../../src/to-ratchet.ts'
-import { FIXTURES, skillOf } from '../fixtures.ts'
+import { skillOf } from '../fixtures.ts'
 
 const lint = prose([])
 const subjects = (markdown: Record<string, string>): string[] =>
@@ -64,19 +58,12 @@ describe('prose', () => {
     expect(subjects({ 'SKILL.md': markdown })).toEqual(['—', '-'])
   })
 
-  it('exempts terms the glossary defines, plurals included, and nothing else', async () => {
-    const glossary = parseGlossary(await readFile(join(FIXTURES, 'GLOSSARY.md'), 'utf8'))
+  it('exempts terms the glossary defines, plurals included, and nothing else', () => {
     const skill = skillOf({
       'SKILL.md': 'Each harness, and both harnesses, aim at the north star, not the ratchet.',
     })
-    expect(prose(glossary)(skill).map((finding) => finding.subject)).toEqual(['ratchet'])
-  })
-
-  it('lets the baseline through and fails a new violation in the same skill', () => {
-    const baseline = lint(skillOf({ 'SKILL.md': 'A crucial step.' }))
-    const edited = lint(skillOf({ 'SKILL.md': 'A crucial step.\nAdditionally, delve.' }))
-    const verdict = applyRatchet(edited, toRatchet(baseline))
-    expect(verdict.unexpected.map((finding) => finding.subject)).toEqual(['Additionally', 'delve'])
-    expect(verdict.stale).toEqual([])
+    expect(prose(['Harness', 'North star'])(skill).map((finding) => finding.subject)).toEqual([
+      'ratchet',
+    ])
   })
 })

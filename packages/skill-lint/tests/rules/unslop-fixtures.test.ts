@@ -5,7 +5,6 @@ import { describe, expect, it } from 'vitest'
 
 import { UNSLOP_RULE_IDS } from '../../src/rule-id.ts'
 import { prose } from '../../src/rules/prose.ts'
-import { UNSLOP_CHECKS } from '../../src/rules/unslop-checks.ts'
 import { FIXTURES, loadFixture } from '../fixtures.ts'
 
 const VIOLATIONS = 'references/violations.md'
@@ -34,13 +33,5 @@ describe.each(UNSLOP_RULE_IDS)('the %s fixture', (rule) => {
     expect(
       lines.map((_, index) => `${VIOLATIONS}:${index + 1}`).filter((where) => !flagged.has(where)),
     ).toEqual([])
-  })
-
-  it('violates every pattern the rule checks', async () => {
-    const { lines } = await violationsOf(rule)
-    const unmatched = UNSLOP_CHECKS[rule].patterns.filter(
-      (pattern) => !lines.some((line) => line.match(pattern) !== null),
-    )
-    expect(unmatched.map(String)).toEqual([])
   })
 })

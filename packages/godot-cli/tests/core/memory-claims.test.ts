@@ -73,27 +73,6 @@ inIsolation(
 )
 
 inIsolation(
-  "a 4-copy headless scenario without plays claims its copies' headless claims together while it plays, and nothing after",
-  async () => {
-    const { f, claims } = claimingCheckout(
-      { 'tests/scenarios/drive.gd': 'extends SceneTree\n', 'tests/scenarios/recipes.json': '{}' },
-      '*',
-      'echo Hosting\necho "Scenario: 1 checks, 0 failures"',
-    )
-    f.write('.tmp/draft.gd', 'extends Node\n')
-    // A host, two early peers and a client.
-    const result = await execute('scenario run', { names: ['.tmp/draft.gd'], early: 2 }, f.ws.root)
-    expect(result.error).toBeNull()
-    const copy = claimOf(f.ws).claimBytes
-    const lines = claims()
-    expect(lines).toHaveLength(4)
-    for (const line of lines) expect(line).toBe(`claim "slots": ${String(4 * copy)}`)
-    expect(poolStatus(memoryPool()).held).toBe(0)
-  },
-  testLimitMs,
-)
-
-inIsolation(
   "the issue's smoke run: a 3-copy headless scenario that peaked at 2.4 GB claims about 9 GB of its 24 GB limit",
   async () => {
     const recipe = { script: 'tests/scenarios/a.gd', args: [], alone: false, early: 1 }

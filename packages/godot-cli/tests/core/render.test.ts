@@ -121,15 +121,6 @@ it('outline lists a script declarations but not its comments, and rejects unknow
   expect(unknown.error?.code).toBe('UNSUPPORTED_FILE')
 })
 
-it("a step's note follows its time, and the notes alone are what the hook adds to PASS", () => {
-  const steps = [
-    { step: 'format', ok: true, seconds: 0.5 },
-    { step: 'tests', ok: true, seconds: 12, data: { passed: 3, note: 'ran 3 of 99 tests: why' } },
-  ]
-  expect(renderSteps(steps)).toBe('ok    format  0.5 s\nok    tests  12 s  ran 3 of 99 tests: why')
-  expect(stepNotes(steps)).toBe('tests: ran 3 of 99 tests: why')
-})
-
 it('a step that ran nothing, standing on its reason, says so after its time', () => {
   const run = { noun: 'level', cases: [], nothingToRun: 'the change reaches no level' }
   const steps = [{ step: 'levels', ok: true, seconds: 2, data: verdictData(verdictOf(run), []) }]

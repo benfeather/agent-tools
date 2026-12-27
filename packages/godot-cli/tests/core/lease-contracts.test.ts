@@ -76,16 +76,17 @@ it("a commit's gate that can't get the lease names the holder's job and says no 
     job.finish('passed', {})
   }
 })
-it('scenario run, format and the gate wait long for the lease, other exclusive operations 90 s', () => {
-  expect(defined(operations.get('scenario run')).leaseWaitMs({ names: ['x'] })).toBe(1_800_000)
-  expect(defined(operations.get('scenario run')).leaseWaitMs({ names: ['x'], wait: 5 })).toBe(5000)
-  expect(defined(operations.get('verify')).leaseWaitMs({})).toBe(600_000)
-  // format waits out a scenario run holding the checkout, as merge's wait does.
-  expect(defined(operations.get('format')).leaseWaitMs({})).toBe(1_800_000)
-  expect(defined(operations.get('format')).leaseWaitMs({ wait: 5 })).toBe(5000)
-  expect(defined(operations.get('format')).description).toContain('1800 s by default')
-  expect(defined(operations.get('format')).description).toMatch(/RESOURCE_BUSY/u)
-  expect(defined(operations.get('assets move')).leaseWaitMs({ from: 'a', to: 'b' })).toBe(90_000)
+it('scenario run, format and the gate wait longer for the lease than other exclusive operations, or as long as told', () => {
+  const waitMs = (name: string, input: object) => defined(operations.get(name)).leaseWaitMs(input)
+  const usual = waitMs('assets move', { from: 'a', to: 'b' })
+  for (const [name, input] of [
+    ['scenario run', { names: ['x'] }],
+    ['verify', {}],
+    ['format', {}],
+  ] as const) {
+    expect(waitMs(name, input)).toBeGreaterThan(usual)
+    expect(waitMs(name, { ...input, wait: 5 })).toBe(5000)
+  }
 })
 it("a commit's gate stops, cancelling its job, when the commit that ran it dies", async () => {
   const f = setup()

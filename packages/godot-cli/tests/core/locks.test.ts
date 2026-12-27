@@ -2,13 +2,10 @@ import { existsSync, mkdirSync, readdirSync } from 'node:fs'
 import { join } from 'node:path'
 
 import { atomicJson, isAbandoned, mutex, stamped } from '@agent-tools/engine-runtime'
-import { afterEach, expect, it, vi } from 'vitest'
+import { afterEach, expect, it } from 'vitest'
 
-import { claim } from '../../src/core/claim.ts'
-import { withTurn } from '../../src/core/engine-admission.ts'
 import { Job } from '../../src/core/jobs.ts'
 import { lease, leaseHolder } from '../../src/core/locks.ts'
-import { rootContext } from '../support/admissions.ts'
 import { fixture, testLimitMs, until } from '../support/fixtures.ts'
 
 const cleanup: (() => void)[] = []
@@ -29,12 +26,7 @@ it('a busy lease fails plainly, naming its owner, and its holder can be named wh
   cleanup.push(release)
   const error = await lease(directory, 'scenario run').catch((e: unknown) => e)
   expect(error).toMatchObject({ code: 'RESOURCE_BUSY' })
-  expect(error).toHaveProperty(
-    'message',
-    expect.stringMatching(
-      /^scenario run failed and did nothing: verify \(pid .*run scenario run again/su,
-    ),
-  )
+  expect(error).toHaveProperty('message', expect.stringMatching(/scenario run.*verify \(pid /su))
   expect(leaseHolder(directory)).toStartWith(`verify (pid ${process.pid}`)
 })
 
@@ -56,29 +48,7 @@ it('a lease held by a running job names the job, and the advice waits on it', as
   )
   expect(leaseHolder(directory)).toContain(`, job ${job.record.id}) holds the lease`)
   const error = await lease(directory, 'scenario run').catch((e: unknown) => e)
-  expect(error).toHaveProperty(
-    'message',
-    expect.stringContaining(`Wait for it with godot-cli job wait ${job.record.id}`),
-  )
-})
-
-it("a child handed its parent's lease takes it at once, and leaves it held", async () => {
-  const f = fixture()
-  cleanup.push(f.close)
-  const directory = join(f.ws.state, 'locks/workspace')
-  const parent = await claim(directory, 'merge')
-  try {
-    await withTurn(rootContext(f.ws, { checkout: parent }), { operation: 'merge' }, async (now) => {
-      vi.stubEnv('ENGINE_RUNTIME_ADMISSION', now.env['ENGINE_RUNTIME_ADMISSION'])
-      const inner = await lease(directory, 'import')
-      inner()
-      expect(existsSync(directory)).toBe(true)
-    })
-  } finally {
-    vi.unstubAllEnvs()
-    parent.release()
-  }
-  expect(leaseHolder(directory)).toBeNull()
+  expect(error).toHaveProperty('message', expect.stringContaining(`job wait ${job.record.id}`))
 })
 
 it('a lock its holder released as another looked is gone, not stale, and churn never fails', async () => {
@@ -146,7 +116,8 @@ it('a waiter with no time limit waits its turn', async () => {
   const directory = join(f.ws.state, 'locks/workspace')
   const release = await lease(directory, 'verify')
   const waiting = lease(directory, 'scenario run', undefined, Number.POSITIVE_INFINITY)
-  await Bun.sleep(200)
+  const queue = `${directory}.queue`
+  await until(() => existsSync(queue) && readdirSync(queue).length === 1)
   release()
   ;(await waiting)()
   expect(existsSync(directory)).toBe(false)

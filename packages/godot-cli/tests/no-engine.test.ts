@@ -18,9 +18,14 @@ const godot = join(f.ws.root, 'fake-godot')
 writeFileSync(godot, `#!/bin/sh\ntouch '${startNote}'\necho 4.7.2.stable\n`)
 chmodSync(godot, 0o755)
 
+/** Clears the exit code the call before left. */
+function clearExitCode(): void {
+  process.exitCode = 0
+}
+
 afterEach(() => {
   process.chdir(home)
-  process.exitCode = 0
+  clearExitCode()
   vi.unstubAllEnvs()
   vi.restoreAllMocks()
 })
@@ -35,7 +40,7 @@ afterAll(() => {
  */
 async function answered(argv: readonly string[]) {
   rmSync(startNote, { force: true })
-  process.exitCode = 0
+  clearExitCode()
   vi.stubEnv('GODOT', godot)
   const printed: unknown[] = []
   for (const method of ['log', 'error'] as const)

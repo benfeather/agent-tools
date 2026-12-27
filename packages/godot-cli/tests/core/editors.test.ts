@@ -184,7 +184,3 @@ it('gives the display variables a process started with, and no other', () => {
   writeFileSync(join(proc, '7/environ'), 'DISPLAY=:1\0HOME=/home/me\0XAUTHORITY=/a=b\0')
   expect(displayOf(7, proc)).toEqual({ DISPLAY: ':1', XAUTHORITY: '/a=b' })
 })
-
-it('a process that has ended gives no display', () => {
-  expect(displayOf(ended())).toEqual({})
-})

@@ -5,6 +5,7 @@ import { tmpdir } from 'node:os'
 import { configDefaults, defineConfig } from 'vitest/config'
 import type { ViteUserConfig } from 'vitest/config'
 
+import { DealtShards } from './shards.ts'
 import { testLimitMs, waitLimitMs } from './waits.ts'
 
 /** What a package's config says for itself. */
@@ -28,6 +29,7 @@ export function packageConfig(tests: PackageTests): ViteUserConfig {
       exclude: [...configDefaults.exclude, 'tests/fixtures/**', ...(tests.exclude ?? [])],
       setupFiles: [...tests.setupFiles],
       pool: 'forks',
+      sequence: { sequencer: DealtShards },
       env: {
         // The temp folder by its real path: macOS's /var/folders is a link to /private/var, which
         // git reports for a checkout made there, so a fixture's path and the path the package

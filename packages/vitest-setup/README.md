@@ -1,6 +1,6 @@
 # vitest-setup
 
-The Vitest config engine-runtime, blender-cli and godot-cli share (`packageConfig` in `src/config.ts`): Vitest through Bun, forks, and the real temp path. A package's config names only what is its own, such as its setup files.
+The Vitest config engine-runtime, blender-cli and godot-cli share (`packageConfig` in `src/config.ts`): Vitest through Bun, forks, and the real temp path. A package's config names only what is its own, such as its setup files. `--shard` deals the files out in turn by path (`src/shards.ts`), so CI's halves take about as long as each other.
 
 A test that needs a module loaded anew loads it with `freshLoad` (`src/fresh-load.ts`).
 

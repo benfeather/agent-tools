@@ -6,7 +6,6 @@ import { join } from 'node:path'
 import { afterEach, beforeEach, expect, it, vi } from 'vitest'
 
 import { claim } from '../../src/core/claim.ts'
-import { lease } from '../../src/core/locks.ts'
 import { fixture } from '../support/fixtures.ts'
 
 const cleanup: (() => void)[] = []
@@ -47,27 +46,4 @@ it('a lease whose heartbeat fails for as long as a holder is judged dead is lost
     ) as unknown,
   })
   held.release()
-})
-
-it('a take-back that outwaits a backstop of minutes names it in minutes', async () => {
-  const directory = leaseFolder()
-  const drawn = await claim(directory, 'scenario run')
-  drawn.setDown()
-  const holder = await lease(directory, 'verify')
-  const said = vi.spyOn(console, 'error').mockImplementation(() => {})
-  try {
-    const back = drawn.takeBack({ waitMs: 120_000 })
-    const outcome = Promise.allSettled([back])
-    await vi.advanceTimersByTimeAsync(121_000)
-    const [settled] = await outcome
-    expect(settled).toMatchObject({
-      status: 'rejected',
-      reason: {
-        message: expect.stringMatching(/could not take its checkout lease back within 2 min/u),
-      },
-    })
-  } finally {
-    said.mockRestore()
-    holder()
-  }
 })

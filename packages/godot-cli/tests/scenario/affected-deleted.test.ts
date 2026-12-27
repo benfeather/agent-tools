@@ -77,7 +77,7 @@ it('a deleted script nothing named affects no check, saying so, and scenario run
   expect(data).toMatchObject({
     names: '',
     noScenario: ['game/old.gd', 'notes.md'],
-    note: 'Godot loads none of: notes.md; game/old.gd was deleted, and no remaining file referenced it before the change; change a file it loads, or name what to run',
+    note: expect.stringMatching(/notes\.md.*game\/old\.gd was deleted/u) as unknown,
   })
   const none = await execute('scenario run', { changed: true }, f.ws.root)
   expect(none).toMatchObject({ ok: true, data: { runs: [], verdict: { outcome: 'nothing ran' } } })

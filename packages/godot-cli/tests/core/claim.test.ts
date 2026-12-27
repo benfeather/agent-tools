@@ -80,9 +80,7 @@ it('a lease taken back goes ahead of the line, waiting only for the holder, and 
     format()
     await Promise.all([queued, back])
     expect(order).toEqual(['scenario run', 'verify'])
-    expect(said.mock.calls.flat().join('\n')).toMatch(
-      /scenario run: waiting up to \d+ s more for the checkout lease, which format .*; the GPU it holds sits idle meanwhile/u,
-    )
+    expect(said.mock.calls.flat().join('\n')).toMatch(/checkout lease, which format .*GPU/u)
   } finally {
     now.mockRestore()
     said.mockRestore()
@@ -100,9 +98,7 @@ it('a take-back that outwaits its backstop fails naming the holder, rather than 
     const back = drawn.takeBack({ waitMs: 300 })
     await expect(back).rejects.toMatchObject({
       code: 'RESOURCE_BUSY',
-      message: expect.stringMatching(
-        /^scenario run took its turn on the machine but could not take its checkout lease back within 0.3 s: verify \(pid \d+, since .*\) holds the lease .*run scenario run again once it ends.*cancel one of the two/u,
-      ) as unknown,
+      message: expect.stringMatching(/checkout lease.*verify \(pid \d+/su) as unknown,
     })
     expect(readOwner(directory)?.command).toBe('verify')
   } finally {

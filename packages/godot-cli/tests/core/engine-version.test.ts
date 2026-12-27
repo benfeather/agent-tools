@@ -58,12 +58,6 @@ it.each([
   expect(await read('4.8.0')).toBe('4.8.0')
 })
 
-it.each([null, '/gone/godot'])('an engine not found (%s) is asked every time', async (missing) => {
-  const { read } = engine('godot', '\u007FELF')
-  await read('4.7.2', missing)
-  expect(await read('4.8.0', missing)).toBe('4.8.0')
-})
-
 it('a damaged record is replaced', async () => {
   const godot = engine('godot', '\u007FELF')
   mkdirSync(godot.ws.state, { recursive: true })

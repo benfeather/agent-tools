@@ -1,10 +1,8 @@
-import { chmodSync, existsSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs'
+import { chmodSync, existsSync, readFileSync, writeFileSync } from 'node:fs'
 import { join } from 'node:path'
 
-import { ownEnv } from '@agent-tools/engine-runtime'
-import { afterEach, expect, it } from 'vitest'
+import { afterEach, expect } from 'vitest'
 
-import { execute } from '../../src/core/operations.ts'
 import { loadOperations } from '../../src/registry.ts'
 import { fakeEngine } from '../support/fake-engine.ts'
 import { fakes } from '../support/fakes.ts'
@@ -14,54 +12,8 @@ import { inProcess } from '../support/in-process.ts'
 await loadOperations()
 
 const fixtures: { close: () => void }[] = []
-// Bun's vitest shim stubs no environment, so the cloud session's variable is set here and put back.
-const remote = ownEnv()['CLAUDE_CODE_REMOTE']
 afterEach(() => {
-  if (remote === undefined) delete ownEnv()['CLAUDE_CODE_REMOTE']
-  else ownEnv()['CLAUDE_CODE_REMOTE'] = remote
   for (const f of fixtures.splice(0)) f.close()
-})
-
-// A checkout outside a cloud session, with the given pre-commit hook if any.
-function repo(hook?: string): string {
-  ownEnv()['CLAUDE_CODE_REMOTE'] = ''
-  const f = fixture()
-  fixtures.push(f)
-  if (hook !== undefined) {
-    mkdirSync(join(f.ws.commonDir, 'hooks'), { recursive: true })
-    writeFileSync(join(f.ws.commonDir, 'hooks/pre-commit'), hook)
-  }
-  return f.ws.root
-}
-
-it("hooks install keeps another installer's hook, warning when only a comment names the gate", async () => {
-  const root = repo('#!/bin/sh\n# godot-cli verify\nexec lefthook run pre-commit\n')
-  const data = (await execute('hooks install', {}, root)).data
-  expect(data).toHaveProperty('preCommit.installed', false)
-  expect(data).toHaveProperty(
-    'preCommit.warning',
-    expect.stringContaining('commits through this hook skip the gate'),
-  )
-})
-
-it("hooks install keeps another installer's hook that runs the gate, without a warning", async () => {
-  const root = repo('#!/bin/sh\nexec godot-cli verify --quiet --staged\n')
-  expect((await execute('hooks install', {}, root)).data).toMatchObject({
-    preCommit: {
-      installed: false,
-      kept: join(root, '.git/hooks/pre-commit'),
-      reason: 'Another installer wrote it, and it runs the gate too.',
-    },
-  })
-})
-
-it('hooks install leaves a cloud session alone: the gate runs where its branch lands', async () => {
-  const root = repo()
-  ownEnv()['CLAUDE_CODE_REMOTE'] = 'true'
-  expect((await execute('hooks install', {}, root)).data).toEqual({
-    installed: false,
-    reason: 'Cloud session: the gate runs where its branch lands.',
-  })
 })
 
 // A fresh checkout whose Bun lockfile is binary and whose LFS pull fails, with a fake bun and

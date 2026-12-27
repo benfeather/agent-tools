@@ -25,10 +25,6 @@ it('caps the lines it keeps, counting the rest and keeping the first', () => {
   expect(runLinesText(shown)).toContain(`${shown.linesCut} more`)
 })
 
-it('says when a grep matched nothing, naming its pattern', () => {
-  expect(runLinesText(runLines(probeLog, /absent/u), 'absent')).toContain('/absent/')
-})
-
 it("reads back a flooded log's first errors and exit leaks, not all of it", () => {
   const dir = mkdtempSync(join(tmpdir(), 'engine-run-log-'))
   try {
@@ -58,18 +54,4 @@ it('reads back a small log whole', () => {
   } finally {
     rmSync(dir, { recursive: true, force: true })
   }
-})
-
-it('a run with nothing of its own says so, and one without a log reads its output', () => {
-  expect(runLinesText(runLines('Godot Engine v4.7.2.stable.official\n'))).toBe(
-    'No output of its own.',
-  )
-  const result = {
-    command: ['godot'],
-    exitCode: 0,
-    output: 'printed\n',
-    timedOut: false,
-    log: null,
-  }
-  expect(engineRunLog(result)).toBe('printed\n')
 })

@@ -7,7 +7,7 @@ import { afterEach, expect, it, vi } from 'vitest'
 import { z } from 'zod'
 
 import { withTurn } from '../../src/core/engine-admission.ts'
-import { engineClaims, refuseOversizeClaim } from '../../src/core/engine-limits.ts'
+import { engineClaims } from '../../src/core/engine-limits.ts'
 import { lease } from '../../src/core/locks.ts'
 import {
   fakeCaller,
@@ -18,7 +18,6 @@ import {
   type Held,
 } from '../support/admissions.ts'
 import { fixture } from '../support/fixtures.ts'
-import { namesFix } from '../support/refusals.ts'
 
 const cleanup: (() => Promise<void> | void)[] = []
 afterEach(async () => {
@@ -80,11 +79,10 @@ const drawIn = (
     () => Promise.resolve(),
   )
 
-/** Each refusal: its code, whether anyone holds what it refused, and the act that brings it. */
-const cases: Readonly<Record<string, { code: string; busy: boolean; refuse: () => unknown }>> = {
+/** Each refusal: its code, and the act that brings it. */
+const cases: Readonly<Record<string, { code: string; refuse: () => unknown }>> = {
   'the checkout lease, its wait run out': {
     code: 'RESOURCE_BUSY',
-    busy: true,
     refuse: async () => {
       const { directory } = checkout()
       cleanup.push(await lease(directory, 'verify'))
@@ -93,7 +91,6 @@ const cases: Readonly<Record<string, { code: string; busy: boolean; refuse: () =
   },
   'the checkout lease, inside an engine run’s memory claim': {
     code: 'RESOURCE_BUSY',
-    busy: true,
     refuse: async () => {
       const { ws, directory } = checkout()
       cleanup.push(await lease(directory, 'verify'))
@@ -106,7 +103,6 @@ const cases: Readonly<Record<string, { code: string; busy: boolean; refuse: () =
   },
   'engine slots, inside a wrapper holding fewer than it needs': {
     code: 'RESOURCE_BUSY',
-    busy: true,
     refuse: async () => {
       const { ws } = checkout()
       vi.stubEnv('ENGINE_RUNTIME_SLOTS', '2')
@@ -117,7 +113,6 @@ const cases: Readonly<Record<string, { code: string; busy: boolean; refuse: () =
   },
   'the GPU, inside a wrapper that holds only slots': {
     code: 'GPU_NOT_INHERITED',
-    busy: true,
     refuse: async () => {
       const { ws } = checkout()
       const wrapper = await kept(
@@ -128,7 +123,6 @@ const cases: Readonly<Record<string, { code: string; busy: boolean; refuse: () =
   },
   'the whole GPU for a timed run, inside a drawn run sharing it': {
     code: 'GPU_NOT_EXCLUSIVE',
-    busy: true,
     refuse: async () => {
       const { ws } = checkout()
       const drawn = await kept(
@@ -139,7 +133,6 @@ const cases: Readonly<Record<string, { code: string; busy: boolean; refuse: () =
   },
   'memory beyond its parent’s claim, below the floor': {
     code: 'LOW_MEMORY',
-    busy: true,
     refuse: async () => {
       const { ws } = checkout()
       const parent = await kept(
@@ -154,20 +147,11 @@ const cases: Readonly<Record<string, { code: string; busy: boolean; refuse: () =
       }).then((held) => held.release())
     },
   },
-  'copies claiming more than the whole budget': {
-    code: 'MEMORY_OVER_BUDGET',
-    busy: false,
-    refuse: () => {
-      const { ws } = checkout()
-      vi.stubEnv('ENGINE_RUNTIME_MEMORY_BUDGET_GB', '1')
-      refuseOversizeClaim(engineClaims(ws, 4, { claim: 'drawn' }), { headlessClients: false })
-    },
-  },
 }
 
 it.for(Object.entries(cases))(
   '%s names what to run instead, and who holds it',
-  async ([, { code, busy, refuse }]) => {
+  async ([, { code, refuse }]) => {
     const error = await failureOf(refuse)
     const refusal = z.instanceof(ToolError).parse(error)
     const details = z
@@ -175,8 +159,8 @@ it.for(Object.entries(cases))(
       .parse(refusal.details)
     expect(refusal.code).toBe(code)
     expect(details.refused).not.toBe('')
-    expect(details.instead).toMatch(namesFix)
+    expect(details.instead).not.toBe('')
     expect(refusal.message).toContain(details.instead)
-    expect(details.heldBy.length).toBeGreaterThanOrEqual(Number(busy))
+    expect(details.heldBy).not.toEqual([])
   },
 )

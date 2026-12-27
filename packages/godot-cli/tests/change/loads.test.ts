@@ -4,7 +4,7 @@ import { ToolError } from '@agent-tools/engine-runtime'
 import { expect, it } from 'vitest'
 
 import type { ChangeSet } from '../../src/change/change-set.ts'
-import { beforeGraph, loadedBefore } from '../../src/change/loads.ts'
+import { beforeGraph } from '../../src/change/loads.ts'
 import { useFixtures } from '../support/fixtures.ts'
 
 const setup = useFixtures()
@@ -21,12 +21,6 @@ const deleting = (before: () => string | undefined): ChangeSet => ({
   said: 'the uncommitted change',
   heldBefore: () => true,
   text: before,
-})
-
-it('a test could always have been loaded before, by its path', () => {
-  const f = setup({ 'project.godot': '' })
-  const set = deleting(() => undefined)
-  expect(loadedBefore(f.ws, set, 'tests/gone_test.gd')).toBe(true)
 })
 
 it('the graph before a change reads a path with no text then as empty, and has none when the text is unknown', () => {

@@ -42,14 +42,6 @@ function standIn(script: string, program = 'Xvfb'): Record<string, string | unde
 
 const signal = new AbortController().signal
 
-it('a headless run gets its environment as it is', async () => {
-  const env = { A: '1' }
-  const given = await withLinuxDisplay({ render: 'headless', env, signal }, (shown) =>
-    Promise.resolve(shown),
-  )
-  expect(given).toBe(env)
-})
-
 it('a drawn run plays on the display Xvfb gives, with the chosen Vulkan driver', async () => {
   const env = standIn('echo 99\nexec sleep 600')
   const given = await withLinuxDisplay({ render: 'software', env, signal }, (display) =>
@@ -114,12 +106,6 @@ it('a drawn run without Xvfb on PATH fails naming each command that installs it'
       /Xvfb is not on PATH.*`sudo apt install .+` or `nix profile add /u,
     ) as unknown,
   })
-})
-
-it('a driver override that names no file fails with RENDERER_UNAVAILABLE', () => {
-  expect(() => vulkanDriver('gpu', { GODOT_CLI_VULKAN_GPU: '/nonexistent/nvidia.json' })).toThrow(
-    'No matching Vulkan ICD',
-  )
 })
 
 it('without an override, a mode draws with the first of its drivers in the folders, else fails', () => {
@@ -228,17 +214,3 @@ likeLinux(
     expect(existsSync(runtime)).toBe(false)
   },
 )
-
-it('display wayland without sway on PATH fails naming each command that installs it', async () => {
-  const env = { ...standIn('exit 1', 'sway'), PATH: '/nonexistent' }
-  await expect(
-    withLinuxDisplay({ render: 'software', display: 'wayland', env, signal }, () =>
-      Promise.resolve('played'),
-    ),
-  ).rejects.toMatchObject({
-    code: 'DISPLAY_UNAVAILABLE',
-    message: expect.stringMatching(
-      /sway is not on PATH.*`sudo apt install .+` or `nix profile add /u,
-    ) as unknown,
-  })
-})

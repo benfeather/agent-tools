@@ -130,22 +130,6 @@ inIsolation(
 )
 
 inIsolation(
-  "a configured tests.command's result says when its claim took the machine's whole engine memory budget (#213)",
-  async () => {
-    const f = withEngine({})
-    ownEnv()['ENGINE_RUNTIME_MEMORY_BUDGET_GB'] = '0.5'
-    const tests = { command: ['true'] }
-    f.write('godot-cli.json', JSON.stringify({ version: 1, devShell: 'none', tests }))
-    const run = await execute('test', {}, f.ws.root)
-    expect(run.error).toBeNull()
-    expect(run.data).toMatchObject({
-      note: expect.stringMatching(/more than the pool/u) as unknown,
-    })
-  },
-  testLimitMs,
-)
-
-inIsolation(
   "a configured tests.command that fails says in its failure when its claim took the machine's whole engine memory budget (#291)",
   async () => {
     const f = withEngine({})

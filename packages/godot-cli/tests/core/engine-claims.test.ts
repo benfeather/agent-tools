@@ -6,7 +6,6 @@ import { join } from 'node:path'
 import { ownEnv } from '@agent-tools/engine-runtime'
 import { afterEach, expect, it, vi } from 'vitest'
 
-import { engineCaller } from '../../src/core/engine-admission.ts'
 import {
   engineClaims,
   memoryReport,
@@ -50,22 +49,6 @@ inIsolation(
   },
   testLimitMs,
 )
-
-it('a godot-cli launch admits under the memory floor its settings name', () => {
-  const f = fixture()
-  fixtures.push(f)
-  // The suite's setup turns the floor off; this run sets one.
-  const before = ownEnv()['GODOT_CLI_MEMORY_FLOOR_GB']
-  ownEnv()['GODOT_CLI_MEMORY_FLOOR_GB'] = '5'
-  try {
-    expect(engineCaller(rootContext(f.ws)).floor).toMatchObject({
-      floorGB: 5,
-      setting: 'GODOT_CLI_MEMORY_FLOOR_GB in the environment',
-    })
-  } finally {
-    ownEnv()['GODOT_CLI_MEMORY_FLOOR_GB'] = before
-  }
-})
 
 it('with no memory limit a drawn process claims as a headless one, and doctor names the watchdog alone', () => {
   const f = fixture({

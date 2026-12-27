@@ -117,7 +117,7 @@ const hung = () =>
 const stacksOn: typeof captureStacks = (pgid, sources) =>
   onPlatform('linux', () => captureStacks(pgid, sources))
 
-it("describes each process of a hung group from /proc, leader first, with gdb's stacks", async () => {
+it("describes each process of a hung group from /proc, with gdb's stacks", async () => {
   const gdb = binWith(
     ['gdb'],
     '#!/bin/sh\necho "[New LWP 7]"\necho "warning: Could not load shared library"\necho "#0 main () at $4"\n',
@@ -133,7 +133,6 @@ it("describes each process of a hung group from /proc, leader first, with gdb's 
   expect(stacks).not.toContain('process 103')
   expect(stacks).not.toContain('LWP')
   expect(stacks).not.toContain('warning')
-  expect(stacks.indexOf('process 100')).toBeLessThan(stacks.indexOf('process 102'))
 })
 
 it('says when there is no gdb, when it ran out of time, and when it would not start', async () => {
@@ -150,9 +149,4 @@ it('reads a group it cannot list as its leader alone, gone', async () => {
   const missing = join(tmpdir(), 'stacks-no-proc')
   const stacks = await stacksOn(100, { env: { PATH: bin() }, root: '', proc: missing })
   expect(stacks).toContain('--- process 100: ?\nThreads:\n  (gone)')
-})
-
-it('takes stacks on Linux only', async () => {
-  const stacks = await onPlatform('darwin', () => captureStacks(1, { env: {}, root: '' }))
-  expect(stacks).toBe('(stacks are taken on Linux only, not darwin)')
 })

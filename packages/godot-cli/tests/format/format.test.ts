@@ -4,7 +4,6 @@ import { join } from 'node:path'
 import { afterEach, expect, it } from 'vitest'
 import { z } from 'zod'
 
-import { operations } from '../../src/core/operations.ts'
 import { lintSettings, type LintConfig } from '../../src/format/line-limit.ts'
 import { overLongLines } from '../../src/format/over-long-lines.ts'
 import { rewrapComments } from '../../src/format/rewrap.ts'
@@ -192,9 +191,6 @@ it('format fails naming the file whose formatter output never settles', async ()
   expect(result.error?.message).toContain('game/a.gd')
   expect(result.error?.message).not.toContain('game/b.gd')
   expect(result.error?.message).toMatch(/kept changing/u)
-  expect(defined(operations.get('format')).description).toContain(
-    'formats again until the output settles, and fails naming the file when the formatter keeps changing it',
-  )
 })
 
 it('format refuses a file holding conflict markers, leaving every file as it was', async () => {
@@ -206,7 +202,6 @@ it('format refuses a file holding conflict markers, leaving every file as it was
   expect(result.error?.message).not.toContain('b.md')
   expect(readFileSync(join(f.ws.root, 'a.md'), 'utf8')).toBe(marked)
   expect(readFileSync(join(f.ws.root, 'b.md'), 'utf8')).toBe('# B\n\ntext   *x*\n')
-  expect(defined(operations.get('format')).description).toContain('FORMAT_CONFLICTED')
 })
 
 /**

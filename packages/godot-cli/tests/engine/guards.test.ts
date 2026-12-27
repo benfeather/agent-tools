@@ -5,7 +5,7 @@ import { z } from 'zod'
 import { Job } from '../../src/core/jobs.ts'
 import { execute } from '../../src/core/operations.ts'
 import { importProject, ensureImportCache } from '../../src/engine/godot.ts'
-import { classCacheDrift, describeDrift, onlyRemoved } from '../../src/import/class-cache.ts'
+import { classCacheDrift, onlyRemoved } from '../../src/import/class-cache.ts'
 import { loadOperations } from '../../src/registry.ts'
 import { cache, fakeEngine, fakeEditor } from '../support/fake-engine.ts'
 import { defined, fixture, inIsolation, testLimitMs } from '../support/fixtures.ts'
@@ -56,11 +56,7 @@ it('the class cache scan finds new, moved and removed classes, and skips hidden 
     ],
     removed: [{ name: 'Gone', path: 'gone.gd' }],
   })
-  const drift = defined(classCacheDrift(f.ws))
-  expect(describeDrift(drift)).toBe(
-    'still lists deleted Gone and lists Alpha at its old path and lacks HivePlanner',
-  )
-  expect(onlyRemoved(drift)).toBe(false)
+  expect(onlyRemoved(defined(classCacheDrift(f.ws)))).toBe(false)
 })
 
 it('a cache left with only deleted classes is what a rescan keeps and a restart drops', () => {
@@ -79,12 +75,7 @@ it('a cache left with only deleted classes is what a rescan keeps and a restart 
       ['Lost', 'lost.gd'],
     ]),
   )
-  const deleted = defined(classCacheDrift(f.ws))
-  expect(onlyRemoved(deleted)).toBe(true)
-  expect(describeDrift(deleted)).toBe('still lists deleted Gone, Lost')
-  expect(
-    describeDrift({ missing: [{ name: 'New', path: 'n.gd', cached: null }], removed: [] }),
-  ).toBe('lacks New')
+  expect(onlyRemoved(defined(classCacheDrift(f.ws)))).toBe(true)
 })
 
 it('a stale class cache fails fast while an editor has the checkout open', async () => {

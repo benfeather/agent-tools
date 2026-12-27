@@ -18,9 +18,14 @@ const godot = join(f.ws.root, 'fake-godot')
 writeFileSync(godot, `#!/bin/sh\ntouch '${startNote}'\necho 4.7.2.stable\n`)
 chmodSync(godot, 0o755)
 
+/** Clears the exit code the call before left. */
+function clearExitCode(): void {
+  process.exitCode = 0
+}
+
 afterEach(() => {
   process.chdir(home)
-  process.exitCode = 0
+  clearExitCode()
   vi.unstubAllEnvs()
   vi.restoreAllMocks()
 })
@@ -35,6 +40,7 @@ afterAll(() => {
  */
 async function answered(argv: readonly string[]) {
   rmSync(startNote, { force: true })
+  clearExitCode()
   vi.stubEnv('GODOT', godot)
   const printed: unknown[] = []
   for (const method of ['log', 'error'] as const)
@@ -72,10 +78,17 @@ const helps = [
   ...builtInNames.map((name) => name.split(' ').concat('--schema')),
 ]
 
-it.each(helps.map((argv) => [argv]))('%j prints help and starts no Godot', async (argv) => {
-  const { code, printed, started } = await answered(argv)
-  expect({ code, started }).toEqual({ code: 0, started: false })
-  expect(printed).not.toBe('')
+it('every help and schema request prints and starts no Godot', async () => {
+  for (const argv of helps) {
+    // oxlint-disable-next-line eslint/no-await-in-loop -- one at a time: each call owns the console and the exit code
+    const { code, printed, started } = await answered(argv)
+    expect({ argv, code, started, silent: printed === '' }).toEqual({
+      argv,
+      code: 0,
+      started: false,
+      silent: false,
+    })
+  }
 })
 
 const mistakes = [
@@ -98,8 +111,15 @@ it('a word short of its group is told the operations that end in it, though none
   expect(printed).toContain('Did you mean: scene shot?')
 })
 
-it.each(mistakes.map((argv) => [argv]))('%j is refused and starts no Godot', async (argv) => {
-  const { code, printed, started } = await answered(argv)
-  expect({ refused: code !== 0, started }).toEqual({ refused: true, started: false })
-  expect(printed).not.toBe('')
+it('every mistake is refused and starts no Godot', async () => {
+  for (const argv of mistakes) {
+    // oxlint-disable-next-line eslint/no-await-in-loop -- one at a time: each call owns the console and the exit code
+    const { code, printed, started } = await answered(argv)
+    expect({ argv, refused: code !== 0, started, silent: printed === '' }).toEqual({
+      argv,
+      refused: true,
+      started: false,
+      silent: false,
+    })
+  }
 })

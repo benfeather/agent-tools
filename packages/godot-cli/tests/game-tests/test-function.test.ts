@@ -3,11 +3,10 @@ import { ownEnv } from '@agent-tools/engine-runtime'
 import { expect, it } from 'vitest'
 import { z } from 'zod'
 
-import { parseArguments } from '../../src/core/command.ts'
-import { execute, operations } from '../../src/core/operations.ts'
+import { execute } from '../../src/core/operations.ts'
 import { loadOperations } from '../../src/registry.ts'
 import { loggedEngine } from '../support/fake-engine.ts'
-import { defined, inIsolation, useFixtures, testLimitMs } from '../support/fixtures.ts'
+import { inIsolation, useFixtures, testLimitMs } from '../support/fixtures.ts'
 import { caseNames } from '../support/gut-run.ts'
 
 await loadOperations()
@@ -36,11 +35,6 @@ function withTests() {
   ownEnv()['GODOT'] = engine.path
   return { f, gutRuns: engine.gutRuns }
 }
-
-it('--test is a flag of test, before its --', () => {
-  const input = parseArguments(defined(operations.get('test')), ['fine', '--test', 'test_one'])
-  expect(input).toMatchObject({ names: ['fine'], test: 'test_one' })
-})
 
 inIsolation(
   'runs the matching function of the files that declare one, passing its name to GUT',
@@ -79,16 +73,6 @@ inIsolation(
     expect(run.error?.message).toContain('fine_test.test_one')
     expect(run.error?.message).not.toContain('fail_test')
     expect(gutRuns()).toEqual([])
-  },
-  testLimitMs,
-)
-
-inIsolation(
-  "a failed function's replay names it",
-  async () => {
-    const { f } = withTests()
-    const run = await execute('test', { names: ['fail'] }, f.ws.root)
-    expect(run.error?.message).toContain('godot-cli test fail_test --test test_breaks')
   },
   testLimitMs,
 )

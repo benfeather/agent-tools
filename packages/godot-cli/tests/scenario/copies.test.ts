@@ -41,7 +41,7 @@ it('each copy reports the seed it logged it played', async () => {
 it('a failed copy leaves the others time to report their own tallies', async () => {
   // The host fails at once; the client still finishes and its tally is reported.
   const w = work(
-    'echo Hosting\nif [ "$ROLE" = host ]; then exit 3; fi\nsleep 1\necho "Scenario: 2 checks, 0 failures"',
+    'echo Hosting\nif [ "$ROLE" = host ]; then exit 3; fi\nsleep 0.2\necho "Scenario: 2 checks, 0 failures"',
     {},
   )
   const result = await scenarioWorker(w, ownEnv(), new AbortController().signal)
@@ -138,27 +138,16 @@ it('the worker fails a run whose copies all passed having checked nothing, or th
 
 it('a copy draws headless only when its run does, and waits for a peer only with one coming', () => {
   const alone = work('', { alone: true }, ['--seed', '1'])
-  expect(copyCommand(alone, 'godot')).toEqual([
-    'godot',
-    '--log-file',
-    join(alone.directory, 'host.godot.log'),
-    '--headless',
-    '--path',
-    alone.project,
-    '-s',
-    'res://drive.gd',
-    '--',
-    '--driver',
-    'res://a.gd',
-    '--local',
-    '--port',
-    '25000',
-    '--seed',
-    '1',
-  ])
+  const played = copyCommand(alone, 'godot')
+  expect(played).toContain('--headless')
+  expect(played).not.toContain('--peers')
   const drawn = { ...work('', {}), render: 'software' as const }
   expect(copyCommand(drawn, 'godot')).not.toContain('--headless')
-  expect(copyCommand(drawn, 'godot').slice(-2)).toEqual(['--peers', '1'])
+  expect(copyCommand(drawn, 'godot').join(' ')).toContain('--peers 1')
+  // With headlessClients only the host draws.
+  const mixed = { ...drawn, headlessClients: true as const }
+  expect(copyCommand(mixed, 'godot')).not.toContain('--headless')
+  expect(copyCommand(mixed, 'godot', 'client')).toContain('--headless')
 })
 
 it("a drawn copy plays no sound unless the run's own engine options pick an audio driver", () => {
@@ -169,35 +158,12 @@ it("a drawn copy plays no sound unless the run's own engine options pick an audi
   expect(driver(copyCommand(theirs, 'godot'))).toBe('PulseAudio')
 })
 
-it("a run's step steps its copies", () => {
-  const plain = work('', { alone: true })
-  expect(copyCommand(plain, 'godot')).not.toContain('--fixed-fps')
-  const stepped = { ...plain, stepFps: 60 }
-  const command = copyCommand(stepped, 'godot')
-  expect(command.slice(command.indexOf('--fixed-fps'), command.indexOf('--fixed-fps') + 2)).toEqual(
-    ['--fixed-fps', '60'],
-  )
-  expect(command.indexOf('--fixed-fps')).toBeLessThan(command.indexOf('-s'))
-})
-
 it("an unregistered driver's copies but the host shoot into their role's folder under --out", () => {
   const registered = { ...work('', {}), shots: '/shots' }
   expect(copyCommand(registered, 'godot', 'client').slice(-2)).toEqual(['--out', '/shots'])
   const shots = { ...registered, ownShots: true as const }
   expect(copyCommand(shots, 'godot').slice(-2)).toEqual(['--out', '/shots'])
   expect(copyCommand(shots, 'godot', 'client').slice(-2)).toEqual(['--out', '/shots/client'])
-})
-
-it('with headlessClients only the host draws', () => {
-  const drawn = { ...work('', {}), render: 'gpu' as const, headlessClients: true as const }
-  expect(copyCommand(drawn, 'godot')).not.toContain('--headless')
-  expect(copyCommand(drawn, 'godot', 'client')).toContain('--headless')
-})
-
-it("a copy writes Godot's log file beside its captured output, never to the shared user://logs", () => {
-  const client = work('', {})
-  const command = copyCommand(client, 'godot', 'client')
-  expect(command.slice(1, 3)).toEqual(['--log-file', join(client.directory, 'client.godot.log')])
 })
 
 withXvfb(

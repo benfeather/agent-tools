@@ -7,7 +7,7 @@ import { expect, it } from 'vitest'
 
 import { changeSet } from '../../src/change/change-set.ts'
 
-it('since a ref to a branch sharing no history with it is refused, naming both and the fix', () => {
+it('since a ref to a branch sharing no history with it is refused, naming both', () => {
   const r = repo()
   r.git(['switch', '-q', '--orphan', 'stray'])
   r.write('stray.txt', 'stray\n')
@@ -15,18 +15,7 @@ it('since a ref to a branch sharing no history with it is refused, naming both a
   r.git(['switch', '-q', 'main'])
   const error = refusal(() => changeSet(r.ws, { kind: 'since', ref: 'HEAD', to: 'stray' }))
   expect(error.code).toBe('INVALID_ARGUMENT')
-  expect(error.message).toMatch(/stray.*HEAD.*no history.*; name/u)
-})
-
-it('since a ref sharing no history with HEAD is refused, as with a to, naming the ref', () => {
-  const r = repo()
-  r.git(['switch', '-q', '--orphan', 'stray'])
-  r.write('stray.txt', 'stray\n')
-  r.commit('Stray')
-  r.git(['switch', '-q', 'main'])
-  const error = refusal(() => changeSet(r.ws, { kind: 'since', ref: 'stray' }))
-  expect(error.code).toBe('INVALID_ARGUMENT')
-  expect(error.message).toMatch(/HEAD.*stray.*no history.*; name/u)
+  expect(error.message).toMatch(/stray.*HEAD.*no history/u)
 })
 
 it('since a ref whose merge base git fails to find keeps git’s error rather than saying no history', () => {

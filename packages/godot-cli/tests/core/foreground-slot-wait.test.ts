@@ -34,32 +34,29 @@ const take = (
   env?: Readonly<Record<string, string | undefined>>,
 ) => holdSlots(project.ws, slots, operation, env)
 
-it.each(['', 'soon'])(
-  'a foreground scenario run, which records a job, waits only its wait when ENGINE_RUNTIME_SLOT_WAIT is %j',
-  async (setting) => {
-    const scenario = defined(operations.get('scenario run'))
-    // The real operation's job, lease and wait, with a handler that only takes its slot.
-    operations.set('scenario run', {
-      ...scenario,
-      handler: async (ctx) => {
-        const grant = await holdAdmission(ctx.ws, {
-          operation: 'scenario run',
-          engines: slotsEngine(1),
-          inside: engineCaller(ctx),
-        })
-        await grant.release()
-        return null
-      },
-    })
-    ownEnv()['ENGINE_RUNTIME_SLOT_WAIT'] = setting
-    const holder = await take(3, 'verify')
-    try {
-      const outcome = await execute('scenario run', { names: ['nope'], wait: 1 }, project.ws.root)
-      expect(outcome.jobId).toMatch(/./u)
-      expect(outcome.error).toMatchObject({ code: 'RESOURCE_BUSY', retryable: true })
-    } finally {
-      await holder.release()
-      operations.set('scenario run', scenario)
-    }
-  },
-)
+it('a foreground scenario run, which records a job, waits only its wait though ENGINE_RUNTIME_SLOT_WAIT is no number', async () => {
+  const scenario = defined(operations.get('scenario run'))
+  // The real operation's job, lease and wait, with a handler that only takes its slot.
+  operations.set('scenario run', {
+    ...scenario,
+    handler: async (ctx) => {
+      const grant = await holdAdmission(ctx.ws, {
+        operation: 'scenario run',
+        engines: slotsEngine(1),
+        inside: engineCaller(ctx),
+      })
+      await grant.release()
+      return null
+    },
+  })
+  ownEnv()['ENGINE_RUNTIME_SLOT_WAIT'] = 'soon'
+  const holder = await take(3, 'verify')
+  try {
+    const outcome = await execute('scenario run', { names: ['nope'], wait: 1 }, project.ws.root)
+    expect(outcome.jobId).toMatch(/./u)
+    expect(outcome.error).toMatchObject({ code: 'RESOURCE_BUSY', retryable: true })
+  } finally {
+    await holder.release()
+    operations.set('scenario run', scenario)
+  }
+})

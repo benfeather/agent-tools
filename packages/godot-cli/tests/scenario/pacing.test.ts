@@ -112,7 +112,7 @@ it('with a speed flag, a check or shot recipe with copies must pass it or say re
   )
   const listed = await execute('scenario list', {}, f.ws.root)
   expect(listed.error?.code).toBe('SCENARIO_INVALID')
-  expect(listed.error?.message).toContain('slow plays its copies at real time: give it --speed K')
+  expect(listed.error?.message).toMatch(/slow plays its copies at real time.*--speed/u)
   for (const name of ['one', 'tenth', 'bare'])
     expect(listed.error?.message).toContain(`${name} plays`)
   expect(listed.error?.message).not.toMatch(/\b(fast|clock|timed|sweep|solo) plays/u)

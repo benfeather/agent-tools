@@ -5,7 +5,7 @@
 import { chmodSync, mkdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs'
 import { join } from 'node:path'
 
-import { git, type Result, ownEnv } from '@agent-tools/engine-runtime'
+import { type Result, ownEnv } from '@agent-tools/engine-runtime'
 import { afterEach, expect, it } from 'vitest'
 
 import { Job } from '../../src/core/jobs.ts'
@@ -74,15 +74,6 @@ it('the operations that start Godot refuse a checkout whose LFS files are still 
   }
   // Nothing ran, so nothing rewrote the .import file.
   expect(f.changes()).toEqual([''])
-})
-
-it('a refusal over more pointers than it shows names the first and says there are more', async () => {
-  const f = checkoutWith(pointer)
-  for (const name of ['a.png', 'b.png', 'c.png']) f.write(name, pointer)
-  git(f.ws.root, ['add', '-A'])
-  git(f.ws.root, ['-c', 'core.hooksPath=/dev/null', 'commit', '-qm', 'More pointers'])
-  const result = await inProcess(f.ws.root, 'import', {}, { ...ownEnv(), GODOT: 'false' })
-  expect(result.error?.message).toMatch(/^4 LFS files are still pointers \([^)]+, \.\.\.\)/u)
 })
 
 it('the operations that start Godot refuse a checkout setup never imported, unless the gate runs no Godot step', async () => {

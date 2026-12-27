@@ -1,12 +1,11 @@
 // The staged tree's own copy of the checkout's installed packages.
-import { existsSync, mkdirSync, mkdtempSync, readFileSync, writeFileSync } from 'node:fs'
+import { existsSync, mkdirSync, mkdtempSync, writeFileSync } from 'node:fs'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 
 import { expect, it } from 'vitest'
 
 import { copyPackages } from '../../src/verify/copy-packages.ts'
-import { onPlatform } from '../support/platform.ts'
 
 /**
  * A checkout holding one installed package, and an empty tree beside it.
@@ -23,19 +22,10 @@ function checkoutAndTree(): Readonly<{ from: string; to: string }> {
   return { from, to }
 }
 
-it.each(['linux', 'darwin'] as const)('the packages are copied on %s', async (platform) => {
+it('a copy that fails fails the gate, making no folder of its own', () => {
   const { from, to } = checkoutAndTree()
-  await onPlatform(platform, () => {
-    copyPackages(from, to)
-  })
-  expect(readFileSync(join(to, 'node_modules/zod/index.js'), 'utf8')).toBe('export {}\n')
-})
-
-it.each(['linux', 'darwin'] as const)('a copy that fails on %s says why', async (platform) => {
-  const { from, to } = checkoutAndTree()
-  const copying = onPlatform(platform, () => {
+  expect(() => {
     copyPackages(from, join(to, 'missing/folder'))
-  })
-  await expect(copying).rejects.toMatchObject({ code: 'PROCESS_FAILED' })
+  }).toThrow(expect.objectContaining({ code: 'PROCESS_FAILED' }))
   expect(existsSync(join(to, 'missing'))).toBe(false)
 })

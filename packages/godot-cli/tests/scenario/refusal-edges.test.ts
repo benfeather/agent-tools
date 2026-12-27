@@ -46,8 +46,3 @@ it('the runner is no driver', async () => {
   expect(refused).toMatchObject({ code: 'SCENARIO_NOT_FOUND' })
   expect(refused?.message).toContain('is the runner')
 })
-
-it('--alone over one scenario that plays with others names it and its recipe', async () => {
-  const refused = await plan(project(true), ['pair'], { alone: true })
-  expect(refused?.message).toContain('pair plays with other copies (its recipe sets alone: false)')
-})

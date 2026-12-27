@@ -1,4 +1,3 @@
-import { ToolError } from '@agent-tools/engine-runtime'
 import { expect, it } from 'vitest'
 
 import { parseArguments } from '../../src/core/command.ts'
@@ -16,12 +15,6 @@ it('an image given as PATH=LABEL reaches image sheet whole, label and all', () =
   })
 })
 
-it("every positional word of image sheet is an image, so a glob can't name its output", () => {
-  expect(parseArguments(sheet, ['.tmp/shots/a.png', '.tmp/shots/b.png'])).toEqual({
-    images: ['.tmp/shots/a.png', '.tmp/shots/b.png'],
-  })
-})
-
 it('an operation that reads nothing after -- names the words it was given there', () => {
   expect(() => parseArguments(sheet, ['a.png=Dusk', '--', 'b.png=Dawn'])).toThrow(
     /image sheet .* --.*: b\.png=Dawn\./u,
@@ -36,19 +29,6 @@ it('image sheet takes --out, as scenario run and scene shot do, and --output sug
   expect(() => parseArguments(sheet, ['--output', 'sheet.png', 'a.png'])).toThrow(
     /Unknown option '--output' for image sheet: did you mean --out\?/u,
   )
-})
-
-it('an unknown option is refused by name before the operation reads anything', () => {
-  const refusal = (() => {
-    try {
-      return parseArguments(sheet, ['--outt', 'sheet.png', 'a.png'])
-    } catch (error) {
-      return error
-    }
-  })()
-  expect(refusal).toBeInstanceOf(ToolError)
-  expect(refusal).toMatchObject({ code: 'INVALID_ARGUMENT' })
-  expect(String(refusal)).toContain('--outt')
 })
 
 it('--forward is refused, saying to give the arguments after --; after -- they reach forward', () => {

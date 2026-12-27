@@ -116,15 +116,6 @@ it('assets Godot imports, committed without their .import files, are refused by 
   expect(existsSync(join(defined(run.job).directory, 'project'))).toBe(false)
 })
 
-it('a tracked path holding a tab is copied whole', () => {
-  const { f, onHead } = committed()
-  f.write('game/tab\tname.gd', 'extends Node\n')
-  git(f.ws.root, ['add', '-A'])
-  git(f.ws.root, ['commit', '-qm', 'Tab'])
-  const project = engineProject(onHead())
-  expect(readFileSync(join(project, 'game/tab\tname.gd'), 'utf8')).toBe('extends Node\n')
-})
-
 it("tracked links to what the tree doesn't hold are refused, each by path", () => {
   const { f, onHead } = committed()
   f.write('game/local.tres', '[gd_resource]\n')

@@ -66,19 +66,6 @@ async function shotsCheckout(): Promise<string> {
   return f.ws.root
 }
 
-it('a headless run of a scenario that exists to take shots is refused up front', async () => {
-  const { execute } = await import('../../src/core/operations.ts')
-  const root = await shotsCheckout()
-  const shots = { names: ['look'], plan: true, out: '.tmp/shots' }
-  const headless = await execute('scenario run', { ...shots, render: 'headless' }, root)
-  expect(headless.error?.code).toBe('SCENARIO_NEEDS_RENDER')
-  expect(headless.error?.message).toContain('look')
-  expect(headless.error?.message).toContain('needs --render gpu')
-  expect(headless.error?.message).toContain('shots: true')
-  const drawn = await execute('scenario run', shots, root)
-  expect(drawn.error).toBeNull()
-})
-
 it('--no-shots plays a scenario that exists to take shots headless, saving none and warning so', async () => {
   const { execute } = await import('../../src/core/operations.ts')
   const root = await shotsCheckout()

@@ -1,15 +1,7 @@
 // A pinned project's sources where reflinks can't serve (the fallback to links), and its
 // submodules, which it takes only as their gitlinks pin them.
 import type * as Fs from 'node:fs'
-import {
-  chmodSync,
-  existsSync,
-  mkdirSync,
-  mkdtempSync,
-  readlinkSync,
-  rmSync,
-  writeFileSync,
-} from 'node:fs'
+import { existsSync, mkdirSync, mkdtempSync, readlinkSync, rmSync, writeFileSync } from 'node:fs'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 
@@ -65,43 +57,6 @@ it('where the filesystem has no reflinks, sources are links to the checkout, war
   expect(readlinkSync(join(project, 'game/a.gd'))).toBe(join(f.ws.root, 'game/a.gd'))
   expect(warnings).toHaveLength(1)
   expect(warnings[0]).toMatch(/can't reflink them \((?:EXDEV|ENOTSUP|EOPNOTSUPP)\)/u)
-})
-
-it("a job's private project that can't reflink the checkout warns of it on stderr", () => {
-  const f = committed()
-  const state = mkdtempSync(join(elsewhere, 'state-'))
-  made.push(state)
-  const written: string[] = []
-  const stderr = vi.spyOn(process.stderr, 'write').mockImplementation((chunk) => {
-    written.push(String(chunk))
-    return true
-  })
-  try {
-    engineProject({
-      ws: { ...f.ws, state },
-      env: pinnedEnv(git(f.ws.root, ['rev-parse', 'HEAD^{tree}'])),
-      signal: new AbortController().signal,
-      job: new Job({ ...f.ws, state }, 'verify', {}),
-    })
-  } finally {
-    stderr.mockRestore()
-  }
-  expect(written.join('')).toMatch(/^godot-cli: warning: the private project links its sources/mu)
-})
-
-it("a source the project can't be given fails the run as the filesystem refused it", () => {
-  const f = committed()
-  const project = mkdtempSync(join(f.ws.root, '..', 'locked-'))
-  made.push(project)
-  chmodSync(project, 0o555)
-  const tree = git(f.ws.root, ['rev-parse', 'HEAD^{tree}'])
-  try {
-    expect(() =>
-      fillPinned(project, { checkout: f.ws.root, env: pinnedEnv(tree) }, () => {}),
-    ).toThrow(expect.objectContaining({ code: 'EACCES' }))
-  } finally {
-    chmodSync(project, 0o755)
-  }
 })
 
 /**

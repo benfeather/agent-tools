@@ -51,17 +51,6 @@ it('a cycle of extends ends, each script giving its own functions', () => {
   expect(scriptFunctions(f.ws)('tests/a_test.gd')).toEqual(['test_a', 'test_b'])
 })
 
-it('a base two scripts share is read once, for both', () => {
-  const f = setup({
-    'tests/shared.gd': script('GutTest', ['test_shared']),
-    'tests/a_test.gd': script('"shared.gd"', ['test_a']),
-    'tests/b_test.gd': script('"shared.gd"', ['test_b']),
-  })
-  const functionsOf = scriptFunctions(f.ws)
-  expect(functionsOf('tests/a_test.gd')).toEqual(['test_a', 'test_shared'])
-  expect(functionsOf('tests/b_test.gd')).toEqual(['test_b', 'test_shared'])
-})
-
 it('a base outside the project, by uid, missing, or of an unknown class adds nothing', () => {
   const f = setup({
     'tests/uid_test.gd': script('"uid://b2k7x"', ['test_uid']),

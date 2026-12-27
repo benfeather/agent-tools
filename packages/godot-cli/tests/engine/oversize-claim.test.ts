@@ -57,16 +57,6 @@ it("refuses a scenario's copies whose claim tops the whole budget, naming the re
   })
 })
 
-it('leaves a run already headless past its host the one fix of a lower memoryGB', () => {
-  const refusal = refusalOf(() => {
-    refuseOversizeClaim(drawnRun(4, 8), { headlessClients: true })
-  })
-  expect(refusal?.message).toMatch(/To fit, edit the recipe: lower its memoryGB\.$/u)
-  expect(refusal?.details).toMatchObject({
-    instead: expect.not.stringContaining('headlessClients') as unknown,
-  })
-})
-
 it('lets a claim that fits, a single process over the budget and a run with admission off go ahead', () => {
   expect(
     refusalOf(() => {

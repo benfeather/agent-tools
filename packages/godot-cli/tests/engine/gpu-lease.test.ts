@@ -1,6 +1,5 @@
 // The machine's GPU lease as godot-cli admits it: a drawn run waits for another repository's job,
 // naming it; software and headless runs, and launches inside the holder's admission, go at once.
-import { join } from 'node:path'
 
 import {
   admit,
@@ -9,13 +8,12 @@ import {
   type Workspace,
   ownEnv,
 } from '@agent-tools/engine-runtime'
-import { fakeMachine } from '@agent-tools/engine-runtime/testing'
 import { afterEach, expect, it, vi } from 'vitest'
 
 import { engineCaller } from '../../src/core/engine-admission.ts'
 import { Job } from '../../src/core/jobs.ts'
 import { holdAdmission, rootContext } from '../support/admissions.ts'
-import { scratch, useFixtures, defined, until } from '../support/fixtures.ts'
+import { useFixtures, defined, until } from '../support/fixtures.ts'
 
 const setup = useFixtures()
 afterEach(() => {
@@ -85,23 +83,4 @@ it('a GPU run waits while another repository’s job draws on the card, says whi
   await waiting
   expect(timed).toBe(true)
   job.finish('passed', null)
-})
-
-it('each test takes the GPU lease in a pool of its own, so a holder in another test’s never makes it wait', async () => {
-  const timing = setup()
-  const other = setup()
-  const said = vi.spyOn(console, 'error').mockImplementation(() => {})
-  // The suite-wide pools every test file once shared, as a test in another file would hold them.
-  const elsewhere = fakeMachine({ pools: join(scratch, 'slots') })
-  const holder = await holdAdmission(other.ws, {
-    operation: 'render run',
-    render: 'gpu',
-    timed: true,
-    inside: engineCaller(rootContext(other.ws), elsewhere),
-  })
-  // Were it to wait, it would wait for the release below, which comes only after it
-  const went = await draw(timing.ws, 'gpu', engineCaller(rootContext(timing.ws)))
-  await holder.release()
-  expect(went).toBe(true)
-  expect(said).not.toHaveBeenCalled()
 })

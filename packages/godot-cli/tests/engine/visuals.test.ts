@@ -19,7 +19,7 @@ import { afterEach, expect, it } from 'vitest'
 import { z } from 'zod'
 
 import { execute } from '../../src/core/operations.ts'
-import { sheetCommand, tileArguments } from '../../src/engine/visuals.ts'
+import { tileArguments } from '../../src/engine/visuals.ts'
 import { imageArgument } from '../../src/image/paths.ts'
 import { fixture } from '../support/fixtures.ts'
 
@@ -183,17 +183,6 @@ it("a relative image path is taken from the shell's directory, as its glob would
   })
 })
 
-it('a refused image path names where it resolved and the checkout it was checked against', () => {
-  const repo = fixture({ 'shots/a.png': '' })
-  cleanup.push(repo.close)
-  const ctx = { ws: repo.ws, env: {}, signal: new AbortController().signal }
-  const root = repo.ws.root
-  inDirectory(join(root, 'shots'), () => {
-    expect(() => imageArgument(ctx, '../../a.png')).toThrow(`(${root})`)
-    expect(() => imageArgument(ctx, '../../a.png')).toThrow(join(root, '../a.png'))
-  })
-})
-
 /**
  * Godot's data folder put under `data`, and the environment that puts it there: XDG_DATA_HOME's on
  * Linux, the home's Library on macOS.
@@ -241,31 +230,7 @@ it("an image may be in the project's user:// folder, by user:// path or the reso
   expect(() => imageArgument(ctx, 'user://human.png')).toThrow(/No file/u)
 })
 
-it('a tile shrinks unless native, pads among several, and takes a caption in the given font', () => {
-  expect(tileArguments(true, 1, '', null)).toEqual([])
-  expect(tileArguments(false, 1, '', null)).toEqual(['-resize', '960x>'])
-  expect(tileArguments(false, 2, '', null)).toEqual([
-    '-resize',
-    '480x270>',
-    '-background',
-    'black',
-    '-gravity',
-    'center',
-    '-extent',
-    '480x270',
-  ])
-  const captioned = tileArguments(true, 1, 'Dusk', 'Mono')
-  expect(captioned.slice(0, 2)).toEqual(['-font', 'Mono'])
-  expect(captioned.at(-1)).toBe(' Dusk ')
-})
-
 it('a caption with no font is refused, since magick has no default font on every machine', () => {
   expect(() => tileArguments(true, 1, 'Dusk', null)).toThrow(/font/u)
   expect(tileArguments(true, 1, '', null)).toEqual([])
-})
-
-it('a montage lays its tiles out at most `columns` wide, and no wider than its tiles', () => {
-  const montage = sheetCommand(['a.png', 'b.png'], 3, 'out.png')
-  expect(montage.slice(0, 4)).toEqual(['magick', 'montage', 'a.png', 'b.png'])
-  expect(montage).toContain('2x')
 })

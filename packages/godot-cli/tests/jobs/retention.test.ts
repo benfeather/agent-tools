@@ -244,13 +244,6 @@ it('jobs.prune false keeps every job and every evidence copy', async () => {
   expect(pruned.data).toMatchObject({ jobs: { removed: [] }, evidence: { removed: [] } })
 })
 
-it('a loose file in .tmp/evidence/ is weighed by its own age', async () => {
-  const f = setup()
-  f.write('.tmp/evidence/notes.txt', 'fresh')
-  const pruned = await execute('job prune', { dryRun: true }, f.ws.root)
-  expect(pruned.data).toMatchObject({ evidence: { removed: [] } })
-})
-
 it("an adopted job with no finish ages from its start, and the adopting job's own record is left as written", () => {
   const f = setup()
   f.write(

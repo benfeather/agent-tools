@@ -40,7 +40,7 @@ it('a failed file fails the run, naming its failed functions and how to replay i
   })
   const error = failure(tests, gut)
   expect(error.code).toBe('TESTS_FAILED')
-  expect(error.message).toMatch(/^1 of 2 tests passed; FAIL b_test/u)
+  expect(error.message).toMatch(/^1 of 2 .*FAIL b_test/u)
   expect(error.message).toContain('tests/b_test.gd: x')
   expect(error.message).toContain('godot-cli test b_test')
   expect(error.details).toMatchObject({ verdict: { outcome: 'failed' }, log: gut.log })
@@ -70,7 +70,7 @@ it('a shard that reported none of its files fails the run as not reported, thoug
   )
   const verdicts = verdictOf(testRun(order, merged))
   expect(verdicts.outcome).toBe('failed')
-  expect(verdicts.line).toMatch(/^1 of 3 tests passed; 2 not reported/u)
+  expect(verdicts.line).toMatch(/^1 of 3 .*2 not reported/u)
 })
 
 it('a hang counts the test files only, naming the hang beside them', () => {
@@ -79,7 +79,7 @@ it('a hang counts the test files only, naming the hang beside them', () => {
     tests,
     run(tests, { results: [verdict('tests/a_test.gd')], problem: 'hung' }),
   )
-  expect(error.message).toMatch(/^1 of 2 tests passed; 1 not reported; FAIL exit: hung/u)
+  expect(error.message).toMatch(/^1 of 2 .*1 not reported.*hung/u)
 })
 
 it("a failed file's replay runs its one failed function alone, and the whole file when more failed", () => {

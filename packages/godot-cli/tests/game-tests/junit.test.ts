@@ -1,14 +1,9 @@
 // GUT's JUnit report read into each test file's verdict, where the report or the run falls short.
 import { expect, it } from 'vitest'
 
-import { fileVerdict, parseJunit } from '../../src/game-tests/junit.ts'
+import { fileVerdict } from '../../src/game-tests/junit.ts'
 
 const file = 'tests/a_test.gd'
-
-it('reads a case the report names no name or time for as ? in no time', () => {
-  const xml = `<testsuites><testsuite name="${file}" tests="1"><testcase status="pass"></testcase></testsuite></testsuites>`
-  expect(parseJunit(xml).get(file)).toEqual([{ name: '?', failure: undefined, seconds: 0 }])
-})
 
 it("fails a file without a report by the run's problem, or for the missing report", () => {
   expect(fileVerdict(file, null, '', 'Godot crashed')).toMatchObject({

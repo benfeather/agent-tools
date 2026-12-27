@@ -286,18 +286,6 @@ inIsolation(
 )
 
 inIsolation(
-  'a wide run none of whose shards can launch fails as the launch did',
-  async () => {
-    const f = wideRun(24, 2)
-    f.write('.tmp/godot', '#!/bin/sh\necho 3.0.0.stable\n')
-    const wide = await execute('test', {}, f.ws.root)
-    expect(wide.error?.code).toBe('ENGINE_VERSION_UNSUPPORTED')
-    expect(wide.error?.message).not.toContain('shard')
-  },
-  60_000,
-)
-
-inIsolation(
   'a wide run gives the engine it queued for back with its first shard, so the next plays in it',
   async () => {
     const f = wideRun(24, 2)

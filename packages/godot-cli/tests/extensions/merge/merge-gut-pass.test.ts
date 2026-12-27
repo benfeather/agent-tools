@@ -16,7 +16,7 @@ afterEach(() => {
 })
 
 inIsolation(
-  'a rerun on the same merged tree returns the pass its tests gave, in one GUT run, naming its job',
+  'a rerun on the same merged tree returns the pass its tests gave, naming its job, until the target moves',
   async () => {
     const { r, env, gutRuns } = withTests()
     commit(r.wt, 'game/net.gd', 'extends Node\nvar peers := 0\n')
@@ -31,87 +31,51 @@ inIsolation(
     expect(landed.error).toBeNull()
     expect(gutRuns()).toHaveLength(1)
     expect(testsOf(landed.data).reused).toBe(job)
-    expect(textOf('merge check', landed.data).split('\n')).toContain(
-      `Ran no GUT tests: job ${job} passed the same ones (fine_test, peer_test) on this tree; the diff reaches 2 of 3 tests: the other 1 is picked by none of game/net.gd.`,
-    )
+    expect(textOf('merge check', landed.data)).toContain(`Ran no GUT tests: job ${job} passed`)
+    // The target's new commit makes another merged tree.
+    land(r, 'docs/notes.md', '# Notes\n')
+    const moved = await merge(r, {}, env)
+    expect(moved.error).toBeNull()
+    expect(testsOf(moved.data).reused).toBeUndefined()
+    expect(gutRuns()).toHaveLength(2)
   },
   testLimitMs,
 )
 
 inIsolation(
-  "a whole-run cap or an engine from the worktree's own .env is another verdict, so the tests run again",
+  "a cap, an engine or a flag from the worktree's own .env is another verdict, so the tests run again; a session's variable isn't",
   async () => {
     const { r, env, gutRuns } = withTests()
     commit(r.wt, 'game/net.gd', 'extends Node\nvar peers := 0\n')
     const other = loggedEngine(join(r.f.dir, 'other-engine'))
-    // godot-cli in the worktree loads its .env, which git ignores there: the engine comes from it
-    // alone, as the merge's own environment names none.
     writeFileSync(join(r.root, '.git/info/exclude'), '.env\n')
-    const held = (dotenv: string) => {
-      writeFileSync(join(r.wt, '.env'), dotenv)
-      return merge(r, {}, { ...env, GODOT: undefined })
+    // The .env, which git ignores, is the one place that names an engine. The merge's own
+    // environment sets a cap too, which must not hide the .env's from the pass's key.
+    const held = async (dotenv: readonly string[], session: string) => {
+      writeFileSync(join(r.wt, '.env'), `${dotenv.join('\n')}\n`)
+      const inherited = {
+        ...env,
+        GODOT: undefined,
+        CHECK_TEST_LIMIT: '999',
+        AGENT_SESSION: session,
+      }
+      const result = await merge(r, {}, inherited)
+      expect(result.error).toBeNull()
+      const reused = testsOf(result.data).reused !== undefined
+      return { reused, runs: [gutRuns().length, other.gutRuns().length] }
     }
-    await held(`GODOT=${env.GODOT}\n`)
-    expect(gutRuns()).toHaveLength(1)
-    const relimited = await held(`GODOT=${env.GODOT}\nCHECK_TEST_LIMIT=500\n`)
-    expect(relimited.error).toBeNull()
-    expect(testsOf(relimited.data).reused).toBeUndefined()
-    expect(gutRuns()).toHaveLength(2)
-    const reengined = await held(`GODOT=${other.path}\nCHECK_TEST_LIMIT=500\n`)
-    expect(testsOf(reengined.data).reused).toBeUndefined()
-    expect(other.gutRuns()).toHaveLength(1)
-    // The same settings again are the same verdict.
-    const again = await held(`GODOT=${other.path}\nCHECK_TEST_LIMIT=500\n`)
-    expect(testsOf(again.data).reused).toBeDefined()
-    expect(gutRuns().length + other.gutRuns().length).toBe(3)
-  },
-  testLimitMs,
-)
-
-inIsolation(
-  "the worktree's .env outranks the merge's environment; its keys are in the pass's key, a session's variables aren't",
-  async () => {
-    const { r, env, gutRuns } = withTests()
-    commit(r.wt, 'game/net.gd', 'extends Node\nvar peers := 0\n')
-    writeFileSync(join(r.root, '.git/info/exclude'), '.env\n')
-    // The merge's own environment sets a cap and a session id; the worktree's .env sets the cap too.
-    const held = (dotenv: string, flag: string) => {
-      writeFileSync(join(r.wt, '.env'), dotenv)
-      const inherited = { ...env, CHECK_TEST_LIMIT: '999', AGENT_SESSION: flag }
-      return merge(r, {}, inherited)
-    }
-    await held('CHECK_TEST_LIMIT=500\n', 'a')
-    expect(gutRuns()).toHaveLength(1)
-    // The worktree's cap changed: the inherited 999 must not hide it from the key.
-    const recapped = await held('CHECK_TEST_LIMIT=400\n', 'a')
-    expect(testsOf(recapped.data).reused).toBeUndefined()
-    expect(gutRuns()).toHaveLength(2)
-    // A session's own variable, which another agent's merge sets differently, reuses the pass.
-    const reflagged = await held('CHECK_TEST_LIMIT=400\n', 'b')
-    expect(testsOf(reflagged.data).reused).toBeDefined()
-    expect(gutRuns()).toHaveLength(2)
-    // A flag the .env sets, which a test or autoload could read, is another verdict.
-    const dotflagged = await held('CHECK_TEST_LIMIT=400\nDEBUG_SPAWNS=1\n', 'b')
-    expect(testsOf(dotflagged.data).reused).toBeUndefined()
-    expect(gutRuns()).toHaveLength(3)
-    const again = await held('CHECK_TEST_LIMIT=400\nDEBUG_SPAWNS=1\n', 'c')
-    expect(testsOf(again.data).reused).toBeDefined()
-    expect(gutRuns()).toHaveLength(3)
-  },
-  testLimitMs,
-)
-
-inIsolation(
-  'a target that moved since a pass makes another merged tree, whose tests run again',
-  async () => {
-    const { r, env, gutRuns } = withTests()
-    commit(r.wt, 'game/net.gd', 'extends Node\nvar peers := 0\n')
-    await merge(r, {}, env)
-    land(r, 'docs/notes.md', '# Notes\n')
-    const landed = await merge(r, {}, env)
-    expect(landed.error).toBeNull()
-    expect(testsOf(landed.data).reused).toBeUndefined()
-    expect(gutRuns()).toHaveLength(2)
+    const engine = `GODOT=${env.GODOT}`
+    const first = await held([engine, 'CHECK_TEST_LIMIT=500'], 'a')
+    expect(first).toEqual({ reused: false, runs: [1, 0] })
+    const recapped = await held([engine, 'CHECK_TEST_LIMIT=400'], 'a')
+    expect(recapped).toEqual({ reused: false, runs: [2, 0] })
+    const reengined = await held([`GODOT=${other.path}`, 'CHECK_TEST_LIMIT=400'], 'a')
+    expect(reengined).toEqual({ reused: false, runs: [2, 1] })
+    // A flag the .env sets, which a test or autoload could read.
+    const flagged = [`GODOT=${other.path}`, 'CHECK_TEST_LIMIT=400', 'DEBUG_SPAWNS=1']
+    expect(await held(flagged, 'a')).toEqual({ reused: false, runs: [2, 2] })
+    // A session's own variable, which another agent's merge sets differently.
+    expect(await held(flagged, 'b')).toEqual({ reused: true, runs: [2, 2] })
   },
   testLimitMs,
 )

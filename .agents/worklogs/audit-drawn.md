@@ -82,3 +82,37 @@ Done: scene, placement, image, bench, assets, import. Next: editor. Tried and fa
 No test any more: `editor start` with all 100 port sets taken.
 
 Done: scene, placement, image, bench, assets, import, editor. Next: extensions, then builds, mcp, mcp-extension. Tried and failed: nothing.
+
+## extensions (101 tests, 176.7 s → 83 tests, about 54 s)
+
+| File in merge/                                                                      | Before → after   | What went, and why                                                                                                                                          |
+| ----------------------------------------------------------------------------------- | ---------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| merge-gut-pass                                                                      | 5 → 3            | two `.env` tests of 9 merges are one of 5; the target that moves follows the rerun                                                                          |
+| merge-dirty                                                                         | 10 → 4           | four states of one worktree share a repo; after the gate, the same `uncommittedFiles` judges, so one run shows it; the GUT step's stray is merge-gut-pass's |
+| merge-gut                                                                           | 5 → 4            | a give-up on the machine: merge-child holds it                                                                                                              |
+| merge-scenarios                                                                     | 23 → 20          | `--sweeps` and a branch holding its target through a whole merge (the choice is tested alone); a `**` glob                                                  |
+| merge-text                                                                          | 3 → 0, file gone | wording                                                                                                                                                     |
+| merge-judge                                                                         | 2 → 1            | the first line of a message                                                                                                                                 |
+| merge-conflicts                                                                     | 7 → 6            | outside git                                                                                                                                                 |
+| merge-inputs                                                                        | 10 → 8           | two more paths no commit holds                                                                                                                              |
+| evidence-copy, merge, merge-child, merge-evidence, merge-preflight, merge-subfolder | kept             |                                                                                                                                                             |
+
+## builds (19 → 17), mcp (50 → 43), mcp-extension (50 → 47)
+
+37.6 s → 20.4 s.
+
+| File                                                                     | Before → after | What went, and why                                                                                  |
+| ------------------------------------------------------------------------ | -------------- | --------------------------------------------------------------------------------------------------- |
+| builds/worktrees                                                         | 11 → 9         | three parses of a preset file are one                                                               |
+| builds/portability, scratch-cache                                        | kept           |                                                                                                     |
+| mcp/bridge-cut                                                           | 8 → 5          | ways to end that take one branch                                                                    |
+| mcp/refusals                                                             | 3 → 2          | the same refusal, read twice                                                                        |
+| mcp/check-calls                                                          | 2 → 1          | wording                                                                                             |
+| mcp/addon                                                                | 11 → 9         | default URL, no version in plugin.cfg                                                               |
+| mcp/serve                                                                | 10 → 10        | the pinned server's path went; the hung dev shell came from editor, and the LSP port is now checked |
+| mcp/catalog, mcp, node-clear-route, node-set-route, resource-write-route | kept           |                                                                                                     |
+| mcp-extension/require-editor-extension                                   | 13 → 11        | two edited copies judged by the same rule                                                           |
+| mcp-extension/install-mcp-extension-bundle                               | 11 → 10        | an older copy, which install-mcp-extension upgrades with CRLF too                                   |
+| mcp-extension, the other ten files                                       | kept           |                                                                                                     |
+
+Done: every folder. Next: the unused helpers and seams, the gate, a fair timing of the base. Tried and failed: nothing.

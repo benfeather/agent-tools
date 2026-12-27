@@ -12,48 +12,24 @@ afterEach(() => {
   for (const close of cleanup.splice(0).toReversed()) close()
 })
 
-it('uncommitted changes in the worktree stop the merge before it starts', async () => {
+it('an edit, an untracked file or a staged edit whose file is restored stops the merge before its gate, named', async () => {
   const r = repos()
   commit(r.wt, 'game/b.gd', 'extends Node\n')
-  writeFileSync(join(r.wt, 'game/b.gd'), 'extends Node2D\n')
-  const head = git(r.root, ['rev-parse', 'HEAD'])
-  const result = await merge(r)
-  expect(result.error?.code).toBe('UNCOMMITTED_CHANGES')
-  expect(git(r.root, ['rev-parse', 'HEAD'])).toBe(head)
-})
-
-it('an untracked file stops the merge before its gate, named', async () => {
-  const r = repos()
-  commit(r.wt, 'game/b.gd', 'extends Node\n')
-  writeFileSync(join(r.wt, 'notes.txt'), 'never added')
-  const result = await merge(r)
-  expect(result.error?.code).toBe('UNCOMMITTED_CHANGES')
-  expect(result.error?.details).toMatchObject({ files: ['notes.txt'] })
-  expect(gateRuns(r)).toEqual([])
-})
-
-it("an edit to a tracked input of merge's checks (the profile) stops it before its gate, named as uncommitted", async () => {
-  const r = repos()
-  commit(r.wt, 'game/b.gd', 'extends Node\n')
-  writeFileSync(join(r.wt, 'godot-cli.json'), '{"version":1}\n')
-  const result = await merge(r)
-  // The clean check covers every tracked file, inputs among them; INPUT_NOT_COMMITTED is for the
-  // inputs it can't see, which git ignores or a sparse checkout leaves out.
-  expect(result.error?.code).toBe('UNCOMMITTED_CHANGES')
-  expect(result.error?.details).toMatchObject({ files: ['godot-cli.json'] })
-  expect(gateRuns(r)).toEqual([])
-})
-
-it('a staged edit whose file is restored on disk stops the merge before its gate, named', async () => {
-  const r = repos()
-  commit(r.wt, 'game/b.gd', 'extends Node\n')
-  writeFileSync(join(r.wt, 'game/b.gd'), 'extends Node2D\n')
+  const script = join(r.wt, 'game/b.gd')
+  const stopped = async (file: string) => {
+    const result = await merge(r)
+    expect(result.error?.code).toBe('UNCOMMITTED_CHANGES')
+    expect(result.error?.details).toMatchObject({ files: [file] })
+    expect(gateRuns(r)).toEqual([])
+  }
+  writeFileSync(script, 'extends Node2D\n')
+  await stopped('game/b.gd')
   git(r.wt, ['add', 'game/b.gd'])
-  writeFileSync(join(r.wt, 'game/b.gd'), 'extends Node\n')
-  const result = await merge(r)
-  expect(result.error?.code).toBe('UNCOMMITTED_CHANGES')
-  expect(result.error?.details).toMatchObject({ files: ['game/b.gd'] })
-  expect(gateRuns(r)).toEqual([])
+  writeFileSync(script, 'extends Node\n')
+  await stopped('game/b.gd')
+  git(r.wt, ['reset', '-q', '--hard'])
+  writeFileSync(join(r.wt, 'notes.txt'), 'never added')
+  await stopped('notes.txt')
 })
 
 /**
@@ -68,35 +44,18 @@ async function gateDoes(does: string) {
   return result
 }
 
-it('a file the gate leaves untracked stops the merge before its verdict, named', async () => {
-  const result = await gateDoes('echo stray > notes.txt')
+it('a file the gate edits or leaves untracked stops the merge before its verdict, named', async () => {
+  const result = await gateDoes('echo edited > game/b.gd && echo stray > notes.txt')
   expect(result.error?.code).toBe('UNCOMMITTED_CHANGES')
   expect(result.error?.message).toContain('The gate left')
-  expect(result.error?.details).toMatchObject({ files: ['notes.txt'] })
-})
-
-it('a tracked file the gate edits, staged or not, stops the merge before its verdict', async () => {
-  const edited = await gateDoes('echo edited > game/b.gd')
-  expect(edited.error?.details).toMatchObject({ files: ['game/b.gd'] })
-  const staged = await gateDoes('echo edited > game/b.gd && git add game/b.gd')
-  expect(staged.error?.details).toMatchObject({ files: ['game/b.gd'] })
-  const restored = await gateDoes(
-    'echo edited > game/b.gd && git add game/b.gd && git show HEAD:game/b.gd > game/b.gd',
-  )
-  expect(restored.error?.details).toMatchObject({ files: ['game/b.gd'] })
+  expect(result.error?.details).toMatchObject({
+    files: expect.arrayContaining(['game/b.gd', 'notes.txt']) as unknown,
+  })
 })
 
 it('a commit the gate makes stops the merge before its verdict', async () => {
   const result = await gateDoes('git commit -q --allow-empty -m hook')
   expect(result.error?.code).toBe('HEAD_MOVED')
-})
-
-it('a file the GUT step leaves untracked stops the merge before its verdict, named', async () => {
-  const r = repos()
-  commit(r.wt, 'game/b.gd', 'extends Node\n')
-  const result = await merge(r, {}, { FAKE_TEST_DOES: 'echo stray > notes.txt' })
-  expect(result.error?.code).toBe('UNCOMMITTED_CHANGES')
-  expect(result.error?.message).toContain('Its GUT tests left')
 })
 
 it('a commit hook that amends the merge into a commit the gate fails stops it', async () => {

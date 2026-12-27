@@ -1,5 +1,4 @@
-// Every refusal an editor route gives before it reaches the editor names its fix: an agent reading
-// one alone knows what to run instead.
+// An editor route that needs the extension is refused before it reaches the editor, naming the fix.
 import { ToolError, ownEnv } from '@agent-tools/engine-runtime'
 import { expect, it } from 'vitest'
 
@@ -47,18 +46,8 @@ const clear: Call = {
   arguments: { node_path: 'Player', property: 'stream', value: null },
 }
 
-/** Every refusal, each triggered through its interface. */
-const messages: Readonly<Record<string, () => Promise<string>>> = {
-  'mcp call: a resource_write in a checkout without the extension': () =>
-    refused('mcp call', { calls: [write] }, { 'tuning.tres': '[gd_resource format=3]\n' }),
-  'mcp call: a node_set_property of null in a checkout without the extension': () =>
-    refused('mcp call', { calls: [clear] }, {}),
-}
-
-it.each(Object.entries(messages))('%s names its fix', async (_, message) => {
-  const text = await message()
-  expect(text).not.toBe('')
-  expect(text).toMatch(namesFix)
+it('mcp call: a node_set_property of null without the extension names its fix', async () => {
+  expect(await refused('mcp call', { calls: [clear] }, {})).toMatch(namesFix)
 })
 
 it('mcp call refuses a write needing the extension with SETUP_REQUIRED and writes nothing', async () => {

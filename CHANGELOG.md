@@ -1,5 +1,11 @@
 # Changelog
 
+## v0.10.0 (2026-12-27)
+
+- skill-evals: drop the package scripts whose files became commands (89d86f6c)
+- Add skill-lint, from benfeather/skills at 424c3886 (13159cc1)
+- The lockfile names the workspace agent-tools (61424110)
+
 ## v0.9.0 (2026-12-27)
 
 - Split from benfeather/skills: the tools' own docs, scope and release, with the skills' wiring gone (268eb93d)

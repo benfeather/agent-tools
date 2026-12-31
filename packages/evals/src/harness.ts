@@ -88,6 +88,13 @@ export interface Harness {
    * variable is set, so a token refresh writes back to the parent's login.
    */
   readonly loginFile?: string
+  /**
+   * Turns the login file into one a CLI can use but never renew. A harness with it gets that as a
+   * file of its own rather than the link, so its runs can be sealed.
+   *
+   * @param text - What the parent's login file holds.
+   */
+  unrenewableLogin?(text: string): string
   /** A variable naming a script the CLI sources before each shell command, such as `CLAUDE_ENV_FILE`. */
   readonly envFileVar?: string
   /** Variables each of the CLI's processes is given, such as the name its sessions are recorded under. */

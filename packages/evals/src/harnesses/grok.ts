@@ -1,5 +1,6 @@
 import type { Harness } from '../harness.ts'
 import { reachedMaxTurns } from './claude-transcript.ts'
+import { withoutRefreshToken } from './grok-login.ts'
 import { grokSkillsListing } from './grok-skills.ts'
 import { parseGrokTranscript } from './grok-transcript.ts'
 
@@ -55,9 +56,9 @@ export const grok: Harness = {
     `${dir}/skills`,
     `${dir}/commands`,
   ]),
-  // A `grok login` isn't used: whether a refresh keeps a linked `auth.json` is unproven, and one
-  // that replaced the link would sign the user out.
   credentialVars: ['XAI_API_KEY'],
+  loginFile: 'auth.json',
+  unrenewableLogin: withoutRefreshToken,
   skillsListing: grokSkillsListing,
   // With no prompt argument, `-p` reads standard input. An untrusted folder loads no AGENTS.md.
   command: ({ model, effort }) => [

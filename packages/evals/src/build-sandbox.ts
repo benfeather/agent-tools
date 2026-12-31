@@ -1,4 +1,14 @@
-import { access, cp, mkdir, mkdtemp, realpath, rm, symlink, writeFile } from 'node:fs/promises'
+import {
+  access,
+  cp,
+  mkdir,
+  mkdtemp,
+  readFile,
+  realpath,
+  rm,
+  symlink,
+  writeFile,
+} from 'node:fs/promises'
 import { tmpdir } from 'node:os'
 import { dirname, join } from 'node:path'
 
@@ -203,13 +213,33 @@ async function findCredential(
 }
 
 /**
+ * Gives a sandbox the parent's login: a file of its own when the harness can make one its CLI can't
+ * renew, or else a link to the parent's.
+ *
+ * @param harness - The harness.
+ * @param login - The parent's login.
+ * @param configDir - The sandbox's config directory.
+ * @returns Whether it is a link.
+ */
+async function placeLogin(harness: Harness, login: Login, configDir: string): Promise<boolean> {
+  const path = join(configDir, login.name)
+  if (harness.unrenewableLogin === undefined) {
+    await symlink(login.source, path)
+    return true
+  }
+  const text = harness.unrenewableLogin(await readFile(login.source, 'utf8'))
+  await writeFile(path, text, { mode: 0o600 })
+  return false
+}
+
+/**
  * Builds a HOME holding only the condition's skills and instructions, laid out where the
  * harness reads them, and an environment that keeps the parent's tools and credential but
  * none of its config, session or HOME. Skills are copied with symlinks resolved, so every
  * path the agent opens lies inside the sandbox. With no credential variable set, the parent's
- * login file is linked into the config directory, so a refresh writes back to it. The agent's
- * shell gets the stub tools first on `PATH` and the variables, through the login files and the
- * harness's env file variable.
+ * login file is linked into the config directory, so a refresh writes back to it, or copied there
+ * as a login the CLI can't renew. The agent's shell gets the stub tools first on `PATH` and the
+ * variables, through the login files and the harness's env file variable.
  *
  * @param request - The condition, harness, folder and parent environment.
  * @returns The sandbox.
@@ -234,7 +264,8 @@ export async function buildSandbox(request: SandboxRequest): Promise<Sandbox> {
     writeHomeFiles(home, { ...files, [layout.instructionsFile]: condition.instructions }),
   ])
   const { login } = credential
-  if (login !== undefined) await symlink(login.source, join(home, layout.configDir, login.name))
+  const usesLogin =
+    login !== undefined && (await placeLogin(harness, login, join(home, layout.configDir)))
   const setup = await writeAgentShell(home, shell, parentEnv['PATH'])
   const env = {
     ...keptVars(parentEnv, credential.vars),
@@ -244,5 +275,5 @@ export async function buildSandbox(request: SandboxRequest): Promise<Sandbox> {
     [layout.configVar]: join(home, layout.configDir),
     ...(harness.envFileVar === undefined ? {} : { [harness.envFileVar]: setup.envFile }),
   }
-  return { home, skillsRoot, env, usesLogin: login !== undefined }
+  return { home, skillsRoot, env, usesLogin }
 }

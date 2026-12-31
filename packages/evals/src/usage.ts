@@ -30,7 +30,8 @@ condition, and --instruct a line to its user-level instructions; any other
 condition's shared instructions. The harness's
 credential comes from the environment: CLAUDE_CODE_OAUTH_TOKEN (claude
 setup-token) or ANTHROPIC_API_KEY for claude, CODEX_API_KEY or
-CODEX_ACCESS_TOKEN for codex. On Linux the agent is sealed: it sees its clone, its
+CODEX_ACCESS_TOKEN for codex, XAI_API_KEY for grok. Without one, codex and grok
+run on their CLI's own login. On Linux the agent is sealed: it sees its clone, its
 HOME and its programs, and nothing else of the machine. Elsewhere, or without
 bwrap, the run is made unsealed, and says so on stderr and in run.json.
 --trigger makes a trigger run, for claude alone: the agent is stopped after that

@@ -2,10 +2,11 @@ import { EvalsError } from '../evals-error.ts'
 import type { Harness } from '../harness.ts'
 import { claude, claudeGrader, lean, leanAsker } from './claude.ts'
 import { codex } from './codex.ts'
+import { grok } from './grok.ts'
 
 /** Every supported harness, by name. */
 export const HARNESSES: ReadonlyMap<string, Harness> = new Map(
-  [claude, codex].map((harness) => [harness.name, harness]),
+  [claude, codex, grok].map((harness) => [harness.name, harness]),
 )
 
 /** Where any supported harness loads a repo's own skills from, so every run's clone lacks them all. */
@@ -35,6 +36,7 @@ function gradingOn(harness: Harness, model: string): Harness {
 const GRADERS: ReadonlyMap<string, Harness> = new Map([
   [claude.name, gradingOn(claudeGrader, 'claude-sonnet-5-6')],
   [codex.name, claudeGrader],
+  [grok.name, claudeGrader],
 ])
 
 /**

@@ -19,6 +19,8 @@ const CASES = [
   { harness: 'claude', dir: '.claude/skills' },
   { harness: 'codex', dir: '.agents/skills' },
   { harness: 'codex', dir: '.codex/skills' },
+  { harness: 'grok', dir: '.grok/skills' },
+  { harness: 'grok', dir: '.cursor/skills' },
 ]
 
 let root = ''

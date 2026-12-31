@@ -77,6 +77,7 @@ export function threadFiles(session: AgentSession): Readonly<Record<string, stri
  * @param context - The agent's HOME and environment, what runs commands, sealed when the agent is, and
  *   what may cut it short.
  * @returns How it ended.
+ * @throws EvalsError `interrupted` when it was cut short before it started.
  */
 export async function startAgent(
   session: AgentSession,
@@ -85,6 +86,9 @@ export async function startAgent(
 ): Promise<HeldSession> {
   const { harness, request, cwd, timeoutMs, maxTurns, thread } = session
   const { sandbox } = context
+  if (context.stop?.aborted === true) {
+    throw new EvalsError('interrupted', 'the run was stopped before its agent started')
+  }
   const start: StartAgent = (limitArgs, signal) => {
     const signals = [context.stop, signal].filter((each) => each !== undefined)
     const replayArgs = thread === undefined ? [] : (harness.replay?.args ?? [])

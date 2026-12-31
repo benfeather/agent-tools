@@ -7,17 +7,14 @@ import type { Harness } from './harness.ts'
 import { inSequence } from './in-sequence.ts'
 import type { Fixture } from './load-fixture.ts'
 import type { PilotRunsRequest } from './pilot-runs.ts'
-import { type RecordedContext, runFixture } from './run-fixture.ts'
+import { runOnce, type RunReach } from './run-once.ts'
 
 /** Where a pilot's new runs go, and what making them reaches. */
-export interface RunMaking {
+export interface RunMaking extends RunReach {
   readonly fixture: Fixture
   readonly runsDir: string
-  readonly context: RecordedContext
   /** Finds a harness by name, throwing when there is none. */
   readonly harnessNamed: (name: string) => Harness
-  /** Told how each run ended, a line at a time. */
-  readonly notify: (line: string) => void
 }
 
 /**
@@ -42,7 +39,7 @@ export function recordedName(choice: ConditionChoice): string {
  *   a usage limit, so that no more is spent.
  */
 export function runMaker(choice: ConditionChoice, making: RunMaking): PilotRunsRequest['makeRuns'] {
-  const { fixture, runsDir, context, harnessNamed, notify } = making
+  const { fixture, runsDir, harnessNamed } = making
   return async (count, like) => {
     const harness = harnessNamed(like.harness ?? 'claude')
     const tier = oneOf('tier', like.tier ?? 'standard', TIERS)
@@ -55,18 +52,9 @@ export function runMaker(choice: ConditionChoice, making: RunMaking): PilotRunsR
       )
     }
     await withCondition(choice, fixture, (condition) =>
-      inSequence(Array.from({ length: count }), async () => {
-        const request = { fixture, condition, harness, tier, effort, runsDir }
-        const { dir, run, ending } = await runFixture(request, context)
-        notify(`${dir}: ${ending.text}`)
-        if (run.record.sealRefusal !== null) notify(`not sealed: ${run.record.sealRefusal}`)
-        if (!ending.ok) {
-          throw new EvalsError(
-            'bad-run',
-            `${dir} ended ${ending.text}, exit ${run.record.exitCode}, so no more runs were made: delete it if the harness failed rather than the agent, then pilot again`,
-          )
-        }
-      }),
+      inSequence(Array.from({ length: count }), () =>
+        runOnce({ fixture, condition, harness, tier, effort, runsDir }, making),
+      ),
     )
   }
 }

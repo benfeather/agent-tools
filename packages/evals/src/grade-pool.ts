@@ -28,7 +28,7 @@ export interface PoolGrading {
  * @throws EvalsError `bad-fixture` when there are none, two share a name, or two differ in
  *   baseline, margin or alpha.
  */
-function sharedRule(fixtures: readonly Fixture[]): KeepRule {
+export function sharedRule(fixtures: readonly Fixture[]): KeepRule {
   const names = fixtures.map(({ name }) => name)
   const twice = names.find((name, index) => names.indexOf(name) !== index)
   if (twice !== undefined) throw new EvalsError('bad-fixture', `${twice} is in the pool twice`)

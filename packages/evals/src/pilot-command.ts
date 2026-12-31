@@ -8,7 +8,9 @@ import {
   TIERS,
   UsageError,
 } from './cli-options.ts'
+import { EvalsError } from './evals-error.ts'
 import { formatPilot } from './format-pilot.ts'
+import { decidedByChecks } from './keep-rule.ts'
 import { loadFixture } from './load-fixture.ts'
 import { recordedName, runMaker, type RunMaking } from './make-pilot-runs.ts'
 import { pilot } from './pilot.ts'
@@ -39,7 +41,8 @@ export interface PilotReport {
  * @param flags - The flags' values.
  * @param reach - What making runs and grading them reaches.
  * @returns The report.
- * @throws UsageError when a flag's value is none it takes, and EvalsError as `pilot`, `loadFixture`
+ * @throws UsageError when a flag's value is none it takes, and EvalsError `bad-fixture` for a fixture
+ *   its checks decide, and as `pilot`, `loadFixture`
  *   and `runMaker` do.
  */
 export async function pilotCommand(
@@ -61,6 +64,12 @@ export async function pilotCommand(
   const margin = chosenMargin(flags.margin)
   const graderFor = leanestGrader(flags.grader)
   const fixture = await loadFixture(flags.fixture, reach.context.exec)
+  if (decidedByChecks(fixture.keep)) {
+    throw new EvalsError(
+      'bad-fixture',
+      `${fixture.name}'s checks decide it on a set schedule of runs, so there is no cohort to size: use prove`,
+    )
+  }
   const piloted = await pilot(
     {
       ...like,

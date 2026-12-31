@@ -114,6 +114,8 @@ export interface RunRecord {
   readonly trigger?: Trigger
   /** Present on a run whose fixture caps its model calls, unless it is a trigger run. It is graded as any other. */
   readonly cap?: Cap
+  /** Present on a run a signal cut off. Like a trigger run it is never graded, but it did cost something. */
+  readonly interrupted?: true
 }
 
 /** How a run ended, in a few words, and whether that is how it was meant to. */

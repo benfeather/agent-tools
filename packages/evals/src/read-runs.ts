@@ -51,6 +51,7 @@ const RECORD_SCHEMA = z.object({
   trigger: z.object({ maxTurns: z.number() }).optional(),
   cap: z.object({ maxCalls: z.number(), stopped: z.boolean() }).optional(),
   completed: z.boolean().optional(),
+  interrupted: z.boolean().optional(),
   durationMs: z.number().optional(),
   revisions: z.record(z.string(), z.string()).optional(),
 })
@@ -104,25 +105,50 @@ async function readRun(dir: string, id: string): Promise<StoredRun> {
   }
 }
 
+/** Every run in a fixture's folder that isn't a trigger run. */
+export interface RunsSoFar {
+  /** The full runs, in the order they started and then by name. */
+  readonly runs: readonly StoredRun[]
+  /** Those a signal cut off, which count for nothing but their cost. */
+  readonly interrupted: readonly StoredRun[]
+}
+
 /**
- * Reads every run folder of a fixture, in the order they started and then by name, less its trigger
- * runs, whose agents were stopped before their work was done.
+ * Reads the runs a fixture has so far, less its trigger runs, whose agents were stopped before their
+ * work was done.
  *
- * @param dir - The fixture's folder of runs, `<runs>/<fixture>`.
- * @returns Its full runs, at least one.
- * @throws EvalsError `no-runs` when it holds none or doesn't exist, and `bad-run` when a
- *   subfolder is not a run folder.
+ * @param dir - The fixture's folder of runs, `<runs>/<fixture>`; it may not exist.
+ * @returns Its full runs and its interrupted ones.
+ * @throws EvalsError `bad-run` when a subfolder is not a run folder.
  */
-export async function readRuns(dir: string): Promise<StoredRun[]> {
+export async function readRunsSoFar(dir: string): Promise<RunsSoFar> {
   const entries = await readdir(dir, { withFileTypes: true }).catch(() => [])
-  const runs = await Promise.all(
+  const found = await Promise.all(
     entries
       .filter((entry) => entry.isDirectory())
       .map(({ name }) => readRun(join(dir, name), name)),
   )
-  const full = runs.filter(({ record }) => record.trigger === undefined)
-  if (full.length === 0) throw new EvalsError('no-runs', `${dir} holds no full runs`)
-  return full.toSorted(
-    (a, b) => a.record.startedAt.localeCompare(b.record.startedAt) || a.id.localeCompare(b.id),
-  )
+  const made = found
+    .filter(({ record }) => record.trigger === undefined)
+    .toSorted(
+      (a, b) => a.record.startedAt.localeCompare(b.record.startedAt) || a.id.localeCompare(b.id),
+    )
+  return {
+    runs: made.filter(({ record }) => record.interrupted !== true),
+    interrupted: made.filter(({ record }) => record.interrupted === true),
+  }
+}
+
+/**
+ * Reads every full run of a fixture, as {@link readRunsSoFar} does.
+ *
+ * @param dir - The fixture's folder of runs.
+ * @returns Its full runs, at least one.
+ * @throws EvalsError `no-runs` when it holds none or doesn't exist, and `bad-run` when a
+ *   subfolder is not a run folder.
+ */
+export async function readRuns(dir: string): Promise<readonly StoredRun[]> {
+  const { runs } = await readRunsSoFar(dir)
+  if (runs.length === 0) throw new EvalsError('no-runs', `${dir} holds no full runs`)
+  return runs
 }

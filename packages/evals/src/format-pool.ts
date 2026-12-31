@@ -112,6 +112,31 @@ function section(cohort: PooledCohort, pool: Pool): string {
 }
 
 /**
+ * States what a pool's margins and p-values are, for the ways its fixtures are decided, and the keep
+ * rule they are held to.
+ *
+ * @param pool - The pool.
+ * @returns One paragraph.
+ */
+function ruleText(pool: Pool): string {
+  const { condition, keep, cohorts } = pool
+  const pooled = cohorts.flatMap(({ fixtures }) => fixtures)
+  const checked = pooled.some(({ checks }) => checks !== undefined)
+  const graded = pooled.length === 0 || pooled.some(({ checks }) => checks === undefined)
+  return [
+    ...(graded
+      ? [
+          `Score: share of pairwise wins, ties half; pooled, the mean of the fixtures' scores, each counting the same whatever its runs. p: the share of ways to relabel the runs, within each fixture alone, that put ${condition} as far ahead.`,
+        ]
+      : []),
+    ...(checked
+      ? [`Where a fixture's checks decide, its margin is in check pass rate. ${CHECKED_P}`]
+      : []),
+    `Keep: checks no worse than ${keep.baseline}, and at least ${keep.margin} ahead on average over the fixtures, with p at most ${alphaOf(keep)}.`,
+  ].join(' ')
+}
+
+/**
  * Formats a pool for a reader: per harness, model and effort, a row for each fixture and one for
  * the pool, the pooled verdict, which fixtures carry it, and the pooled behaviour counts, if any.
  *
@@ -120,14 +145,10 @@ function section(cohort: PooledCohort, pool: Pool): string {
  */
 export function formatPool(pool: Pool): string {
   const { fixtures, condition, keep, rechecked, cohorts } = pool
-  const { baseline, margin } = keep
-  const checked = cohorts.some((cohort) =>
-    cohort.fixtures.some(({ checks }) => checks !== undefined),
-  )
   const head = [
-    `# ${condition} against ${baseline}, pooled over ${fixtures.join(', ')}`,
+    `# ${condition} against ${keep.baseline}, pooled over ${fixtures.join(', ')}`,
     '',
-    `Score: share of pairwise wins, ties half; pooled, the mean of the fixtures' scores, each counting the same whatever its runs. ${checked ? `Where a fixture's checks decide it has no score, and its margin is in check pass rate. ${CHECKED_P} ` : ''}Keep: checks no worse than ${baseline}, and at least ${margin} ahead in mean margin, with p at most ${alphaOf(keep)}. p: the share of ways to relabel the runs, within each fixture alone, that put ${condition} as far ahead.`,
+    ruleText(pool),
     ...(rechecked.length === 0
       ? []
       : [

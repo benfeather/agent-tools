@@ -11,6 +11,13 @@ export const SCHEDULE = {
   oneMore: 'when the two differ on a check',
 } as const
 
+/** How many runs are wanted. */
+export interface RunsWanted {
+  readonly runs: number
+  /** How many there will be should every condition's two runs disagree. */
+  readonly most: number
+}
+
 /** A condition's runs of a case, as its schedule reads them. */
 export interface Scheduled<T> {
   /** The runs that count, in the order they started. */

@@ -27,6 +27,10 @@ export interface FakeRun {
   readonly activation?: readonly Activation[]
   /** The turns it was given, for a trigger run; a full run by default. */
   readonly maxTurns?: number
+  /** Whether its fixture capped its model calls; not by default. */
+  readonly capped?: boolean
+  /** How long its agent ran; a millisecond by default. */
+  readonly durationMs?: number
   /** What its harness printed; nothing by default. */
   readonly transcript?: string
   /** What its fixture's checks found on it; by default they have yet to run. */
@@ -70,7 +74,7 @@ export async function writeFakeRuns(
         model: `${harness}-standard`,
         effort: 'medium',
         startedAt,
-        durationMs: 1,
+        durationMs: run.durationMs ?? 1,
         machine: { name: 'test-machine', cores: 4, load: { start: [0, 0, 0], end: [0, 0, 0] } },
         exitCode: run.exitCode ?? 0,
         completed: true,
@@ -81,6 +85,7 @@ export async function writeFakeRuns(
         ...(run.maxTurns === undefined
           ? {}
           : { trigger: { maxTurns: run.maxTurns, stopped: true } }),
+        ...(run.capped === true ? { cap: { maxCalls: 10, stopped: true } } : {}),
       }
       const opened = skills.map((skill) => ({ skill, file: 'SKILL.md', tool: 'sh' }))
       const dir = await writeRun(runsDir, {

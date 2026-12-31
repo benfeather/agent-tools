@@ -8,7 +8,7 @@ import type { ConditionChoice } from '../src/build-condition.ts'
 import type { Fixture } from '../src/load-fixture.ts'
 import { recordedName, runMaker } from '../src/make-pilot-runs.ts'
 import { fakeHarness, running } from './fake-harness.ts'
-import { greetContext } from './greet-run.ts'
+import { greetContext, steppedClock } from './greet-run.ts'
 import { CONDITIONS, loadGreet } from './harness-fixtures.ts'
 
 const STYLE = join(CONDITIONS, 'greeting-style')
@@ -28,19 +28,6 @@ afterAll(async () => {
 
 /** A choice of condition with nothing planted. */
 const styled: ConditionChoice = { condition: STYLE, plant: [] }
-
-/**
- * A clock a second later each time it is read, so no two runs share a folder.
- *
- * @returns The clock.
- */
-function steppedClock(): () => Date {
-  let seconds = 0
-  return () => {
-    seconds += 1
-    return new Date(Date.UTC(2026, 11, 7, 0, 0, seconds))
-  }
-}
 
 /** A maker under test. */
 interface Making {

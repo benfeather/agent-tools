@@ -30,6 +30,8 @@ export interface AgentOutcome {
   readonly activation: readonly Activation[]
   /** Whether the session's turn limit ended it. */
   readonly stoppedAtLimit: boolean
+  /** Whether a signal cut the session off. */
+  readonly interrupted: boolean
   /** Why the agent could read the rest of the machine, or null when it was sealed. */
   readonly sealRefusal: string | null
 }
@@ -164,6 +166,7 @@ export async function runAgent(
     },
     activation,
     stoppedAtLimit: stopped,
+    interrupted: context.stop?.aborted === true,
     sealRefusal: 'refusal' in sealing ? sealing.refusal : null,
   }
 }

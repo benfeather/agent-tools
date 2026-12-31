@@ -29,7 +29,7 @@ export type RecordedContext = RunContext &
  * any repo, cut loose from the fixture and stripped of the repo's own skills, runs the harness
  * there, sealed off from the rest of the machine where it can be, in a sandbox HOME built from
  * the condition with the fixture's stub tools, writes the run folder, and runs the fixture's
- * checks and counts on a full run's diff, recording what they found there. The clone and sandbox are deleted
+ * checks and counts on the diff of a full run that wasn't interrupted, recording what they found there. The clone and sandbox are deleted
  * afterwards.
  *
  * @param request - What to run.
@@ -79,7 +79,7 @@ export async function runFixture(
       diff: await diffSince(cwd, fixture.commit, context.exec),
     }
     const dir = await writeRun(runsDir, run)
-    if (maxTurns === undefined) {
+    if (maxTurns === undefined && !outcome.interrupted) {
       const { record, diff, activation } = run
       const { registration } = record
       await checkOnce(

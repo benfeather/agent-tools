@@ -55,7 +55,7 @@ export function recordOf(request: RunRequest, session: Session): RunRecord {
   const { fixture, condition, harness, tier, effort, maxTurns } = request
   const { name, skills, words, revisions, instructions } = condition
   const { startedAt, machine, strippedSkillDirs, outcome } = session
-  const { sealRefusal, stoppedAtLimit: stopped } = outcome
+  const { sealRefusal, stoppedAtLimit: stopped, interrupted } = outcome
   return {
     fixture: fixture.name,
     commit: fixture.commit,
@@ -78,5 +78,6 @@ export function recordOf(request: RunRequest, session: Session): RunRecord {
     sealRefusal,
     registration: registrationOf(fixture),
     ...limitOf(maxTurns, fixture.maxCalls, stopped),
+    ...(interrupted ? { interrupted } : {}),
   }
 }

@@ -135,6 +135,27 @@ async function summarise(
   return summary
 }
 
+/**
+ * Tells whether a scorecard would pay a grader to sum up why one of two conditions was preferred.
+ *
+ * @param pair - The conditions.
+ * @param judgements - Every judgement between them.
+ * @param conditionOf - Each run's condition, by run id.
+ * @param asked - The grader's label, and its judgement log's file.
+ * @returns False when neither was preferred or the log holds the summary.
+ */
+export async function needsWhy(
+  pair: readonly [string, string],
+  judgements: readonly Judgement[],
+  conditionOf: ReadonlyMap<string, string>,
+  asked: { readonly grader: string; readonly file: string },
+): Promise<boolean> {
+  const preference = preferenceOf(pair, judgements, conditionOf)
+  if (preference === undefined) return false
+  const file = join(dirname(asked.file), WHY_LOG_FILE)
+  return (await recallWhy(file, asked.grader, whyInput(preference.reasons))) === undefined
+}
+
 /** What a cohort's judging settled. */
 export interface Settled {
   readonly verdicts: readonly KeepVerdict[]

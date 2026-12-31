@@ -57,6 +57,25 @@ describe('a decision case', () => {
     expect(run.transcript).toBe(`${JSON.stringify(THREAD)}\n--turns 2 --carry-on\n`)
   })
 
+  it('never starts an agent whose installed CLI has no hook to hold it to its cap', async () => {
+    const started = join(work, 'started')
+    const supported = { command: ['echo', 'an older CLI'], shows: '--hooks' } as const
+    const tokens = { input: 0, output: 0, cacheRead: 0, cacheWrite: 0 }
+    const harness: Harness = {
+      ...readsThread,
+      ...running('touch "$1"', [started]),
+      turnLimit: {
+        log: 'log',
+        progress: () => ({ calls: 1, callsAgain: false, tokens }),
+        gate: () => ({ files: {}, args: [], program: 'sh', supported }),
+        cut: (stdout) => stdout,
+      },
+    }
+    const run = runGreet(await decisionCase(), join(work, 'runs'), { harness })
+    await expect(run).rejects.toMatchObject({ reason: 'no-turn-limit' })
+    expect(await Bun.file(started).exists()).toBe(false)
+  })
+
   it('shows its checks neither the parent’s credentials nor which condition they check', async () => {
     const hides = 'test -z "$FAKE_TOKEN" && test -s "$EVALS_RUN/diff.patch"'
     const unnamed =

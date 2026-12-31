@@ -106,17 +106,27 @@ export function sessionFiles(session: AgentSession): Readonly<Record<string, str
  *
  * @param session - The session.
  * @param context - The agent's environment, and what runs commands, sealed when the agent is.
- * @throws EvalsError `no-turn-limit` when its program is missing.
+ * @throws EvalsError `no-turn-limit` when the CLI has no such gate or the gate's program is missing.
  */
 async function assertGateRuns(
   session: AgentSession,
   context: Pick<AgentContext, 'exec'> & { readonly sandbox: Sandbox },
 ): Promise<void> {
-  const program = gateOf(session)?.program
-  if (program === undefined) return
+  const gate = gateOf(session)
+  if (gate === undefined) return
+  const { program, supported } = gate
   const { exec, sandbox } = context
   const options = { cwd: session.cwd, env: sandbox.env }
-  const { exitCode } = await exec(['sh', '-c', `command -v ${program}`], options)
+  const [{ exitCode }, help] = await Promise.all([
+    exec(['sh', '-c', `command -v ${program}`], options),
+    exec(supported.command, options),
+  ])
+  if (help.exitCode !== 0 || !help.stdout.includes(supported.shows)) {
+    throw new EvalsError(
+      'no-turn-limit',
+      `${session.harness.name} is held to its turns by a hook, and the installed CLI has no ${supported.shows}`,
+    )
+  }
   if (exitCode !== 0) {
     throw new EvalsError(
       'no-turn-limit',

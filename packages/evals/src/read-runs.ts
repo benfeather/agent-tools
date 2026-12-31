@@ -49,6 +49,7 @@ const RECORD_SCHEMA = z.object({
   }),
   registration: z.string().optional(),
   fingerprint: z.string().optional(),
+  pool: z.string().optional(),
   sealed: z.boolean().optional(),
   trigger: z.object({ maxTurns: z.number() }).optional(),
   cap: z.object({ maxCalls: z.number(), stopped: z.boolean() }).optional(),

@@ -1,7 +1,7 @@
 import { mean } from './averages.ts'
 import { failedEmpty } from './failed-runs.ts'
 import { dollars } from './format-cost.ts'
-import type { JudgementsLeft } from './judgements-left.ts'
+import type { GradingLeft } from './grading-costs.ts'
 import type { RunsSoFar, StoredRun } from './read-runs.ts'
 import { costOf } from './run-cost.ts'
 import { type RunsWanted, SCHEDULE } from './run-schedule.ts'
@@ -77,22 +77,35 @@ function takes(count: number, price: Price): string {
 }
 
 /**
- * Says what the judgements still to be asked for will cost.
+ * Says what the questions still to be put to graders will cost.
  *
- * @param judgements - The judgements.
+ * @param left - The questions.
  * @param runsUsd - The most the runs can cost in dollars, or null when nobody knows.
- * @returns The judgements' cost, and the most of both together where both are known; nothing for none.
+ * @returns Each kind's cost, and the most of all together where every one is known; nothing for none.
  */
-function judgementParts(judgements: JudgementsLeft, runsUsd: number | null): string[] {
-  const { most, costs } = judgements
-  if (most === 0) return []
-  const { usd } = priced({ runs: [], judgements: costs }, { runs: 0, judgements: most })
-  if (usd === null) {
-    return [`at most ${most} judgements, at an unknown cost (no recorded one says), so no total`]
-  }
+function gradingParts(left: GradingLeft, runsUsd: number | null): string[] {
+  const { judgements, summaries } = left
+  const kinds = [
+    { ...judgements, what: 'judgements' },
+    { ...summaries, what: 'summaries of why one side was preferred' },
+  ]
+    .filter(({ most }) => most > 0)
+    .map(({ most, costs, what }) => ({
+      text: `at most ${most} ${what}`,
+      usd: priced({ runs: [], judgements: costs }, { runs: 0, judgements: most }).usd,
+    }))
+  if (kinds.length === 0) return []
+  const total = kinds.reduce<number | null>(
+    (sum, { usd }) => (sum === null || usd === null ? null : sum + usd),
+    runsUsd,
+  )
   return [
-    `at most ${most} judgements, about ${dollars(usd)}`,
-    ...(runsUsd === null ? ['no total'] : [`at most ${dollars(runsUsd + usd)} in all`]),
+    ...kinds.map(({ text, usd }) =>
+      usd === null
+        ? `${text}, at an unknown cost (no recorded one says)`
+        : `${text}, about ${dollars(usd)}`,
+    ),
+    total === null ? 'so no total' : `at most ${dollars(total)} in all`,
   ]
 }
 
@@ -102,18 +115,14 @@ function judgementParts(judgements: JudgementsLeft, runsUsd: number | null): str
  *
  * @param wanted - The runs to make.
  * @param recorded - The recorded runs, of one harness, model and effort.
- * @param judgements - The judgements still to be asked for.
+ * @param left - What graders are still to be asked.
  * @returns One line: the runs' cost and time, the most they can come to, and what set the price, then
- *   the same for the judgements and the most of both together.
+ *   the same for what graders are asked and the most of it all together.
  */
-export function proofForecast(
-  wanted: RunsWanted,
-  recorded: RunsSoFar,
-  judgements: JudgementsLeft,
-): string {
+export function proofForecast(wanted: RunsWanted, recorded: RunsSoFar, left: GradingLeft): string {
   const { runs, most } = wanted
   const price = priceOf(recorded)
-  if (most === 0) return ['no runs', ...judgementParts(judgements, 0)].join('; ')
+  if (most === 0) return ['no runs', ...gradingParts(left, 0)].join('; ')
   return [
     takes(runs, price),
     ...(most === runs ? [] : [`at most ${takes(most, price)}, should each need a third run`]),
@@ -121,7 +130,7 @@ export function proofForecast(
     ...(price.unknown === 0
       ? []
       : [`${price.unknown} of the recorded cost an amount nobody knows, and set no price`]),
-    ...judgementParts(judgements, price.usd === null ? null : most * price.usd),
+    ...gradingParts(left, price.usd === null ? null : most * price.usd),
   ].join('; ')
 }
 

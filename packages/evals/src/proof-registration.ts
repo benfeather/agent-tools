@@ -1,3 +1,4 @@
+import { createHash } from 'node:crypto'
 import { mkdir, readdir, readFile, writeFile } from 'node:fs/promises'
 import { join } from 'node:path'
 import { isDeepStrictEqual } from 'node:util'
@@ -35,6 +36,20 @@ export type RegisteredProof = z.infer<typeof PROOF_SCHEMA>
 
 /** What tells one proof in a runs folder from another: who is compared, and on what. */
 export type ProofKind = Omit<RegisteredProof, 'registeredAt' | 'cases'>
+
+/**
+ * Fingerprints which cases a proof has, in any order, each with all that its registration fixes. Each
+ * of its runs records this, so an edited registration doesn't fit the runs made under the first.
+ *
+ * @param cases - The cases.
+ * @returns A SHA-256 hex digest.
+ */
+export function poolDigest(
+  cases: readonly Pick<RegisteredCase, 'name' | 'registration'>[],
+): string {
+  const members = cases.map(({ name, registration }) => `${name} ${registration}`).toSorted()
+  return createHash('sha256').update(members.join('\n')).digest('hex')
+}
 
 /**
  * Names the file a proof is registered in.

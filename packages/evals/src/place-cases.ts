@@ -1,9 +1,11 @@
-import { baselineDir, poolDigest } from './baseline-store.ts'
+import { baselineDir } from './baseline-store.ts'
 import { type ConditionChoice, withCondition } from './build-condition.ts'
 import { digestStaged, fingerprintOf } from './fingerprint.ts'
-import type { Judging } from './judgements-left.ts'
+import type { Judging } from './case-left.ts'
 import type { Fixture } from './load-fixture.ts'
+import { poolDigest } from './proof-registration.ts'
 import { type CaseSide, type Standing, standingOf } from './proof-runs.ts'
+import { registrationOf } from './registration.ts'
 import type { RunReach } from './run-once.ts'
 
 /** A proof to make: one condition against the baseline over many cases. */
@@ -62,11 +64,14 @@ export function onSide<T>(
   const { harness, tier, effort, runsDir, cases } = proof
   const { fixture, choice, store } = side
   return withCondition(choice, fixture, async (condition) => {
-    const request = { fixture, condition, harness, tier, effort, runsDir, mustSeal: true }
+    const pool = poolDigest(
+      cases.map((each) => ({ name: each.name, registration: registrationOf(each) })),
+    )
+    const request = { fixture, condition, harness, tier, effort, runsDir, pool, mustSeal: true }
     const { skillsDir, skills } = condition
     const staged = await digestStaged({ skillsDir, skills, bin: fixture.bin })
     const own = { ...request, fingerprint: fingerprintOf(request, { staged, cli }) }
-    const dir = store === undefined ? runsDir : baselineDir(store, own, poolDigest(cases))
+    const dir = store === undefined ? runsDir : baselineDir(store, own)
     return use(own, { ...own, runsDir: dir })
   })
 }

@@ -17,6 +17,8 @@ export interface RunRequest {
   readonly runsDir: string
   /** Makes it a trigger run, stopped after this many turns in place of the fixture's cap; undefined for a full run. */
   readonly maxTurns?: number | undefined
+  /** The digest of the registered cases a proof's run is made for; undefined for any other run. */
+  readonly pool?: string
   /** Whether to refuse the run rather than make it unsealed; it is made by default. */
   readonly mustSeal?: boolean
 }
@@ -88,6 +90,7 @@ export function recordOf(request: RunRequest, session: Session): RunRecord {
     registration: registrationOf(fixture),
     cli,
     fingerprint: fingerprintOf(request, { staged: outcome.staged, cli }),
+    ...(request.pool === undefined ? {} : { pool: request.pool }),
     ...limitOf(request, outcome),
     ...(interrupted ? { interrupted } : {}),
   }

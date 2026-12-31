@@ -5,7 +5,7 @@ import { isDeepStrictEqual } from 'node:util'
 import { z } from 'zod'
 
 import { BEHAVIOUR_COUNTS_SCHEMA, type BehaviourCount } from './behaviour-count.ts'
-import { digestFiles, isDir } from './check-files.ts'
+import { digestFiles, digestScripts, isDir } from './check-files.ts'
 import { EvalsError } from './evals-error.ts'
 import type { Exec } from './exec.ts'
 import { decidedByChecks, KEEP_RULE_SCHEMA, type KeepRule } from './keep-rule.ts'
@@ -62,7 +62,7 @@ export interface Fixture {
   /** The fixture's stub tools folder, or undefined when it ships none. */
   readonly bin: string | undefined
   readonly checks: readonly Check[]
-  /** A SHA-256 hex digest of each file in the checks folder that git doesn't ignore, by path relative to it. */
+  /** A digest of each file in the checks folder that git doesn't ignore, by path relative to it. */
   readonly checkFiles: Readonly<Record<string, string>>
   /** The behaviours counted in each run, apart from its score; often none. */
   readonly counts: readonly BehaviourCount[]
@@ -107,6 +107,20 @@ const SCHEMA = z
   })
 
 /**
+ * Digests a fixture's check scripts: with links and executable bits where its keep rule says who
+ * decides, and without in an older fixture, whose registration they would change.
+ *
+ * @param root - The fixture folder.
+ * @param keep - Its keep rule.
+ * @param exec - Runs git.
+ * @returns The digests, by path relative to the checks folder.
+ */
+function digestChecks(root: string, keep: KeepRule, exec: Exec): Promise<Record<string, string>> {
+  const digest = keep.by === undefined ? digestFiles : digestScripts
+  return digest(join(root, FIXTURE_DIRS.checks), exec)
+}
+
+/**
  * Reads a fixture folder: `fixture.json` (repo, commit, checks, behaviour counts, keep rule, whether the
  * grader sees the runs, its headless line, its cap on model calls), `prompt.md`, `rubric.md` (optional where the checks decide), and the optional
  * `thread.json`, `bin/` and `checks/` folders.
@@ -120,15 +134,15 @@ const SCHEMA = z
 export async function loadFixture(dir: string, exec: Exec): Promise<Fixture> {
   const root = resolve(dir)
   try {
-    const [json, prompt, rubric, thread, hasBin, checkFiles] = await Promise.all([
+    const [json, prompt, rubric, thread, hasBin] = await Promise.all([
       readFile(join(root, 'fixture.json'), 'utf8'),
       readFile(join(root, 'prompt.md'), 'utf8'),
       readFile(join(root, 'rubric.md'), 'utf8').catch(() => undefined),
       readThread(root),
       isDir(join(root, FIXTURE_DIRS.bin)),
-      digestFiles(join(root, FIXTURE_DIRS.checks), exec),
     ])
     const { repo, ...stated } = SCHEMA.parse(JSON.parse(json))
+    const checkFiles = await digestChecks(root, stated.keep, exec)
     if (rubric === undefined && !decidedByChecks(stated.keep)) {
       throw new Error('a grader needs rubric.md to judge by')
     }
@@ -159,7 +173,7 @@ export async function loadFixture(dir: string, exec: Exec): Promise<Fixture> {
  * @throws EvalsError `not-registered` when they were.
  */
 export async function assertScriptsUnchanged(fixture: Fixture, exec: Exec): Promise<void> {
-  const now = await digestFiles(join(fixture.dir, FIXTURE_DIRS.checks), exec)
+  const now = await digestChecks(fixture.dir, fixture.keep, exec)
   if (!isDeepStrictEqual(now, fixture.checkFiles)) {
     throw new EvalsError(
       'not-registered',

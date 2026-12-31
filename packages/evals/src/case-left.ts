@@ -3,20 +3,12 @@ import { join } from 'node:path'
 import type { GradingContext } from './grade-cohort.ts'
 import { labelsOf } from './grade-fixture.ts'
 import { graderLabel } from './judge-pairs.ts'
-import { answeredCosts, JUDGEMENT_LOG_FILE, openJudgementLog } from './judgement-log.ts'
-import { decidedByChecks } from './keep-rule.ts'
+import { JUDGEMENT_LOG_FILE, openJudgementLog } from './judgement-log.ts'
 import { type PairChoice, pairsToJudge } from './pairs-to-judge.ts'
 import type { StoredRun } from './read-runs.ts'
 import { registrationOf } from './registration.ts'
 import { SCHEDULE } from './run-schedule.ts'
-
-/** Judgements still to be asked for, and what sets their price. */
-export interface JudgementsLeft {
-  /** The most there can be. */
-  readonly most: number
-  /** What each recorded one cost in dollars, or null when nobody knows. */
-  readonly costs: readonly (number | null)[]
-}
+import { needsWhy } from './why.ts'
 
 /** The pairs of runs a grader judges for a case it decides: every run of one side with each of the other's. */
 export const PAIRS_A_CASE = SCHEDULE.runs ** 2
@@ -30,20 +22,28 @@ export interface CaseRuns {
 /** Who judges a proof's pairs, and where its runs are. */
 export interface Judging extends Pick<GradingContext, 'graderFor' | 'orders'> {
   readonly runsDir: string
+  /** The condition and its baseline. */
+  readonly pair: readonly [string, string]
   /** The harness the runs are made with. */
   readonly harness: string
 }
 
+/** What one case still asks of its grader. */
+export interface CaseLeft {
+  readonly judgements: number
+  readonly summaries: number
+}
+
 /**
- * Counts the judgements a case still needs from its grader.
+ * Counts what a case still needs from its grader.
  *
  * @param one - The case.
  * @param judging - Who judges.
- * @returns How many, less those its log already answers.
+ * @returns The judgements its log doesn't answer, and the summary if there may be one to ask for.
  */
-async function leftOf(one: CaseRuns, judging: Judging): Promise<number> {
+export async function leftOf(one: CaseRuns, judging: Judging): Promise<CaseLeft> {
   const { fixture, runs } = one
-  const { graderFor, harness, runsDir } = judging
+  const { graderFor, harness, runsDir, pair } = judging
   const whole = runs.length === SCHEDULE.runs * 2
   const grader = graderLabel(graderFor(harness))
   const file = join(runsDir, fixture.name, JUDGEMENT_LOG_FILE)
@@ -52,29 +52,13 @@ async function leftOf(one: CaseRuns, judging: Judging): Promise<number> {
   const asked = whole ? judging.orders : (judging.orders ?? 'one')
   const showing = { fixture, labels: labelsOf(runs), log, grader }
   const { pairs, orders } = await pairsToJudge(runs, showing, asked)
-  const answered = pairs.filter((pair) => log.recall({ grader, ...pair }) !== undefined).length
-  return PAIRS_A_CASE * (orders === 'both' ? 2 : 1) - answered
-}
-
-/**
- * Counts the judgements a proof still needs, and finds what they cost so far.
- *
- * @param cases - The proof's cases.
- * @param judging - Who judges.
- * @returns The judgements; none when its checks decide every case.
- */
-export async function judgementsLeft(
-  cases: readonly CaseRuns[],
-  judging: Judging,
-): Promise<JudgementsLeft> {
-  const graded = cases.filter(({ fixture }) => !decidedByChecks(fixture.keep))
-  const [left, costs] = await Promise.all([
-    Promise.all(graded.map((each) => leftOf(each, judging))),
-    Promise.all(
-      graded.map(({ fixture }) =>
-        answeredCosts(join(judging.runsDir, fixture.name, JUDGEMENT_LOG_FILE)),
-      ),
-    ),
-  ])
-  return { most: left.reduce((sum, each) => sum + each, 0), costs: costs.flat() }
+  const answered = pairs.flatMap((each) => {
+    const verdict = log.recall({ grader, ...each })
+    return verdict === undefined ? [] : [{ ...each, ...verdict }]
+  })
+  const judgements = PAIRS_A_CASE * (orders === 'both' ? 2 : 1) - answered.length
+  if (judgements > 0) return { judgements, summaries: 1 }
+  const conditionOf = new Map(runs.map(({ id, record }) => [id, record.condition]))
+  const summed = await needsWhy(pair, answered, conditionOf, { grader, file })
+  return { judgements, summaries: summed ? 1 : 0 }
 }

@@ -2,21 +2,8 @@ import { createHash } from 'node:crypto'
 import { cp, mkdir, rename, stat } from 'node:fs/promises'
 import { join } from 'node:path'
 
-import type { Fixture } from './load-fixture.ts'
 import type { CaseSide } from './proof-runs.ts'
 import type { StoredRun } from './read-runs.ts'
-import { registrationOf } from './registration.ts'
-
-/**
- * Fingerprints which cases are in a pool, in any order, each with all that its registration fixes.
- *
- * @param cases - The cases.
- * @returns A SHA-256 hex digest.
- */
-export function poolDigest(cases: readonly Fixture[]): string {
-  const members = cases.map((each) => `${each.name} ${registrationOf(each)}`).toSorted()
-  return createHash('sha256').update(members.join('\n')).digest('hex')
-}
 
 /**
  * Finds the folder of a store that holds one side's runs of a case: those with its fingerprint,
@@ -25,11 +12,10 @@ export function poolDigest(cases: readonly Fixture[]): string {
  *
  * @param store - The store's folder.
  * @param side - The side.
- * @param pool - The digest of the proof's cases.
  * @returns The folder, a runs folder of its own, which may not exist yet.
  */
-export function baselineDir(store: string, side: CaseSide, pool: string): string {
-  const { fixture, condition, fingerprint } = side
+export function baselineDir(store: string, side: CaseSide): string {
+  const { fixture, condition, fingerprint, pool } = side
   const key = JSON.stringify([pool, condition.name, fingerprint])
   const digest = createHash('sha256').update(key).digest('hex')
   return join(store, `${fixture.name}-${digest.slice(0, 16)}`)

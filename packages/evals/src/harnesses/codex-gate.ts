@@ -1,13 +1,18 @@
 import type { TurnGate } from '../harness.ts'
+import { SAVED_AT } from './codex-calls.ts'
 
 /** The gate's script, by path relative to the sandbox's HOME. */
 const SCRIPT = '.codex/gate.sh'
 
+/** Waives the review of hooks; a CLI without it has no such hooks. */
+const WAIVER = '--dangerously-bypass-hook-trust'
+
 /**
  * Refuses a tool when the model call that asks for it is past the last, going by the session log
- * Codex names in the hook's input. Codex logs a call's tools, then the call's tokens, then what each
- * tool returned, and logs all three before it starts the next tool or call. So a tool belongs to the
- * last call counted while one of that call's tools has yet to return, and to the next one otherwise.
+ * Codex names in the hook's input and counting its calls as `codexCalls` does. Codex logs a call's
+ * tools before it runs them, so a tool belongs to the last call begun while that one is unfinished or
+ * has a tool yet to return, and to the next one otherwise. Input that doesn't name one log, and a
+ * log that is missing or holds nothing of a session, refuse the tool too.
  *
  * @param maxTurns - The calls whose tools may run.
  * @returns A POSIX shell script.
@@ -20,15 +25,31 @@ function gateScript(maxTurns: number): string {
       permissionDecisionReason: 'No more tool calls in this session.',
     },
   })
-  return `log=$(sed -n 's/.*"transcript_path":"\\([^"]*\\)".*/\\1/p')
+  return `input=$(cat)
+case $input in
+  *'"transcript_path":"'*'"transcript_path":"'*) exit 2 ;;
+esac
+log=$(printf '%s\\n' "$input" | sed -n 's/.*"transcript_path":"\\([^"]*\\)".*/\\1/p')
+[ -f "$log" ] && [ -r "$log" ] && [ -s "$log" ] || exit 2
 awk -v max=${maxTurns} '
-/"type":"token_usage_record"/ { calls++; asked = 0; next }
-/"type":"response_item"/ && match($0, /"call_id":"[^"]*"/) {
-  id = substr($0, RSTART, RLENGTH)
-  if ($0 ~ /"type":"[a-z_]*_call_output"/) { if (id in open) { delete open[id]; waiting-- } }
-  else if ($0 ~ /"type":"[a-z_]*_call"/) { if (!(id in open)) { open[id] = 1; waiting++ }; asked = 1 }
+function begin() { if (!open) { calls++; open = 1 } }
+/"type":"response_item"/ { seen = 1 }
+/"timestamp":"${SAVED_AT}"/ { next }
+/"type":"token_usage_record"/ { begin(); open = 0; next }
+/"type":"response_item"/ {
+  id = match($0, /"call_id":"[^"]*"/) ? substr($0, RSTART, RLENGTH) : ""
+  if ($0 ~ /"type":"[a-z_]*_output"/) {
+    if (id in asked) { delete asked[id]; waiting-- }
+    open = 0
+  } else if ($0 ~ /"type":"[a-z_]*_call"/) {
+    begin()
+    if (id != "" && !(id in asked)) { asked[id] = 1; waiting++ }
+  } else if ($0 ~ /"role":"assistant"/ || $0 ~ /"type":"reasoning"/) begin()
 }
-END { if (calls + (asked || !waiting) > max) exit 3 }
+END {
+  if (!seen) exit 2
+  if (calls + !(open || waiting) > max) exit 3
+}
 ' "$log"
 case $? in
   0) ;;
@@ -54,7 +75,8 @@ export function codexGate(maxTurns: number): TurnGate {
       [SCRIPT]: gateScript(maxTurns),
       '.codex/hooks.json': JSON.stringify({ hooks: { PreToolUse: [{ hooks: [hook] }] } }),
     },
-    args: ['--dangerously-bypass-hook-trust'],
+    args: [WAIVER],
+    supported: { command: ['codex', 'exec', '--help'], shows: WAIVER },
     program: 'awk',
   }
 }

@@ -9,7 +9,7 @@ import type { Fixture } from '../src/load-fixture.ts'
 import { fakeGradingContext, fakeGrader, inProcessExec, PREFERRED } from './fake-grader.ts'
 import { type FakeRun, writeFakeRuns } from './fake-runs.ts'
 import { GREET_FIX, loadGreet } from './harness-fixtures.ts'
-import { registerFake } from './registered.ts'
+import { cutCase, eased, registerFake } from './registered.ts'
 
 const PREFERRED_FIX = GREET_FIX.replace('world}!"\n', `world}!" ${PREFERRED}\n`)
 
@@ -100,5 +100,24 @@ describe('a pool of cases', () => {
       [2, 2],
     ])
     expect(cohort?.verdict.keep).toBe(true)
+  })
+
+  it('has no verdict once a losing case is cut from both the pool and its registration', async () => {
+    const [won, lost] = [await graded('won'), await graded('lost')]
+    const also = await graded('also')
+    await registerFake(runsDir, [won, also, lost])
+    await cutCase(runsDir, 'lost')
+    const cohort = await pooled([won, also])
+    expect(cohort?.verdict.keep).toBeNull()
+    expect(cohort?.exploratory).toContain('made for other cases')
+  })
+
+  it('has no verdict once recheck has amended the checks it was registered with', async () => {
+    const cases = [await graded('one'), await graded('two')]
+    await registerFake(runsDir, cases)
+    expect((await pooled(cases))?.verdict.keep).toBe(true)
+    const cohort = await pooled(await eased(runsDir, cases))
+    expect(cohort?.verdict.keep).toBeNull()
+    expect(cohort?.exploratory).toMatch(/checks in one, two/u)
   })
 })

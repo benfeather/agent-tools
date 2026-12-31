@@ -63,6 +63,19 @@ export async function recallWhy(
 }
 
 /**
+ * Lists what each summary in a log cost.
+ *
+ * @param file - The log's file; a missing one holds nothing.
+ * @returns Each one's cost in dollars, or null when its CLI reported none.
+ */
+export async function whyCosts(file: string): Promise<(number | null)[]> {
+  return parseJsonLines(await readFile(file, 'utf8').catch(() => '')).flatMap((line) => {
+    const { success, data } = ENTRY_SCHEMA.safeParse(line)
+    return success ? [data.summary.costUsd] : []
+  })
+}
+
+/**
  * Appends a summary to the log.
  *
  * @param file - The log's file.

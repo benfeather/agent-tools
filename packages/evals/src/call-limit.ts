@@ -2,6 +2,7 @@ import { glob, readFile } from 'node:fs/promises'
 import { join } from 'node:path'
 import { setTimeout as sleep } from 'node:timers/promises'
 
+import { EvalsError } from './evals-error.ts'
 import type { ExecResult } from './exec.ts'
 import type { SessionProgress, TurnLimit, WatchedLimit } from './harness.ts'
 
@@ -49,6 +50,7 @@ async function readLog(limit: WatchedLimit, home: string): Promise<string | unde
  * @param home - Its HOME, which holds the gate's files.
  * @param start - Starts it.
  * @returns How it ended.
+ * @throws EvalsError `no-turn-limit` when its log is missing or shows no call it made.
  */
 async function watched(
   limit: WatchedLimit,
@@ -69,7 +71,7 @@ async function watched(
   while (!ended.signal.aborted) {
     // oxlint-disable-next-line eslint/no-await-in-loop -- each look waits for the one before
     const { calls, callsAgain } = limit.progress((await readLog(limit, home)) ?? '')
-    if (calls >= maxTurns && callsAgain) {
+    if (calls > maxTurns || (calls >= maxTurns && callsAgain)) {
       stop.abort()
       break
     }
@@ -78,8 +80,18 @@ async function watched(
   }
   const result = await running
   const log = await readLog(limit, home)
-  if (log === undefined) return { result, stopped: false, overshot: 0 }
-  const progress = limit.progress(log)
+  const progress = log === undefined ? undefined : limit.progress(log)
+  if (
+    log === undefined ||
+    progress === undefined ||
+    (progress.calls === 0 && result.exitCode === 0)
+  ) {
+    const [why = 'it said nothing'] = result.stderr.trim().split('\n').slice(-1)
+    throw new EvalsError(
+      'no-turn-limit',
+      `the agent left no log that shows its model calls, so none can say it kept to ${maxTurns}; it exited ${result.exitCode}: ${why}`,
+    )
+  }
   return {
     result: { ...result, stdout: limit.cut(result.stdout, log, maxTurns) },
     stopped: stop.signal.aborted || progress.calls > maxTurns,

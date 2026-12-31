@@ -1,4 +1,4 @@
-import { cp, mkdir, mkdtemp, readFile, rm, writeFile } from 'node:fs/promises'
+import { chmod, cp, mkdir, mkdtemp, readFile, rm, symlink, writeFile } from 'node:fs/promises'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 
@@ -6,6 +6,7 @@ import { afterAll, beforeAll, describe, expect, it } from 'vitest'
 
 import { spawnExec } from '../src/exec.ts'
 import { loadFixture } from '../src/load-fixture.ts'
+import { registrationOf } from '../src/registration.ts'
 import { TASKS } from './harness-fixtures.ts'
 
 let broken = ''
@@ -58,6 +59,30 @@ describe('loadFixture', () => {
       reason: 'bad-fixture',
     })
     await expect(withFields('by-grader', fields('grader'))).resolves.toBeDefined()
+  })
+
+  it.each([
+    ['a linked script leads elsewhere', (dir: string) => writeFile(join(dir, '../real'), 'exit 1')],
+    ['a script is made executable', (dir: string) => chmod(join(dir, 'plain'), 0o755)],
+  ])('registers a case anew when %s, and an older fixture as before', async (_, edit) => {
+    const registrations = async (by: object) => {
+      const { dir } = await withFields('scripts', {
+        keep: { baseline: 'none', margin: 0.25, ...by },
+      })
+      const checks = join(dir, 'checks')
+      await rm(checks, { recursive: true, force: true })
+      await mkdir(checks)
+      await writeFile(join(dir, 'real'), 'exit 0')
+      await symlink('../real', join(checks, 'linked'))
+      await writeFile(join(checks, 'plain'), 'exit 0', { mode: 0o644 })
+      const before = registrationOf(await loadFixture(dir, spawnExec))
+      await edit(checks)
+      return [before, registrationOf(await loadFixture(dir, spawnExec))]
+    }
+    const [was, is] = await registrations({ by: 'checks' })
+    expect(is).not.toBe(was)
+    const [wasOld, isOld] = await registrations({})
+    expect(isOld).toBe(wasOld)
   })
 
   it('reads a check that asks', async () => {

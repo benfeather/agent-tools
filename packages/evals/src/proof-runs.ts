@@ -12,6 +12,8 @@ import { type RunsWanted, SCHEDULE, scheduled } from './run-schedule.ts'
 
 /** One condition's side of a case: what its runs are made with, and where they go. */
 export interface CaseSide extends Omit<RunRequest, 'maxTurns'> {
+  /** The digest of the proof's cases, as `poolDigest` gives it. */
+  readonly pool: string
   /** What a run of it is made of, as `fingerprintOf` says it. */
   readonly fingerprint: string
 }
@@ -28,9 +30,17 @@ export interface Standing extends RunsSoFar {
  *
  * @param side - The side.
  * @param runs - The runs recorded under its names.
- * @throws EvalsError `bad-condition` when one isn't.
+ * @throws EvalsError `not-registered` when one was made for other cases or none, and
+ *   `bad-condition` when it is no repeat.
  */
 function assertRepeats(side: CaseSide, runs: readonly StoredRun[]): void {
+  const stray = runs.find(({ record }) => record.pool !== side.pool)
+  if (stray !== undefined) {
+    throw new EvalsError(
+      'not-registered',
+      `${stray.dir} wasn't made for a proof of these cases as they are, so its result could have picked them: restore them, or prove in another runs folder`,
+    )
+  }
   const other = runs.find(
     ({ record }) => record.fingerprint !== side.fingerprint || record.sealed !== true,
   )

@@ -4,12 +4,14 @@ import type { Fixture } from './load-fixture.ts'
 import type { PooledCohort } from './pool.ts'
 import {
   changedSince,
+  poolDigest,
   type ProofKind,
   readProof,
   type RegisteredCase,
   type RegisteredProof,
 } from './proof-registration.ts'
 import { readRunsSoFar, type StoredRun } from './read-runs.ts'
+import { registrationOf, standingRegistration } from './registration.ts'
 
 /**
  * Says what some runs share, or everything they have when they differ.
@@ -23,32 +25,52 @@ function shared(values: readonly string[], whenNone: string): string {
 }
 
 /**
- * Describes a registered case by the runs it has, so that a changed condition, harness version or
- * task shows wherever the runs came from. Checks amended since stand as the run's own registration.
+ * Tells whether a run is one side's of a proof.
  *
- * @param runs - Every run of the case.
+ * @param kind - Which proof.
+ * @param run - The run.
+ * @returns True when it is.
+ */
+function isOf(kind: ProofKind, run: StoredRun): boolean {
+  const { harness, model, effort, condition } = run.record
+  return (
+    harness === kind.harness &&
+    model === kind.model &&
+    effort === kind.effort &&
+    [kind.condition, kind.baseline].includes(condition)
+  )
+}
+
+/**
+ * Describes a registered case by the runs it has, so that a changed condition, harness version or
+ * task shows wherever the runs came from, and so do checks amended or edited since.
+ *
+ * @param runs - The case's runs in the proof.
+ * @param fixture - The case as it stands.
  * @param kind - Which proof.
  * @param was - The case as registered, which stands where there are no runs.
  * @returns The case.
  */
-function asRun(runs: readonly StoredRun[], kind: ProofKind, was: RegisteredCase): RegisteredCase {
-  const made = runs.filter(
-    ({ record }) =>
-      record.harness === kind.harness &&
-      record.model === kind.model &&
-      record.effort === kind.effort,
-  )
+function asRun(
+  runs: readonly StoredRun[],
+  fixture: Fixture,
+  kind: ProofKind,
+  was: RegisteredCase,
+): RegisteredCase {
   const madeAs = (condition: string): string[] =>
-    made
+    runs
       .filter(({ record }) => record.condition === condition)
       .map(({ record }) => (record.sealed === true ? (record.fingerprint ?? 'none') : 'unsealed'))
-  const both = made.filter(({ record }) =>
-    [kind.condition, kind.baseline].includes(record.condition),
-  )
   return {
     name: was.name,
     registration: shared(
-      both.map(({ record }) => record.registration ?? 'none'),
+      [
+        registrationOf(fixture),
+        ...runs.flatMap((run) => [
+          run.record.registration ?? 'none',
+          standingRegistration(run) ?? 'none',
+        ]),
+      ],
       was.registration,
     ),
     condition: shared(madeAs(kind.condition), was.condition),
@@ -70,14 +92,23 @@ async function strayFrom(
   proof: RegisteredProof,
 ): Promise<string | null> {
   const unknown = { registration: '', condition: '', baseline: '' }
-  const cases = await Promise.all(
-    fixtures.map(async ({ name }) => {
+  const found = await Promise.all(
+    fixtures.map(async (fixture) => {
+      const { name } = fixture
       const was = proof.cases.find((each) => each.name === name) ?? { name, ...unknown }
       const { runs } = await readRunsSoFar(join(runsDir, name))
-      return asRun(runs, proof, was)
+      const own = runs.filter((run) => isOf(proof, run))
+      return { own, asMade: asRun(own, fixture, proof, was) }
     }),
   )
-  return changedSince(proof, cases)
+  const change = changedSince(
+    proof,
+    found.map(({ asMade }) => asMade),
+  )
+  if (change !== null) return change
+  const pool = poolDigest(proof.cases)
+  const stray = found.flatMap(({ own }) => own).find(({ record }) => record.pool !== pool)
+  return stray === undefined ? null : `holding ${stray.dir}, which was made for other cases`
 }
 
 /**

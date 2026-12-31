@@ -40,7 +40,12 @@ function heldToTwo(name: string, lines: readonly string[], after: string): Promi
   const limit: WatchedLimit = {
     log: `${name}.jsonl`,
     progress: codexProgress,
-    gate: () => ({ files: {}, args: [], program: 'sh' }),
+    gate: () => ({
+      files: {},
+      args: [],
+      program: 'sh',
+      supported: { command: ['true'], shows: '' },
+    }),
     cut: cutCodexOutput,
   }
   const script = `printf '%s\\n' "$1" > "$2"; ${after}`
@@ -105,11 +110,46 @@ describe('a call Codex makes past its last', () => {
     expect(result.stdout).toBe(`${says('one')}\n${says('two')}\n`)
   })
 
+  it('is cut though it was stopped before its tokens were logged, or before it was logged', async () => {
+    const before = [said('one'), ...TURN, said('two'), ...TURN]
+    const print = `printf '%s\\n' '${says('one')}' '${says('two')}' '${says('two')}'`
+    const kept = `${says('one')}\n${says('two')}\n`
+    const begun = await heldToTwo('begun', [...before, said('two')], print)
+    expect(begun.result.stdout).toBe(kept)
+    expect(begun).toMatchObject({ stopped: true, overshot: 1 })
+    expect((await heldToTwo('unlogged', before, print)).result.stdout).toBe(kept)
+  })
+
+  it('leaves nothing to trust when the log is missing or shows no call', async () => {
+    const run = heldToTwo('elsewhere', TURN, 'rm "$2"; echo done')
+    await expect(run).rejects.toMatchObject({ reason: 'no-turn-limit' })
+    await expect(heldToTwo('odd', ['{"type":"other"}'], 'echo done')).rejects.toMatchObject({
+      reason: 'no-turn-limit',
+    })
+  })
+
+  it.each([
+    ['names no log', '{}'],
+    ['names a null log', '{"transcript_path":null}'],
+    ['names an empty path', '{"transcript_path":""}'],
+    ['is empty', ''],
+  ])('is refused a tool when the hook’s input %s', async (_, input) => {
+    const [script = ''] = Object.values(codexGate(2).files)
+    const { exitCode, stdout } = await spawnExec(['sh', '-c', script], { input, cwd: home })
+    expect(exitCode !== 0 || stdout.includes('deny')).toBe(true)
+  })
+
   it.each([
     ['of the last call, before its tokens are logged', [...TURN, ASKED[0]!], false],
     ['of the last call, while another of its tools runs', [...TURN, ...ASKED], false],
     ['of the call after it, logged or not yet', [...TURN, ...TURN], true],
     ['of the call after it, once logged', [...TURN, ...TURN, ASKED[0]!], true],
+    [
+      'of the call after it, when no tokens were ever logged',
+      [ASKED[0]!, RETURNED, ASKED[0]!, RETURNED, ASKED[0]!],
+      true,
+    ],
+    ['when the log holds nothing of a session', ['{"type":"other"}'], true],
     ['when it can’t read the log', undefined, true],
   ])('is refused a tool: %s', async (_, lines, refused) => {
     const dir = await mkdtemp(join(home, 'gate-'))

@@ -142,7 +142,7 @@ Starts nothing.
 Prints what that many proofs of that many cases each will cost and how long their agents
 will take, at two runs a condition and at three, for each harness, model and effort of the
 decision cases recorded under <runs>. --graded is how many of a proof's cases a grader
-decides (default 0): adds their judgements, in one order each. Starts nothing.
+decides (default 0): adds their judgements, in one order each, and a summary each. Starts nothing.
 
        skill-evals recheck --fixture <dir> --runs <dir>
 

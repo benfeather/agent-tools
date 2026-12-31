@@ -1,7 +1,8 @@
-import { createHash } from 'node:crypto'
-import { readdir, readFile, stat } from 'node:fs/promises'
+import type { Dirent } from 'node:fs'
+import { readdir, stat } from 'node:fs/promises'
 import { join, relative } from 'node:path'
 
+import { digestFile, digestTree } from './digest-tree.ts'
 import { EvalsError } from './evals-error.ts'
 import type { Exec } from './exec.ts'
 
@@ -62,7 +63,29 @@ async function gitIgnored(
 }
 
 /**
- * Digests every file under a folder, at any depth, but those git ignores.
+ * Lists what a folder holds at any depth, less what git ignores.
+ *
+ * @param dir - The folder.
+ * @param exec - Runs git.
+ * @param counts - Says which entries count.
+ * @returns Their paths relative to the folder, in order.
+ */
+async function pathsIn(
+  dir: string,
+  exec: Exec,
+  counts: (entry: Dirent) => boolean,
+): Promise<string[]> {
+  const entries = await readdir(dir, { recursive: true, withFileTypes: true })
+  const found = entries
+    .filter((entry) => counts(entry))
+    .map((entry) => relative(dir, join(entry.parentPath, entry.name)))
+  const ignored = await gitIgnored(dir, found, exec)
+  return found.filter((path) => !ignored.has(path)).toSorted()
+}
+
+/**
+ * Digests every file under a folder, at any depth, but links and those git ignores. Fixtures without
+ * a `by` in their keep rule are registered under this one.
  *
  * @param dir - The folder; a missing one holds no files.
  * @param exec - Runs git.
@@ -71,19 +94,34 @@ async function gitIgnored(
  */
 export async function digestFiles(dir: string, exec: Exec): Promise<Record<string, string>> {
   if (!(await isDir(dir))) return {}
-  const entries = await readdir(dir, { recursive: true, withFileTypes: true })
-  const found = entries
-    .filter((entry) => entry.isFile())
-    .map((entry) => relative(dir, join(entry.parentPath, entry.name)))
-  const ignored = await gitIgnored(dir, found, exec)
-  const files = found.filter((file) => !ignored.has(file)).toSorted()
+  const files = await pathsIn(dir, exec, (entry) => entry.isFile())
   const digests = await Promise.all(
-    files.map(async (file) => {
-      const digest = createHash('sha256')
-        .update(await readFile(join(dir, file)))
-        .digest('hex')
-      return [file, digest] as const
-    }),
+    files.map(async (file) => [file, await digestFile(join(dir, file))] as const),
   )
   return Object.fromEntries(digests)
+}
+
+/**
+ * Digests what a case's checks can run: every file under a folder but those git ignores, with
+ * whether it is executable, and what each link leads to.
+ *
+ * @param dir - The folder; a missing one holds no files.
+ * @param exec - Runs git.
+ * @returns Each file's digest, by path relative to the folder.
+ * @throws EvalsError `command-failed` when git can't tell which files it ignores.
+ */
+export async function digestScripts(dir: string, exec: Exec): Promise<Record<string, string>> {
+  if (!(await isDir(dir))) return {}
+  const paths = await pathsIn(dir, exec, (entry) => entry.isFile() || entry.isSymbolicLink())
+  const digests = await Promise.all(
+    paths.map(async (path): Promise<[path: string, digest: string][]> => {
+      const from = join(dir, path)
+      if (await isDir(from)) return digestTree(from, path)
+      const { mode } = await stat(from)
+      // Only whether it runs, as git keeps it: the rest of a mode is the machine's.
+      const runs = (mode & 0o100) === 0 ? 'file' : 'executable'
+      return [[path, `${runs} ${await digestFile(from)}`]]
+    }),
+  )
+  return Object.fromEntries(digests.flat())
 }

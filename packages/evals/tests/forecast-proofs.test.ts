@@ -7,6 +7,7 @@ import { afterEach, beforeEach, describe, expect, it } from 'vitest'
 import { forecastProofs } from '../src/forecast-proofs.ts'
 import { JUDGEMENT_LOG_FILE, openJudgementLog } from '../src/judgement-log.ts'
 import type { Fixture } from '../src/load-fixture.ts'
+import { recordWhy, WHY_LOG_FILE } from '../src/why-log.ts'
 import { type FakeRun, writeFakeRuns } from './fake-runs.ts'
 import { GREET_FIX, loadGreet } from './harness-fixtures.ts'
 
@@ -70,10 +71,12 @@ describe('forecastProofs', () => {
     const tokens = { input: 1, output: 1, cacheRead: 0, cacheWrite: 0 }
     const usage = { costUsd: 0.05, turns: 1, tokens }
     await log.record({ grader: 'g', a: 'a', b: 'b', input: 'i' }, { verdict, usage })
-    // At most 14 runs at $0.10 and 8 judgements at $0.05.
-    expect(await forecastProofs(runsDir, size)).toMatch(
-      /8 judgements, about \$0\.40.*\$1\.80 in all/u,
-    )
+    expect(await forecastProofs(runsDir, size)).toMatch(/2 summaries [^;]*unknown cost.*no total/u)
+    const whys = join(runsDir, fixture.name, WHY_LOG_FILE)
+    await recordWhy(whys, 'g', 'i', { lines: [], costUsd: 0.25 })
+    // At most 14 runs at $0.10, 8 judgements at $0.05 and 2 summaries at $0.25.
+    const priced = await forecastProofs(runsDir, size)
+    expect(priced).toMatch(/8 judgements, about \$0\.40.*2 summaries .*\$0\.50.*\$2\.30 in all/u)
   })
 
   it('says it has no price when no decision case was run', async () => {

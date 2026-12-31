@@ -2,6 +2,7 @@ import { rm } from 'node:fs/promises'
 
 import { describe, expect, it } from 'vitest'
 
+import { noSeal } from './harness-fixtures.ts'
 import {
   caseOf,
   changingWhen,
@@ -13,6 +14,7 @@ import {
   upgradeCli,
   useProofs,
 } from './proving.ts'
+import { cutCase } from './registered.ts'
 
 useProofs()
 
@@ -26,7 +28,9 @@ describe('the runs a proof counts', () => {
     })
     const apart = { runs: inWork('both-runs') }
     await proving(`${one},${two}`, harness, apart)
-    await expect(proving(two, harness, apart)).rejects.toThrow(/without one/u)
+    await expect(proving(two, harness, apart)).rejects.toMatchObject({
+      reason: 'not-registered',
+    })
     expect(await runsMade()).toBe(made + 8)
   })
 
@@ -78,5 +82,23 @@ describe('the runs a proof counts', () => {
     upgradeCli()
     const upgraded = await proving(dir, harness, { ...shared, runs: inWork('fourth-runs') })
     expect(upgraded.made).toBe(14)
+  })
+
+  it('refuses the rest of a proof whose losing case was cut from its registration too', async () => {
+    const [won, lost] = [await caseOf('won'), await caseOf('lost')]
+    const harness = changingWhen(HAS_SKILL)
+    const { made } = await proving(`${won},${lost}`, harness)
+    await cutCase(inWork('runs'), 'lost')
+    await expect(proving(won, harness)).rejects.toMatchObject({ reason: 'not-registered' })
+    expect(await runsMade()).toBe(made)
+  })
+
+  it('holds a proof to its cases before it has any run', async () => {
+    const [one, two] = [await caseOf('one'), await caseOf('two')]
+    const harness = changingWhen(HAS_SKILL)
+    await expect(proving(`${one},${two}`, harness, {}, noSeal)).rejects.toMatchObject({
+      reason: 'not-sealed',
+    })
+    await expect(proving(two, harness)).rejects.toThrow(/without one/u)
   })
 })

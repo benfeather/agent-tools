@@ -1,37 +1,11 @@
 import { createHash } from 'node:crypto'
-import { readdir, readFile, stat } from 'node:fs/promises'
 import { join } from 'node:path'
 
+import { digestTree, type TreeDigest } from './digest-tree.ts'
 import type { RunRequest } from './describe-run.ts'
 import { EvalsError } from './evals-error.ts'
 import type { Exec } from './exec.ts'
 import type { Harness } from './harness.ts'
-
-/** Each file's permissions and SHA-256 hex digest, by its path. */
-export type TreeDigest = Readonly<Record<string, string>>
-
-/**
- * Digests every file under a folder with its permissions, following links as staging a sandbox does.
- *
- * @param dir - The folder.
- * @param prefix - What its files' paths start with.
- * @returns The files' digests, in path order.
- */
-async function digestTree(dir: string, prefix: string): Promise<[path: string, digest: string][]> {
-  const names = (await readdir(dir)).toSorted()
-  const digests = await Promise.all(
-    names.map(async (name): Promise<[string, string][]> => {
-      const [from, path] = [join(dir, name), `${prefix}/${name}`]
-      const found = await stat(from)
-      if (found.isDirectory()) return digestTree(from, path)
-      const digest = createHash('sha256')
-        .update(await readFile(from))
-        .digest('hex')
-      return [[path, `${(found.mode & 0o777).toString(8)} ${digest}`]]
-    }),
-  )
-  return digests.flat()
-}
 
 /** The folders a sandbox stages. */
 export interface Stageable {

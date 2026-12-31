@@ -1,7 +1,7 @@
 import { join } from 'node:path'
 
-import { answeredCosts, JUDGEMENT_LOG_FILE } from './judgement-log.ts'
-import { PAIRS_A_CASE } from './judgements-left.ts'
+import { PAIRS_A_CASE } from './case-left.ts'
+import { gradingCosts } from './grading-costs.ts'
 import { proofForecast, proofRuns, type ProofsSize } from './proof-forecast.ts'
 import { foldersIn, readRunsSoFar, type RunsSoFar, type StoredRun } from './read-runs.ts'
 
@@ -45,14 +45,15 @@ export async function forecastProofs(runsDir: string, size: ProofsSize): Promise
   }
   const interrupted = Map.groupBy(recorded.interrupted, madeWith)
   const wanted = proofRuns(size)
-  const costs = await Promise.all(
-    names.map((name) => answeredCosts(join(runsDir, name, JUDGEMENT_LOG_FILE))),
-  )
+  const costs = await gradingCosts(runsDir, names)
   // `prove` asks for one order unless told otherwise.
-  const judgements = { most: proofs * graded * PAIRS_A_CASE, costs: costs.flat() }
+  const left = {
+    judgements: { most: proofs * graded * PAIRS_A_CASE, costs: costs.judgements },
+    summaries: { most: proofs * graded, costs: costs.summaries },
+  }
   const lines = [...Map.groupBy(recorded.runs, madeWith)].map(
     ([kind, runs]) =>
-      `${kind}: ${proofForecast(wanted, { runs, interrupted: interrupted.get(kind) ?? [] }, judgements)}`,
+      `${kind}: ${proofForecast(wanted, { runs, interrupted: interrupted.get(kind) ?? [] }, left)}`,
   )
   const deciders =
     graded === 0
@@ -60,6 +61,6 @@ export async function forecastProofs(runsDir: string, size: ProofsSize): Promise
       : `${graded} of them decided by a grader`
   const head = `${proofs} proofs of ${cases} cases each, ${deciders}, two conditions a case`
   return lines.length === 0
-    ? `${head}: ${proofForecast(wanted, recorded, judgements)}`
+    ? `${head}: ${proofForecast(wanted, recorded, left)}`
     : [`${head}:`, ...lines].join('\n')
 }

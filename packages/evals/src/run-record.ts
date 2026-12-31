@@ -116,6 +116,8 @@ export interface RunRecord {
   readonly cli: string
   /** Everything that decided what it could do, as `fingerprintOf` digests it. */
   readonly fingerprint: string
+  /** The digest of the cases registered for the proof it was made for; absent for any other run. */
+  readonly pool?: string
   /**
    * Present on a trigger run alone: one stopped after a few turns to see which skills its agent
    * opens. Its work is unfinished, so it is never graded or counted toward a cohort.

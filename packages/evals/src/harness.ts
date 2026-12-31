@@ -86,6 +86,8 @@ export interface TurnGate {
   readonly files: Readonly<Record<string, string>>
   /** What to add to the command line. */
   readonly args: readonly string[]
+  /** How to tell that the installed CLI has it: a command, and what only such a CLI prints for it. */
+  readonly supported: { readonly command: readonly [string, ...string[]]; readonly shows: string }
   /** The program it runs, which must be on the agent's `PATH`. */
   readonly program: string
 }

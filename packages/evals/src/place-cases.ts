@@ -21,7 +21,7 @@ export interface Proof extends Pick<CaseSide, 'harness' | 'tier' | 'effort' | 'r
 }
 
 /** One condition of one case, before its condition is built. */
-interface Side {
+export interface Side {
   readonly fixture: Fixture
   readonly choice: ConditionChoice
   /** The folder of the store its runs are shared in, or undefined for the proof's own. */
@@ -29,7 +29,7 @@ interface Side {
 }
 
 /** Where a side stands before the proof starts. */
-interface Placed {
+export interface Placed {
   readonly fingerprint: string
   /** By the runs it will count: the shared ones, for a shared side. */
   readonly standing: Standing

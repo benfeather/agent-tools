@@ -8,7 +8,7 @@ import type { Seal } from './seal.ts'
 import type { Thread } from './thread.ts'
 
 /** How a session's agent is sealed. */
-export interface SealRequest {
+export interface SealWanted {
   readonly seal: Seal
   /** A missing folder to make its `/tmp`. */
   readonly tmpDir: string
@@ -36,7 +36,7 @@ export interface AgentSession {
   /** Whether to ask the harness which skills it will load, and refuse a mismatch, before the agent starts. */
   readonly listSkillsFirst: boolean
   /** Hides the rest of the machine from the agent, or undefined to leave it unsealed. */
-  readonly sealing: SealRequest | undefined
+  readonly sealing: SealWanted | undefined
 }
 
 /** What a session reaches outside itself. */

@@ -1,4 +1,5 @@
 #!/usr/bin/env bun
+// fallow-ignore-file unused-file -- run by hand against the installed CLI, as its Usage says
 /**
  * Runs the synthetic fixture on the installed Grok Build under no skills and under one, sealed as a
  * real run is, with a stand-in on localhost for the model, so it costs nothing and needs no key. The

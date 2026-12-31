@@ -26,7 +26,7 @@ const REPLAYED = z.object({ timestamp: z.literal(SAVED_AT) })
 const TEXTS = z.array(z.object({ text: z.string() }))
 
 /** Something the model said, and in which of its calls, from 1. */
-interface Saying {
+export interface Saying {
   readonly call: number
   readonly text: string
 }
@@ -41,8 +41,20 @@ function isAnswer(item: z.infer<typeof ITEM>['payload']): boolean {
   return item.role === 'assistant' || item.type === 'reasoning' || item.type.endsWith('_call')
 }
 
+/** The model calls a session's log shows. */
+export interface LoggedCalls {
+  /** How many were begun, whether or not their usage was logged. */
+  readonly calls: number
+  /** Whether the last asked for tools and each has returned, so another call comes next. */
+  readonly callsAgain: boolean
+  /** Whether the last asked for a tool, returned or not. */
+  readonly lastAsked: boolean
+  readonly usages: readonly z.infer<typeof CODEX_USAGE>[]
+  readonly said: readonly Saying[]
+}
+
 /** Follows a session's log line by line, telling its model calls apart. */
-class CallReader {
+class CallReader implements LoggedCalls {
   /** How many calls were begun, whether or not their usage was logged. */
   calls = 0
   /** Whether the last call asked for a tool, returned or not. */
@@ -103,11 +115,6 @@ class CallReader {
     this.lastAsked = false
   }
 }
-
-/** The model calls a session's log shows. */
-export type LoggedCalls = Readonly<
-  Pick<CallReader, 'calls' | 'callsAgain' | 'lastAsked' | 'usages' | 'said'>
->
 
 /**
  * Splits a session's log into the model's calls by where its lines stand. Codex logs what a call

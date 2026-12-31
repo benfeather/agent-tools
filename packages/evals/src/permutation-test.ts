@@ -33,12 +33,86 @@ function total(counts: readonly number[]): number {
   return counts.reduce((sum, each) => sum + each, 0)
 }
 
-/** The pairs of runs between two groups, and how many of them the first group won. */
-export interface Contest {
-  /** Ties count half. */
-  readonly wins: number
-  /** How many runs each group has. */
-  readonly runs: readonly [number, number]
+/** Two groups' runs, set against each other by who won each pair of them or by an outcome each run had. */
+export type Contest =
+  | {
+      /** The pairs the first group won, ties counting half. */
+      readonly wins: number
+      /** How many runs each group has. */
+      readonly runs: readonly [number, number]
+    }
+  | {
+      /** Each run's outcome from 0 to 1, such as the share of its checks it passed, by group. */
+      readonly outcomes: readonly [readonly number[], readonly number[]]
+    }
+
+/** How far the first group is ahead, from 0 to 1 with 0.5 for level, and in how many ways. */
+interface Standing {
+  readonly share: number
+  readonly ways: number
+}
+
+/**
+ * Counts a contest's runs.
+ *
+ * @param contest - The contest.
+ * @returns How many each group has.
+ */
+export function contestRuns(contest: Contest): readonly [number, number] {
+  if ('runs' in contest) return contest.runs
+  const [first, second] = contest.outcomes
+  return [first.length, second.length]
+}
+
+/**
+ * Swaps a contest's groups.
+ *
+ * @param contest - The contest.
+ * @returns The same one with the second group first.
+ */
+export function reversed(contest: Contest): Contest {
+  if ('outcomes' in contest) return { outcomes: [contest.outcomes[1], contest.outcomes[0]] }
+  const [first, second] = contest.runs
+  return { wins: first * second - contest.wins, runs: [second, first] }
+}
+
+/**
+ * Adds up the outcomes of every group of a size that can be drawn from some runs.
+ *
+ * @param values - The runs' outcomes.
+ * @param size - The group's size.
+ * @returns Each group's total.
+ */
+function groupTotals(values: readonly number[], size: number): number[] {
+  const [head, ...rest] = values
+  if (size === 0) return [0]
+  if (head === undefined) return []
+  return [...groupTotals(rest, size - 1).map((sum) => sum + head), ...groupTotals(rest, size)]
+}
+
+/**
+ * Finds where the first group stands, and where every relabelling of the runs would put it.
+ *
+ * @param contest - The contest.
+ * @returns Its own standing's share, and the standings over all relabellings.
+ */
+function standings(contest: Contest): { readonly own: number; readonly all: readonly Standing[] } {
+  const [first, second] = contestRuns(contest)
+  if ('wins' in contest) {
+    const pairs = first * second
+    const all = arrangementsByWins(first, second).map((ways, wins) => ({
+      share: wins / pairs,
+      ways,
+    }))
+    return { own: contest.wins / pairs, all }
+  }
+  const values = contest.outcomes.flat()
+  const whole = total(values)
+  const shareOf = (sum: number): number => (1 + sum / first - (whole - sum) / second) / 2
+  return {
+    own: shareOf(total(contest.outcomes[0])),
+    all: groupTotals(values, first).map((sum) => ({ share: shareOf(sum), ways: 1 })),
+  }
 }
 
 /**
@@ -50,7 +124,7 @@ const STEPS = 2 ** 14
 /**
  * The one-sided p-value of an exact permutation test over several contests, such as one per
  * fixture: the share of ways to relabel the runs within each contest alone in which the first
- * groups win at least as large a mean share of their pairs. Every contest counts the same,
+ * groups stand at least as far ahead on average: in the share of pairs won, or in mean outcome. Every contest counts the same,
  * whatever its size. Rounding can only raise the p-value, by relabellings a few steps short.
  *
  * @param contests - The contests, at least one.
@@ -59,12 +133,12 @@ const STEPS = 2 ** 14
 export function pooledP(contests: readonly Contest[]): number {
   let ways: ReadonlyMap<number, number> = new Map([[0, 1]])
   let won = 0
-  for (const { wins, runs } of contests) {
-    const pairs = runs[0] * runs[1]
-    won += (wins / pairs) * STEPS
+  for (const contest of contests) {
+    const { own, all } = standings(contest)
+    won += own * STEPS
     const longer = new Map<number, number>()
-    for (const [each, more] of arrangementsByWins(...runs).entries()) {
-      const step = Math.round((each / pairs) * STEPS)
+    for (const { share, ways: more } of all) {
+      const step = Math.round(share * STEPS)
       for (const [sum, count] of ways) {
         longer.set(sum + step, (longer.get(sum + step) ?? 0) + count * more)
       }

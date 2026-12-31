@@ -1,13 +1,15 @@
+import { CHECKED_P, decidingLines } from './format-checks.ts'
 import { countLine } from './format-counts.ts'
 import { percent, score, verdictText } from './format-scorecard.ts'
 import { alphaOf } from './keep-rule.ts'
 import { pValue } from './p-value.ts'
-import type { Both, Pool, PooledCohort, PooledFixture } from './pool.ts'
+import type { Both } from './check-tally.ts'
+import type { Pool, PooledCohort, PooledFixture } from './pool.ts'
 import type { PooledCount } from './pool-counts.ts'
 import type { KeepVerdict } from './scorecard.ts'
 
 /** What a row of the pool's table holds: a fixture's results, or the pool's. */
-type Row = Pick<PooledFixture, 'runs' | 'score' | 'checkPassRates' | 'verdict'>
+type Row = Pick<PooledFixture, 'runs' | 'score' | 'margin' | 'checkPassRates' | 'verdict'>
 
 /**
  * Says what a verdict came to, in a word or two.
@@ -27,12 +29,12 @@ function outcome(verdict: KeepVerdict): string {
  * @returns A Markdown table row.
  */
 function rowText(name: string, row: Row): string {
-  const { runs, score: won, checkPassRates, verdict } = row
+  const { runs, score: won, margin, checkPassRates, verdict } = row
   const cells = [
     name,
     runs.join(' / '),
     `${score(won)} / ${score(won === null ? null : 1 - won)}`,
-    score(won === null ? null : 2 * won - 1),
+    score(margin),
     verdict.p === null ? score(null) : pValue(verdict.p),
     checkPassRates.map((rate) => percent(rate)).join(' / '),
     outcome(verdict),
@@ -100,6 +102,7 @@ function section(cohort: PooledCohort, pool: Pool): string {
     '',
     verdictText(verdict),
     ...carriedLines(cohort),
+    ...decidingLines(cohort, [pool.condition, pool.keep.baseline]),
     ...stopped.map(
       (fixture) =>
         `- The grader stopped on ${fixture}. Rerun the pool once it is back to ask for the skipped judgements`,
@@ -118,10 +121,13 @@ function section(cohort: PooledCohort, pool: Pool): string {
 export function formatPool(pool: Pool): string {
   const { fixtures, condition, keep, rechecked, cohorts } = pool
   const { baseline, margin } = keep
+  const checked = cohorts.some((cohort) =>
+    cohort.fixtures.some(({ checks }) => checks !== undefined),
+  )
   const head = [
     `# ${condition} against ${baseline}, pooled over ${fixtures.join(', ')}`,
     '',
-    `Score: share of pairwise wins, ties half; pooled, the mean of the fixtures' scores, each counting the same whatever its runs. Keep: checks no worse than ${baseline}, and at least ${margin} ahead in mean score, with p at most ${alphaOf(keep)}. p: the share of ways to relabel the runs, within each fixture alone, that put ${condition} as far ahead.`,
+    `Score: share of pairwise wins, ties half; pooled, the mean of the fixtures' scores, each counting the same whatever its runs. ${checked ? `Where a fixture's checks decide it has no score, and its margin is in check pass rate. ${CHECKED_P} ` : ''}Keep: checks no worse than ${baseline}, and at least ${margin} ahead in mean margin, with p at most ${alphaOf(keep)}. p: the share of ways to relabel the runs, within each fixture alone, that put ${condition} as far ahead.`,
     ...(rechecked.length === 0
       ? []
       : [

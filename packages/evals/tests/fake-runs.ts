@@ -2,9 +2,11 @@ import { mkdir } from 'node:fs/promises'
 import { join } from 'node:path'
 
 import type { Activation } from '../src/activation-log.ts'
+import { recordFirstChecks } from '../src/check-record.ts'
 import type { Fixture } from '../src/load-fixture.ts'
 import { registrationOf } from '../src/registration.ts'
 import { type RunRecord, writeRun } from '../src/run-record.ts'
+import type { CheckResult } from '../src/run-checks.ts'
 import { EMPTY_TRANSCRIPT } from '../src/transcript.ts'
 
 /** A run to record: its condition and change, the rest defaulted. */
@@ -27,6 +29,8 @@ export interface FakeRun {
   readonly maxTurns?: number
   /** What its harness printed; nothing by default. */
   readonly transcript?: string
+  /** What its fixture's checks found on it; by default they have yet to run. */
+  readonly results?: readonly CheckResult[]
 }
 
 /**
@@ -79,13 +83,17 @@ export async function writeFakeRuns(
           : { trigger: { maxTurns: run.maxTurns, stopped: true } }),
       }
       const opened = skills.map((skill) => ({ skill, file: 'SKILL.md', tool: 'sh' }))
-      await writeRun(runsDir, {
+      const dir = await writeRun(runsDir, {
         record,
         activation: run.activation ?? opened,
         transcript: run.transcript ?? '',
         stderr: '',
         diff,
       })
+      if (run.results === undefined) return
+      const { registration } = record
+      const { results } = run
+      await recordFirstChecks(dir, { at: startedAt, registration, amendment: null, results })
     }),
   )
 }

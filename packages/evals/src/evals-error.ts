@@ -4,6 +4,7 @@ export type EvalsReason =
   | 'bad-condition'
   | 'no-credential'
   | 'command-failed'
+  | 'not-installed'
   | 'no-runs'
   | 'many-cohorts'
   | 'bad-run'
@@ -17,7 +18,7 @@ export type EvalsReason =
   | 'interrupted'
   | 'not-sealed'
 
-/** The harness could not run: an input is unreadable, a credential is missing, git failed, or a grader gave no answer to a check. */
+/** The harness could not run: an input is unreadable, a credential or a program is missing, git failed, or a grader gave no answer to a check. */
 export class EvalsError extends Error {
   readonly reason: EvalsReason
 

@@ -146,6 +146,8 @@ export interface ThreadReplay {
 /** A headless agent CLI, as the runner drives it. One adapter per harness. */
 export interface Harness {
   readonly name: string
+  /** The npm package that installs its CLI, for whoever lacks it. */
+  readonly npmPackage?: string
   readonly models: Readonly<Record<Tier, string>>
   readonly home: HomeLayout
   readonly skillMention: SkillMention

@@ -1,3 +1,5 @@
+import { EvalsError } from './evals-error.ts'
+
 /** How to run a command: its folder, its whole environment, its input, and how long it may take. */
 export interface ExecOptions {
   readonly cwd?: string
@@ -26,8 +28,14 @@ export type Exec = (command: readonly string[], options?: ExecOptions) => Promis
  * @param command - The program and its arguments.
  * @param options - Folder, environment, input and timeout.
  * @returns Its exit code and output; that of a timed-out or killed command is non-zero.
+ * @throws EvalsError `not-installed` when the program isn't on the PATH.
  */
 export const spawnExec: Exec = async (command, options = {}) => {
+  const [program = ''] = command
+  const path = options.env?.['PATH'] ?? Bun.env['PATH']
+  if (Bun.which(program, path === undefined ? {} : { PATH: path }) === null) {
+    throw new EvalsError('not-installed', `${program} isn't on the PATH: install it`)
+  }
   const child = Bun.spawn([...command], {
     stdin: options.input === undefined ? 'ignore' : new TextEncoder().encode(options.input),
     stdout: 'pipe',

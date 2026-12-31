@@ -207,6 +207,20 @@ async function findCredential(
 }
 
 /**
+ * Refuses a harness that has nothing to authenticate with, before anything is asked of its CLI.
+ *
+ * @param harness - The harness.
+ * @param parentEnv - The parent environment.
+ * @throws EvalsError `no-credential` when the parent has no credential variable or login file.
+ */
+export async function assertCredential(
+  harness: Harness,
+  parentEnv: SandboxRequest['parentEnv'],
+): Promise<void> {
+  await findCredential(harness, parentEnv)
+}
+
+/**
  * Builds a HOME holding only the condition's skills and instructions, laid out where the
  * harness reads them, and an environment that keeps the parent's tools and credential but
  * none of its config, session or HOME. Skills are copied with symlinks resolved, so every

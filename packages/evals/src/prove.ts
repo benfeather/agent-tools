@@ -1,7 +1,7 @@
 import { join } from 'node:path'
 
 import { borrowRuns } from './baseline-store.ts'
-import { cliVersion } from './fingerprint.ts'
+import { cliVersion } from './cli-version.ts'
 import { inSequence } from './in-sequence.ts'
 import { onSide, type PlacedCase, placedCase, type Proof } from './place-cases.ts'
 import { costLine } from './proof-cost.ts'

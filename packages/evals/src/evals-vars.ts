@@ -6,4 +6,6 @@ export const EVALS_VARS = {
   fixture: 'EVALS_FIXTURE',
   /** The folder of the run being checked, to checks only: it is written once the agent is done. */
   run: 'EVALS_RUN',
+  /** What that run said and did, as JSON whichever harness made it, to checks only. */
+  account: 'EVALS_ACCOUNT',
 } as const

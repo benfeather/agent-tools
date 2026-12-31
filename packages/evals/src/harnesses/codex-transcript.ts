@@ -12,15 +12,15 @@ const ITEM = z.looseObject({ type: z.string(), command: z.string().optional() })
 
 const ITEM_COMPLETED = z.object({ type: z.literal('item.completed'), item: ITEM })
 
-const TURN_COMPLETED = z.object({
-  type: z.literal('turn.completed'),
-  usage: z.object({
-    input_tokens: z.number(),
-    cached_input_tokens: z.number(),
-    cache_write_input_tokens: z.number().default(0),
-    output_tokens: z.number(),
-  }),
+/** The tokens some model calls used, as Codex reports them everywhere. */
+export const CODEX_USAGE = z.object({
+  input_tokens: z.number(),
+  cached_input_tokens: z.number(),
+  cache_write_input_tokens: z.number().default(0),
+  output_tokens: z.number(),
 })
+
+const TURN_COMPLETED = z.object({ type: z.literal('turn.completed'), usage: CODEX_USAGE })
 
 /** Items that are the model talking, not calling a tool. */
 const MESSAGES = new Set(['agent_message'])
@@ -43,12 +43,12 @@ function toToolCall(item: z.infer<typeof ITEM>): ToolCall {
 }
 
 /**
- * Adds up the token counts of every completed turn, splitting cached input out.
+ * Adds up token counts, splitting cached input out.
  *
- * @param usages - Each turn's usage.
- * @returns The run's tokens.
+ * @param usages - The counts.
+ * @returns Their sum.
  */
-function sumTokens(usages: readonly z.infer<typeof TURN_COMPLETED>['usage'][]): Tokens {
+export function sumTokens(usages: readonly z.infer<typeof CODEX_USAGE>[]): Tokens {
   return usages.reduce<Tokens>(
     (sum, usage) => ({
       input: sum.input + usage.input_tokens - usage.cached_input_tokens,

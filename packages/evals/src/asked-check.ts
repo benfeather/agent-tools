@@ -1,8 +1,6 @@
-import { glob, readFile } from 'node:fs/promises'
-import { join } from 'node:path'
-
 import { z } from 'zod'
 
+import { type AskedRun, askedText } from './asked-text.ts'
 import { EvalsError } from './evals-error.ts'
 import type { Answer } from './grader-answer.ts'
 import type { Harness } from './harness.ts'
@@ -46,19 +44,6 @@ export interface AskContext extends JudgeContext {
    * result never depends on how or where a run was graded.
    */
   readonly askedGraderFor: (harness: string) => Harness
-}
-
-/**
- * Reads the text a check asks about.
- *
- * @param pattern - The check's file, or a glob pattern for several.
- * @param cwd - The run's worktree.
- * @returns The files' text, in the order of their names; blank when the run left none.
- */
-async function textOf(pattern: string, cwd: string): Promise<string> {
-  const files = await Array.fromAsync(glob(pattern, { cwd }))
-  const texts = await Promise.all(files.toSorted().map((file) => readFile(join(cwd, file), 'utf8')))
-  return texts.join('\n\n')
 }
 
 /**
@@ -127,7 +112,7 @@ async function majorityOf(
  * left no such text.
  *
  * @param check - The check.
- * @param run - The run's worktree, and the harness that made it.
+ * @param run - The run.
  * @param context - Commands, clock, parent environment and who answers.
  * @returns The check's outcome, with how the asks split.
  * @throws EvalsError `grader-failed` when the grader can't answer, so that its failure is never
@@ -135,11 +120,11 @@ async function majorityOf(
  */
 export async function askCheck(
   check: AskedCheck,
-  run: { readonly cwd: string; readonly harness: string },
+  run: AskedRun,
   context: AskContext,
 ): Promise<AskedResult> {
-  const { name, of, ask: questions } = check
-  const text = await textOf(of, run.cwd)
+  const { name, ask: questions } = check
+  const text = await askedText(check, run)
   if (text.trim() === '') return { name, passed: false, grader: null, costUsd: 0, answers: [] }
   const grader = context.askedGraderFor(run.harness)
   const input = askInput(questions, text)

@@ -1,9 +1,9 @@
 import { join } from 'node:path'
 
 import type { Scorecard } from './cohort.ts'
-import { type CohortRuns, gradeCohort, type GradingContext } from './grade-cohort.ts'
+import type { GradingContext } from './grade-cohort.ts'
+import { gradeCohorts } from './grade-cohorts.ts'
 import { narrowToPair } from './grade-pair.ts'
-import { inSequence } from './in-sequence.ts'
 import type { Fixture } from './load-fixture.ts'
 import type { StoredRun } from './read-runs.ts'
 import { rechecksOf } from './rechecks.ts'
@@ -14,24 +14,6 @@ import { writeScorecard } from './write-scorecard.ts'
 export interface GradedFixture {
   readonly scorecard: Scorecard
   readonly report: string
-}
-
-/**
- * Groups runs into cohorts of one harness, model and effort, in the order each first ran.
- *
- * @param runs - Every run of the fixture.
- * @returns The cohorts.
- */
-export function cohortsOf(runs: readonly StoredRun[]): CohortRuns[] {
-  const cohorts = new Map<string, [StoredRun, ...StoredRun[]]>()
-  for (const run of runs) {
-    const { harness, model, effort } = run.record
-    const key = JSON.stringify([harness, model, effort])
-    const cohort = cohorts.get(key)
-    if (cohort === undefined) cohorts.set(key, [run])
-    else cohort.push(run)
-  }
-  return [...cohorts.values()]
 }
 
 /**
@@ -58,7 +40,7 @@ export function labelsOf(runs: readonly StoredRun[]): string[] {
  * Runs are graded in cohorts of one harness, model and effort; within each, every run's
  * recorded check results are read, or its checks run once and recorded when it has none, and the
  * grader picked for its harness judges each cross-condition pair of runs, blinded, in the
- * context's orders. Each judgement goes to the fixture's judgement log as it is made, and a rerun
+ * context's orders, unless the keep rule leaves it to the checks. Each judgement goes to the fixture's judgement log as it is made, and a rerun
  * reuses those that didn't fail. A grader that fails too many judgements
  * in a row, as on a usage limit, is stopped: its cohorts' remaining judgements are skipped, and
  * the other grader's cohorts are graded. Given a pair of conditions, only their runs are graded
@@ -90,9 +72,14 @@ export async function gradeFixture(
     registration,
     keep: graded.fixture.keep,
     rechecks: rechecksOf(graded.runs),
-    cohorts: await inSequence(cohortsOf(graded.runs), (cohort) =>
-      gradeCohort(cohort, { fixture: graded.fixture, labels, registration, log, stops, context }),
-    ),
+    cohorts: await gradeCohorts(graded.runs, {
+      fixture: graded.fixture,
+      labels,
+      registration,
+      log,
+      stops,
+      context,
+    }),
   }
   return { scorecard, report: await writeScorecard(dir, scorecard, pair) }
 }

@@ -6,7 +6,7 @@ import { afterAll, beforeAll, describe, expect, it } from 'vitest'
 
 import { buildSandbox, settleFiles } from '../src/build-sandbox.ts'
 import { spawnExec } from '../src/exec.ts'
-import { claude, claudeGrader, lean } from '../src/harnesses/claude.ts'
+import { claude, lean } from '../src/harnesses/claude.ts'
 import { parseClaudeBuiltins } from '../src/harnesses/claude-transcript.ts'
 import { type Condition, loadCondition } from '../src/load-condition.ts'
 import { CONDITIONS } from './harness-fixtures.ts'
@@ -111,7 +111,7 @@ describe.skipIf(Bun.which('claude') === null)('the installed claude in a settled
     async () => {
       const empty = join(root, 'lean-condition')
       await mkdir(empty)
-      const grader = lean(claudeGrader)
+      const grader = lean(claude)
       const transcript = await startedUnder(await loadCondition(empty), 'lean', grader)
       expect(transcript).toMatch(/"tools":\s*\[\s*\]/u)
     },

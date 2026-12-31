@@ -1,5 +1,10 @@
+import { readFile } from 'node:fs/promises'
+import { join } from 'node:path'
+
 import { z } from 'zod'
 
+import { passOver } from './pass-over.ts'
+import { RUN_FILES } from './run-record.ts'
 import { parseJsonLines } from './transcript.ts'
 
 /** A shell command a run ran, and how it ended. */
@@ -19,6 +24,10 @@ export interface RunAccount {
   readonly commands: readonly RanCommand[]
 }
 
+const NO_RESULT = 'no result'
+
+const LEFT_RUNNING = 'left running'
+
 const CLAUDE_MESSAGE = z.object({
   type: z.enum(['assistant', 'user']),
   message: z.object({ content: z.array(z.unknown()) }),
@@ -36,6 +45,14 @@ const CLAUDE_ANSWER = z.object({
   is_error: z.boolean().default(false),
   content: z.union([z.string(), z.array(z.looseObject({ text: z.string().default('') }))]),
 })
+
+/** Grok's answer to a command, which it writes as JSON and never marks as an error. */
+const GROK_ANSWER = z.union([
+  z
+    .object({ type: z.literal('Bash'), exit_code: z.number() })
+    .transform((answer) => `exit ${answer.exit_code}`),
+  z.object({ type: z.literal('BackgroundTaskStarted') }).transform(() => LEFT_RUNNING),
+])
 
 const CLAUDE_REPLY = z
   .object({ type: z.literal('result'), result: z.string() })
@@ -58,8 +75,6 @@ const CODEX_REPLY = z
   .transform(({ item }) => item.text)
 
 const REPLY = z.union([CLAUDE_REPLY, CODEX_REPLY])
-
-const NO_RESULT = 'no result'
 
 /** The {@link RanCommand.outcome} of a command its harness refused, which never ran. */
 export const REFUSED = 'refused'
@@ -86,7 +101,7 @@ function matching<T>(items: readonly unknown[], schema: z.ZodType<T>): T[] {
 }
 
 /**
- * Reads how a command ended from Claude Code's answer to it.
+ * Reads how a command ended from Claude Code's answer to it, or Grok's in the same shape.
  *
  * @param answer - The command's tool result.
  * @returns Its {@link RanCommand.outcome}.
@@ -98,11 +113,13 @@ function outcomeOf(answer: z.infer<typeof CLAUDE_ANSWER>): string {
     const code = EXIT_CODE.exec(text)?.groups?.['code']
     return code === undefined ? REFUSED : `exit ${code}`
   }
-  return STILL_RUNNING.test(text) ? 'left running' : 'exit 0'
+  const [grok] = matching(parseJsonLines(text), GROK_ANSWER)
+  if (grok !== undefined) return grok
+  return STILL_RUNNING.test(text) ? LEFT_RUNNING : 'exit 0'
 }
 
 /**
- * Lists the shell commands in a Claude Code transcript, in order.
+ * Lists the shell commands in a Claude Code or Grok transcript, in order.
  *
  * @param events - The transcript's events.
  * @returns The commands.
@@ -135,4 +152,20 @@ export function readAccount(transcript: string): RunAccount {
     reply: matching(events, REPLY).at(-1) ?? null,
     commands: [...claudeCommands(events), ...codexCommands],
   }
+}
+
+/**
+ * Reads what a run said and did.
+ *
+ * @param dir - The run folder.
+ * @returns Its account, empty when it left no transcript.
+ */
+export async function accountOf(dir: string): Promise<RunAccount> {
+  const transcript = await readFile(join(dir, RUN_FILES.transcript), 'utf8').catch(
+    (error: unknown) => {
+      passOver(error, 'ENOENT')
+      return ''
+    },
+  )
+  return readAccount(transcript)
 }

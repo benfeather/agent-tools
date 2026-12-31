@@ -21,7 +21,7 @@ import { parseArgs } from 'node:util'
 import { z } from 'zod'
 
 import { GRADER_TIMEOUT_MS } from '../src/harnesses/all.ts'
-import { claudeGrader, lean } from '../src/harnesses/claude.ts'
+import { claude, lean } from '../src/harnesses/claude.ts'
 import { judge } from '../src/judge.ts'
 import { machine } from '../src/machine.ts'
 import { parseJsonLines } from '../src/transcript.ts'
@@ -136,7 +136,7 @@ async function ask(each: Recorded): Promise<void> {
     if (options?.input !== undefined) printed = result.stdout
     return result
   }
-  const base = call === 'lean' ? lean(claudeGrader) : claudeGrader
+  const base = call === 'lean' ? lean(claude) : claude
   const { verdict, usage } = await judge(
     each.input,
     { ...base, models: { ...base.models, standard: each.model } },

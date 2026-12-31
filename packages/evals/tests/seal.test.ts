@@ -5,7 +5,7 @@ import { join } from 'node:path'
 import { afterAll, beforeAll, describe, expect, it } from 'vitest'
 
 import { type Exec, spawnExec } from '../src/exec.ts'
-import { whyUnsealed } from '../src/run-fixture.ts'
+import { whyUnsealed } from '../src/why-unsealed.ts'
 import { bubblewrapSeal, type SealRequest } from '../src/seal.ts'
 import { fakeHarness } from './fake-harness.ts'
 
@@ -50,6 +50,19 @@ describe.skipIf(process.platform !== 'linux')('bubblewrapSeal on Linux', () => {
     )
     if ('refusal' in sealing) throw new Error(sealing.refusal)
     expect((await sealing.exec(['tool'])).stdout).toBe('tool\n')
+  })
+
+  it('lets a shell find the program by name, though its folder on PATH is hidden', async () => {
+    const [bin, folder, real] = ['profile', 'finds', 'tool.js'].map((name) => join(scratch, name))
+    await Promise.all([mkdir(bin!), mkdir(folder!)])
+    await writeFile(real!, '#!/bin/sh\necho found\n', { mode: 0o755 })
+    await symlink(real!, join(bin!, 'tool'))
+    const env = { PATH: `${bin}:${PATH}` }
+    const sealing = await bubblewrapSeal('linux')(
+      request({ folders: [folder!], tmpDir: folder!, program: 'tool', env }),
+    )
+    if ('refusal' in sealing) throw new Error(sealing.refusal)
+    expect(await sealing.exec(['sh', '-c', 'tool'])).toMatchObject({ stdout: 'found\n' })
   })
 
   it('shows a program and a file of TLS roots that lie in the store, as NixOS keeps them', async () => {

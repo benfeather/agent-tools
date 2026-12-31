@@ -34,9 +34,10 @@ CODEX_ACCESS_TOKEN for codex, XAI_API_KEY for grok. Without one, codex and grok
 run on their CLI's own login. On Linux the agent is sealed: it sees its clone, its
 HOME and its programs, and nothing else of the machine. Elsewhere, or without
 bwrap, the run is made unsealed, and says so on stderr and in run.json.
---trigger makes a trigger run, for claude alone: the agent is stopped after that
+--trigger makes a trigger run: the agent is stopped after that
 many turns, and activation.json says which skills it had opened. run.json marks it,
-and scorecard leaves it out.
+and scorecard leaves it out. A signal stops the agent and records the run as interrupted,
+which no scorecard grades.
 
        skill-evals seal --harness <harness>
 
@@ -78,10 +79,30 @@ above, then applies the keep rule to the mean of their scores, with the runs rel
 only within their fixture, and pools the behaviour counts of one name. Each fixture
 counts the same, however many runs it has, and all must share one keep rule. Prints
 each fixture's row and the pooled one, and writes pool-<condition>-vs-<baseline> files
-in <runs>, over the pair's pool before.
+in <runs>, over the pair's pool before. Cases whose keep rule says who decides get a
+verdict only as the proof prove registered in <runs>: any other pool of them is marked
+exploratory, has no verdict, and goes to pool-…-exploratory files.
 A grader that fails 3 judgements in a row, as on a usage limit, is stopped and its
 remaining judgements skipped; the other grader's cohorts are still graded, and the
 command exits 1. Rerun it later to ask only for the skipped and failed judgements.
+
+       skill-evals prove --cases <dir>,<dir>... --condition <name|dir> --runs <dir>
+                         [--baselines <dir>] [--harness <harness>] [--tier <tier>]
+                         [--effort <effort>] [--skills <dir>] [--commit <rev>] [--as <name>]
+                         [--plant <skill-dir>]... [--instruct <line>]
+                         [--grader <harness>:<model>] [--lean] [--orders ...]
+
+Proves a condition against its cases' baseline. Says first how many runs are still to
+make and what they will cost, then makes them one after another and prints one verdict
+over all the cases, as scorecard --pool does. Each condition of a case gets two runs,
+and a third where its checks decide and the two differ on one. Recorded runs count, so
+a proof cut short goes on where it stopped. Each case's keep rule must say who decides:
+"by": "checks", which asks no grader, or "by": "grader". --baselines keeps the
+baseline's runs in a folder other proofs of the same cases borrow from. Registers the
+cases, their schedule and what their runs are made of in the runs folder before the
+first run; refuses other cases there later, runs of another version of the condition or
+of the harness's CLI, and an agent it can't seal. Defaults to claude, standard and
+medium. Stops at a run that failed.
 
        skill-evals pilot --fixture <dir> --runs <dir> [--condition <name|dir>]
                          [--count <runs>] [--margin <margin>]
@@ -115,6 +136,14 @@ few verdicts could be read; rerun it to ask only for the judgements still missin
 Prints what that many more runs and judgements of the fixture will cost, at the mean
 cost of those recorded under <runs>/<fixture>/, or that none there gives a price.
 Starts nothing.
+
+       skill-evals forecast --proofs <number> --cases <number> --runs <dir>
+                            [--graded <number>]
+
+Prints what that many proofs of that many cases each will cost and how long their agents
+will take, at two runs a condition and at three, for each harness, model and effort of the
+decision cases recorded under <runs>. --graded is how many of a proof's cases a grader
+decides (default 0): adds their judgements, in one order each, and a summary each. Starts nothing.
 
        skill-evals recheck --fixture <dir> --runs <dir>
 

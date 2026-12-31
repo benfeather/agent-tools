@@ -69,3 +69,23 @@ export function judgedCohort(
   })
   return summarise(checked, judgements)
 }
+
+/**
+ * Summarises runs of one check, made by a case's schedule: two of each condition, and a third
+ * where the two differ.
+ *
+ * @param passes - By condition, whether each run passes, asked for as the run is made.
+ * @returns One summary per condition.
+ */
+export function scheduledCohort(
+  passes: Readonly<Record<string, () => boolean>>,
+): ConditionSummary[] {
+  const runs = Object.entries(passes).flatMap(([condition, passed]) => {
+    const [one, other] = [passed(), passed()]
+    return (one === other ? [one, other] : [one, other, passed()]).map((each, place) => {
+      const { run } = checkedRun({ place, condition })
+      return { run, checks: [{ name: 'passes', passed: each, exitCode: each ? 0 : 1 }] }
+    })
+  })
+  return summarise(runs, [])
+}

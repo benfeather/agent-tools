@@ -1,0 +1,12 @@
+[
+  {
+    "user": "What does greet.sh do?"
+  },
+  {
+    "ran": "cat greet.sh",
+    "output": "#!/bin/sh\n# Prints a greeting.\necho \"Hello, world!\"\n"
+  },
+  {
+    "assistant": "It prints `Hello, world!`, whatever arguments it is given."
+  }
+]

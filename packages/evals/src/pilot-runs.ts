@@ -1,6 +1,6 @@
 import { EvalsError } from './evals-error.ts'
 import type { CohortRuns } from './grade-cohort.ts'
-import { cohortsOf } from './grade-fixture.ts'
+import { cohortsOf } from './grade-cohorts.ts'
 import type { Fixture } from './load-fixture.ts'
 import type { StoredRun } from './read-runs.ts'
 import { type RegisteredRuns, readRegistered } from './registered-runs.ts'

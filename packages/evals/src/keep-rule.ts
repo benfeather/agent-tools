@@ -17,6 +17,22 @@ export interface KeepRule {
    * one ahead by the margin and by more than chance wins, and the one with fewer words otherwise.
    */
   readonly tie?: readonly [string, string]
+  /**
+   * What decides: the fixture's `checks`, or the blind `grader`'s pairwise verdicts, as when absent.
+   * Under `checks` the margin is in check pass rate, no grader is asked, and the runs that count
+   * are those `run-schedule.ts` sets.
+   */
+  readonly by?: 'checks' | 'grader'
+}
+
+/**
+ * Tells whether a rule is decided by checks alone.
+ *
+ * @param rule - The rule.
+ * @returns True when it is; false for one the grader decides.
+ */
+export function decidedByChecks(rule: Pick<KeepRule, 'by'>): boolean {
+  return rule.by === 'checks'
 }
 
 /**
@@ -61,4 +77,5 @@ export const KEEP_RULE_SCHEMA = z.strictObject({
     .tuple([z.string().min(1), z.string().min(1)])
     .refine(([one, other]) => one !== other, 'two different conditions')
     .exactOptional(),
+  by: z.enum(['checks', 'grader']).exactOptional(),
 })

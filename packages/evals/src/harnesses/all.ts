@@ -1,6 +1,6 @@
 import { EvalsError } from '../evals-error.ts'
 import type { Harness } from '../harness.ts'
-import { claude, claudeGrader, lean, leanAsker } from './claude.ts'
+import { claude, lean, leanAsker } from './claude.ts'
 import { codex } from './codex.ts'
 import { grok } from './grok.ts'
 
@@ -34,9 +34,9 @@ function gradingOn(harness: Harness, model: string): Harness {
 
 /** Each harness's default grader: Claude Code, on a model that none of the harness's tiers runs. */
 const GRADERS: ReadonlyMap<string, Harness> = new Map([
-  [claude.name, gradingOn(claudeGrader, 'claude-sonnet-5-6')],
-  [codex.name, claudeGrader],
-  [grok.name, claudeGrader],
+  [claude.name, gradingOn(claude, 'claude-sonnet-5-6')],
+  [codex.name, claude],
+  [grok.name, claude],
 ])
 
 /**
@@ -78,7 +78,7 @@ export function namedGrader(name: string): Harness | undefined {
   const harness = HARNESSES.get(name.slice(0, Math.max(colon, 0)))
   const model = name.slice(colon + 1)
   if (harness === undefined || model === '') return undefined
-  return gradingOn(harness === claude ? claudeGrader : harness, model)
+  return gradingOn(harness, model)
 }
 
 /**

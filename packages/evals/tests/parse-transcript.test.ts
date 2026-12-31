@@ -5,6 +5,7 @@ import { describe, expect, it } from 'vitest'
 
 import { type Activation, activationLog, invokedSkills } from '../src/activation-log.ts'
 import { claude } from '../src/harnesses/claude.ts'
+import { reachedMaxTurns } from '../src/harnesses/claude-transcript.ts'
 import { codex } from '../src/harnesses/codex.ts'
 
 const HOME = '/sandbox/home'
@@ -172,13 +173,12 @@ describe('codex.parseTranscript', () => {
   })
 })
 
-describe('claude.turnLimit', () => {
+describe('reachedMaxTurns', () => {
   it('tells a session its limit ended from one that finished or failed', async () => {
     const ended = (subtype: string): string =>
       JSON.stringify({ type: 'result', subtype, is_error: true, num_turns: 2 })
-    const reached = (text: string): boolean | undefined => claude.turnLimit?.reached(text)
-    expect(reached(ended('error_max_turns'))).toBe(true)
-    expect(reached(ended('error_during_execution'))).toBe(false)
-    expect(reached(await transcript('claude.jsonl'))).toBe(false)
+    expect(reachedMaxTurns(ended('error_max_turns'))).toBe(true)
+    expect(reachedMaxTurns(ended('error_during_execution'))).toBe(false)
+    expect(reachedMaxTurns(await transcript('claude.jsonl'))).toBe(false)
   })
 })

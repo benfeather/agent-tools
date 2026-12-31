@@ -173,6 +173,9 @@ async function viewFor(
   return { flags, path: path.join(':') }
 }
 
+/** Where sealed commands find the program by name, since its own folder on `PATH` may be hidden. */
+const PROGRAM_DIR = '/run/evals-program'
+
 /**
  * Seals commands with bubblewrap, in a mount and process namespace that starts empty. They see the
  * folders, a `/tmp` of their own, the system's programs, and from the Nix store only what the
@@ -211,12 +214,19 @@ export function bubblewrapSeal(platform: NodeJS.Platform): Seal {
       '/tmp',
       ...view.flags,
       ...folders.flatMap((dir) => ['--bind', dir, dir]),
+      '--symlink',
+      file,
+      `${PROGRAM_DIR}/${program}`,
       '--remount-ro',
       '/',
     ]
-    const seen = { PATH: view.path, TMPDIR: '/tmp', ...(shell && { SHELL: shell.real }) }
+    const seen = {
+      PATH: `${PROGRAM_DIR}:${view.path}`,
+      TMPDIR: '/tmp',
+      ...(shell && { SHELL: shell.real }),
+    }
     const sealed: Exec = (command, options = {}) => {
-      // The program is run by its file, since its folder on PATH may be hidden
+      // The program is run by its file, which a wrapper may read its own folder from
       const inside = command.map((part, at) => (at === 0 && part === program ? file : part))
       const { cwd = folders[0], env: given = env } = options
       return exec([bwrap, ...flags, '--chdir', cwd, '--', ...inside], {

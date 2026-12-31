@@ -5,7 +5,7 @@ import { poolScorecards } from '../src/pool.ts'
 import { keepVerdicts } from '../src/scorecard.ts'
 import type { Better } from '../src/judge.ts'
 import type { Orders } from '../src/pair-order.ts'
-import { judgedCohort, type PlacedRun } from './checked-cohort.ts'
+import { judgedCohort, type PlacedRun, scheduledCohort } from './checked-cohort.ts'
 import { scorecardOf } from './pooling.ts'
 
 const RULE = { baseline: 'none', margin: 0.25 }
@@ -66,6 +66,20 @@ function falseKeepRate(runs: number, taste: Taste, orders: Orders): number {
   return kept.length / all.length
 }
 
+/**
+ * Makes a repeatable source of chance.
+ *
+ * @param seed - Where it starts.
+ * @returns Numbers from 0 up to 1.
+ */
+function seeded(seed: number): () => number {
+  let state = seed
+  return () => {
+    state = (state * 48_271) % 2_147_483_647
+    return state / 2_147_483_647
+  }
+}
+
 describe('the keep rule, on a skill that changes nothing', () => {
   it.each([3, 5])(
     'keeps it no more often than alpha at %i runs each, though the grader ranks consistently',
@@ -102,6 +116,22 @@ describe('the keep rule, on a skill that changes nothing', () => {
       ),
     )
     const rate = verdicts.filter((verdict) => verdict?.keep === true).length / verdicts.length
+    expect(rate).toBeGreaterThan(0)
+    expect(rate).toBeLessThanOrEqual(DEFAULT_ALPHA)
+  })
+  it('keeps it no more often than alpha over many cases, though a third run follows a split', () => {
+    const chance = seeded(1)
+    const byChecks = { ...RULE, margin: 0.01, by: 'checks' as const }
+    const proof = (): boolean => {
+      const cards = Array.from({ length: 8 }, (_, place) => {
+        const passes = (): boolean => chance() < 0.5
+        const conditions = scheduledCohort({ useless: passes, none: passes })
+        return { ...scorecardOf({ fixture: String(place), conditions }), keep: byChecks }
+      })
+      return poolScorecards(cards, 'useless', byChecks).cohorts[0]?.verdict.keep === true
+    }
+    const proofs = 600
+    const rate = Array.from({ length: proofs }, proof).filter(Boolean).length / proofs
     expect(rate).toBeGreaterThan(0)
     expect(rate).toBeLessThanOrEqual(DEFAULT_ALPHA)
   })

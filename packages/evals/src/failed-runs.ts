@@ -3,13 +3,15 @@ import type { StoredRun } from './read-runs.ts'
 
 /**
  * Tells whether a run failed with nothing to show for it: its agent exited non-zero and its diff
- * is empty. A usage limit does this at an agent's start, and the folder left behind looks whole.
+ * is empty. A usage limit does this at an agent's start, and the folder left behind looks whole. One
+ * stopped at its fixture's cap did not fail, though its CLI says so.
  *
  * @param run - The run.
  * @returns True when it did. A run that failed after changing something is its agent's own work.
  */
 export function failedEmpty(run: StoredRun): boolean {
-  return run.record.exitCode !== 0 && run.diff.trim() === ''
+  const { exitCode, cap } = run.record
+  return cap?.stopped !== true && exitCode !== 0 && run.diff.trim() === ''
 }
 
 /**

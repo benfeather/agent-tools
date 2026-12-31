@@ -1,10 +1,11 @@
 import { mean, median, share, shared } from './averages.ts'
+import { compare, type Lead } from './contest.ts'
 import type { Better, Verdict } from './judge.ts'
 import { alphaOf, type KeepRule, reaches } from './keep-rule.ts'
-import { lowestP, permutationP } from './permutation-test.ts'
 import { medianProductWords } from './product-words.ts'
 import type { StoredRun } from './read-runs.ts'
 import type { CheckResult } from './run-checks.ts'
+import { costOf, type RunCost } from './run-cost.ts'
 import { type SkillReach, skillReach } from './skill-reach.ts'
 import type { WhySummary } from './why-log.ts'
 
@@ -59,6 +60,8 @@ export interface ConditionSummary {
   readonly medianTokens: { readonly input: number; readonly output: number }
   /** Median cost in dollars, or null when the harness didn't report every run's. */
   readonly medianCostUsd: number | null
+  /** What its runs and their asked checks cost together. */
+  readonly cost: RunCost
   /** Median words its runs wrote, or null when their product isn't prose. */
   readonly medianProductWords: number | null
   /**
@@ -78,14 +81,6 @@ export interface ConditionSummary {
 }
 
 /**
- * The share of a condition's judgements, and of its baseline's, that must give a verdict before
- * the keep rule is applied. The pilot's healthy scorecards lost 1 judgement in 108; the one a
- * usage limit hit kept 5 and 11 of 54. A condition of 3 runs in a cohort of 3 conditions has 36
- * judgements, so this allows 3 unreadable, several times the healthy rate, and refuses scraps.
- */
-export const MIN_READABLE_SHARE = 0.9
-
-/**
  * Whether a condition's skills are kept, by the fixture's keep rule; or no verdict, when too
  * few of its or its baseline's judgements could be read, or too few runs were made to tell.
  */
@@ -94,7 +89,7 @@ export type KeepVerdict = {
   readonly baseline: string
 } & (
   | {
-      /** The condition's mean score less the baseline's, each against the other. */
+      /** How far it is ahead: its mean score less the baseline's, each against the other, or its check pass rate less the baseline's where the checks decide. */
       readonly margin: number
       /** The chance of a margin at least as large from relabelling the runs, were the skills no help. */
       readonly p: number
@@ -247,6 +242,7 @@ export function summarise(
         output: median(records.map(({ tokens }) => tokens.output)),
       },
       medianCostUsd: medianCost(records.map(({ costUsd }) => costUsd)),
+      cost: costOf(group),
       medianProductWords: medianProductWords(group.map(({ run }) => run.diff)),
       activationRate: share(known, ({ run }) => run.activated === true),
       unknownActivations: withSkills.length - known.length,
@@ -272,63 +268,6 @@ function countReadable(judgements: readonly Judgement[]): ConditionSummary['judg
 }
 
 /**
- * Tells whether enough of a condition's judgements gave a verdict to judge it by.
- *
- * @param summary - The condition's summary.
- * @returns True when its readable share reaches {@link MIN_READABLE_SHARE}.
- */
-export function readableEnough(summary: ConditionSummary): boolean {
-  const { judgements } = summary
-  return judgements.total > 0 && judgements.readable / judgements.total >= MIN_READABLE_SHARE
-}
-
-/** How far one condition is ahead of another, and how likely chance is to put it there. */
-interface Lead {
-  readonly margin: number
-  readonly p: number
-}
-
-/** Each of two conditions' lead over the other, negative for the one behind. */
-interface Comparison {
-  readonly lead: Lead
-  readonly reverse: Lead
-}
-
-/**
- * Compares two conditions by the judgements between them, unless too few of either's judgements
- * could be read, or they have too few runs for even perfect separation to reach alpha.
- *
- * @param one - A condition's summary.
- * @param other - The summary it is measured against.
- * @param alpha - The highest p-value that counts as more than chance.
- * @returns Both leads, or why there are none.
- */
-function compareScores(
-  one: ConditionSummary,
-  other: ConditionSummary,
-  alpha: number,
-): Comparison | { readonly withheld: string } {
-  const short = [one, other].filter((each) => !readableEnough(each))
-  if (short.length > 0) return { withheld: withheldReason(short) }
-  const won = one.winShares[other.condition]
-  if (won === undefined) {
-    return { withheld: `no readable judgement between ${one.condition} and ${other.condition}` }
-  }
-  const lowest = lowestP([one.runs, other.runs])
-  if (lowest > alpha) {
-    const counts = `${one.condition} ${one.runs}, ${other.condition} ${other.runs}`
-    const reach = `p can reach ${lowest.toFixed(3)} at best, and must be at most ${alpha}`
-    return { withheld: `too few runs (${counts}): ${reach}` }
-  }
-  const pairs = one.runs * other.runs
-  const margin = 2 * won - 1
-  return {
-    lead: { margin, p: permutationP(won * pairs, [one.runs, other.runs]) },
-    reverse: { margin: -margin, p: permutationP((1 - won) * pairs, [other.runs, one.runs]) },
-  }
-}
-
-/**
  * Tells whether a lead is real: as large as the rule's margin, and more than chance would give.
  *
  * @param lead - One condition's lead over another.
@@ -340,23 +279,10 @@ function isAhead(lead: Lead, rule: KeepRule): boolean {
 }
 
 /**
- * Says why a verdict is withheld.
- *
- * @param short - The summaries with too few readable judgements.
- * @returns The reason.
- */
-function withheldReason(short: readonly ConditionSummary[]): string {
-  const counts = short.map(
-    ({ condition, judgements }) => `${condition} ${judgements.readable} of ${judgements.total}`,
-  )
-  return `too few readable judgements (${counts.join(', ')}); needs ${MIN_READABLE_SHARE * 100}%`
-}
-
-/**
  * Applies the keep rule to each condition but the baseline: kept when it passes at least as
  * large a share of checks as the baseline and leads it by the margin, with a p-value of at most
- * alpha. No verdict is given when fewer than {@link MIN_READABLE_SHARE} of its or the baseline's
- * judgements could be read, or when they have too few runs to reach alpha.
+ * alpha. No verdict is given when their result can't be read, as {@link compare} says, or when
+ * they have too few runs to reach alpha.
  *
  * @param conditions - A cohort's summaries.
  * @param rule - The fixture's keep rule.
@@ -372,7 +298,7 @@ export function keepVerdicts(
     .filter((summary) => summary !== baseline)
     .map((summary): KeepVerdict => {
       const { condition } = summary
-      const compared = compareScores(summary, baseline, alphaOf(rule))
+      const compared = compare(summary, baseline, rule)
       if ('withheld' in compared) {
         const { withheld } = compared
         return { condition, baseline: rule.baseline, margin: null, p: null, keep: null, withheld }
@@ -425,7 +351,7 @@ function shorterOf(
  */
 function settle(one: ConditionSummary, other: ConditionSummary, rule: KeepRule): TieVerdict {
   const pair = [one.condition, other.condition] as const
-  const compared = compareScores(one, other, alphaOf(rule))
+  const compared = compare(one, other, rule)
   if ('withheld' in compared) return { pair, winner: null, ...compared }
   const { lead, reverse } = compared
   const settled = { pair, margin: lead.margin, p: Math.min(lead.p, reverse.p) }

@@ -25,6 +25,8 @@ export interface Cohort {
   /** One for each pair the verdicts settle, less those where neither side was preferred. */
   readonly why: readonly Why[]
   readonly judgements: readonly Judgement[]
+  /** Where the keep rule says who decides, how many runs were made past those the schedule counts. */
+  readonly uncounted?: number
   /** The fixture's behaviour counts, for every two conditions; absent when it declares none. */
   readonly counts?: readonly CountComparison[]
 }

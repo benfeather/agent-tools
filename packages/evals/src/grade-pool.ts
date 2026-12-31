@@ -1,4 +1,5 @@
 import { EvalsError } from './evals-error.ts'
+import { heldToRegistration } from './exploratory.ts'
 import type { GradingContext } from './grade-cohort.ts'
 import { gradeFixture } from './grade-fixture.ts'
 import { inSequence } from './in-sequence.ts'
@@ -28,7 +29,7 @@ export interface PoolGrading {
  * @throws EvalsError `bad-fixture` when there are none, two share a name, or two differ in
  *   baseline, margin or alpha.
  */
-function sharedRule(fixtures: readonly Fixture[]): KeepRule {
+export function sharedRule(fixtures: readonly Fixture[]): KeepRule {
   const names = fixtures.map(({ name }) => name)
   const twice = names.find((name, index) => names.indexOf(name) !== index)
   if (twice !== undefined) throw new EvalsError('bad-fixture', `${twice} is in the pool twice`)
@@ -52,7 +53,8 @@ function sharedRule(fixtures: readonly Fixture[]): KeepRule {
 /**
  * Grades one condition against the baseline over several fixtures: each fixture as
  * `gradeFixture` grades that pair, into its own scorecard, then all of them into one verdict,
- * written beside their folders.
+ * written beside their folders. Cases whose keep rule says who decides get a verdict only as the
+ * proof they were registered as.
  *
  * @param fixtures - The fixtures as they stand.
  * @param pair - The condition and the fixtures' baseline, in either order.
@@ -79,10 +81,14 @@ export async function gradePool(
   const graded = await inSequence(fixtures, (fixture) =>
     gradeFixture(fixture, runsDir, context, [condition, rule.baseline]),
   )
-  const pool = poolScorecards(
+  const pooled = poolScorecards(
     graded.map(({ scorecard }) => scorecard),
     condition,
     rule,
   )
+  const cohorts = await Promise.all(
+    pooled.cohorts.map((cohort) => heldToRegistration(cohort, fixtures, runsDir)),
+  )
+  const pool = { ...pooled, cohorts }
   return { pool, report: await writePool(runsDir, pool) }
 }

@@ -55,6 +55,19 @@ export interface Trigger {
   readonly stopped: boolean
 }
 
+/** How a run of a decision case was held to its fixture's cap. */
+export interface Cap {
+  /** The model calls it was given. */
+  readonly maxCalls: number
+  /** Whether the cap ended it, rather than its agent finishing or failing within it. */
+  readonly stopped: boolean
+  /**
+   * How many calls were answered past the cap before the agent was stopped, absent when none was.
+   * Their tools were refused and what they said is cut from the transcript, so only their cost shows.
+   */
+  readonly overshot?: number
+}
+
 /** What one run was and what it cost. */
 export interface RunRecord {
   readonly fixture: string
@@ -82,6 +95,7 @@ export interface RunRecord {
   readonly completed: boolean
   readonly turns: number
   readonly tokens: Tokens
+  /** Null when nothing says what it cost: its harness reports none, or it was killed first. */
   readonly costUsd: number | null
   /**
    * The folders removed from the clone before the agent started, relative to its root: each
@@ -98,11 +112,21 @@ export interface RunRecord {
   readonly sealRefusal: string | null
   /** The fixture's rubric, keep rule, checks and check scripts when it ran, as `registrationOf` digests them. */
   readonly registration: string
+  /** The version the harness's CLI gave. */
+  readonly cli: string
+  /** Everything that decided what it could do, as `fingerprintOf` digests it. */
+  readonly fingerprint: string
+  /** The digest of the cases registered for the proof it was made for; absent for any other run. */
+  readonly pool?: string
   /**
    * Present on a trigger run alone: one stopped after a few turns to see which skills its agent
    * opens. Its work is unfinished, so it is never graded or counted toward a cohort.
    */
   readonly trigger?: Trigger
+  /** Present on a run whose fixture caps its model calls, unless it is a trigger run. It is graded as any other. */
+  readonly cap?: Cap
+  /** Present on a run a signal cut off. Like a trigger run it is never graded, but it did cost something. */
+  readonly interrupted?: true
 }
 
 /** How a run ended, in a few words, and whether that is how it was meant to. */
@@ -113,13 +137,14 @@ export interface Ending {
 
 /**
  * Says how a run ended. A trigger run stopped at its turn limit ended as it was meant to, though
- * its CLI reports a failure.
+ * its CLI reports a failure, and so did one stopped at its fixture's cap.
  *
  * @param record - The run's record.
  * @returns Its ending, which isn't ok when the agent failed or was cut off.
  */
 export function endingOf(record: RunRecord): Ending {
   if (record.trigger?.stopped === true) return { ok: true, text: 'stopped at its turn limit' }
+  if (record.cap?.stopped === true) return { ok: true, text: 'stopped at its cap' }
   const text = record.completed ? 'completed' : 'incomplete'
   return { ok: record.exitCode === 0 && record.completed, text }
 }

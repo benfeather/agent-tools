@@ -1,7 +1,8 @@
 import { describe, expect, it } from 'vitest'
 
 import { DEFAULT_ALPHA, type KeepRule } from '../src/keep-rule.ts'
-import { type ConditionSummary, keepVerdicts, MIN_READABLE_SHARE } from '../src/scorecard.ts'
+import { type ConditionSummary, keepVerdicts } from '../src/scorecard.ts'
+import { MIN_READABLE_SHARE } from '../src/contest.ts'
 
 const RULE = { baseline: 'none', margin: 0.25 }
 
@@ -46,6 +47,7 @@ function summary(condition: string, standing: Standing = {}, against = 'none'): 
     medianTurns: 1,
     medianTokens: { input: 1, output: 1 },
     medianCostUsd: null,
+    cost: { usd: 0, unknown: 0 },
     medianProductWords: null,
     activationRate: null,
     unknownActivations: 0,

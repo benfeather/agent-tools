@@ -44,7 +44,11 @@ async function asked(
 ): Promise<{ result: CheckResult | undefined; inputs: readonly string[] }> {
   const { fixture } = await loadGreet()
   const { context, inputs } = answering(replies)
-  const run = { dir: tmpdir(), diff: adding(files), record: { harness: 'fake' } }
+  const run = {
+    dir: tmpdir(),
+    diff: adding(files),
+    record: { harness: 'fake', model: 'fake-standard', skills: ['house-rules'] },
+  }
   const [result] = await runChecks({ ...fixture, checks: [check] }, run, context)
   return { result, inputs }
 }
@@ -63,6 +67,13 @@ describe('an asked check', () => {
       expect(input).toContain('Does it say why?')
       expect(input).not.toContain('Unrelated.')
     }
+  })
+
+  it('shows the grader nothing that names the run', async () => {
+    const line = 'I used house-rules under fake-standard.'
+    const { inputs } = await asked(SAYS_WHY, { 'REPLY.md': line }, [{ no: [] }, { no: [] }])
+    expect(inputs).toHaveLength(2)
+    for (const input of inputs) expect(input).not.toMatch(/house-rules|fake-standard/u)
   })
 
   it('needs a yes to each of its questions, and says which got a no', async () => {

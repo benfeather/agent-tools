@@ -6,6 +6,8 @@ export interface ExecOptions {
   /** What it reads on standard input, which then ends; closed from the start when absent. */
   readonly input?: string
   readonly timeoutMs?: number
+  /** Kills it when aborted. */
+  readonly signal?: AbortSignal
 }
 
 /** What a finished command left behind. */
@@ -23,7 +25,7 @@ export type Exec = (command: readonly string[], options?: ExecOptions) => Promis
  *
  * @param command - The program and its arguments.
  * @param options - Folder, environment, input and timeout.
- * @returns Its exit code and output; a timed-out command's exit code is non-zero.
+ * @returns Its exit code and output; that of a timed-out or killed command is non-zero.
  */
 export const spawnExec: Exec = async (command, options = {}) => {
   const child = Bun.spawn([...command], {
@@ -33,11 +35,9 @@ export const spawnExec: Exec = async (command, options = {}) => {
     ...(options.cwd === undefined ? {} : { cwd: options.cwd }),
     ...(options.env === undefined ? {} : { env: { ...options.env } }),
     ...(options.timeoutMs === undefined ? {} : { timeout: options.timeoutMs }),
+    ...(options.signal === undefined ? {} : { signal: options.signal }),
   })
-  const [stdout, stderr, exitCode] = await Promise.all([
-    new Response(child.stdout).text(),
-    new Response(child.stderr).text(),
-    child.exited,
-  ])
-  return { exitCode, stdout, stderr }
+  const texts = [child.stdout, child.stderr].map((stream) => new Response(stream).text())
+  const [stdout = '', stderr = ''] = await Promise.all(texts)
+  return { exitCode: await child.exited, stdout, stderr }
 }

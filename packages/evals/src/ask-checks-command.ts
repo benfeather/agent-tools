@@ -6,7 +6,8 @@ import { loadFixture } from './load-fixture.ts'
 
 /**
  * Asks a fixture's asked checks about a worktree no run left, as `skill-evals ask-checks` does, so
- * a prepared outcome can be tested as a Claude run's is.
+ * a prepared outcome can be tested as a Claude run's is. A check of the reply is left out, since a
+ * worktree holds none.
  *
  * @param fixtureDir - The fixture folder.
  * @param worktree - The worktree to ask about.
@@ -20,7 +21,7 @@ export async function askChecksCommand(
   context: AskContext & { readonly exec: Exec },
 ): Promise<string> {
   const { checks } = await loadFixture(fixtureDir, context.exec)
-  const asked = checks.filter((check) => 'ask' in check)
-  const run = { cwd: worktree, harness: claude.name }
+  const asked = checks.filter((check) => 'of' in check)
+  const run = { cwd: worktree, reply: null, harness: claude.name, labels: [] }
   return JSON.stringify(await inSequence(asked, (check) => askCheck(check, run, context)))
 }

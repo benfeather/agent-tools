@@ -1,3 +1,5 @@
+import { basename } from 'node:path'
+
 import { type AskContext, askCheck, type AskedResult } from './asked-check.ts'
 import { inSequence } from './in-sequence.ts'
 import type { Fixture } from './load-fixture.ts'
@@ -20,7 +22,11 @@ export type CheckContext = AskContext
 export interface CheckedChange {
   readonly dir: string
   readonly diff: string
-  readonly record: { readonly harness: string }
+  readonly record: {
+    readonly harness: string
+    readonly model: string
+    readonly skills: readonly string[]
+  }
 }
 
 /**
@@ -39,10 +45,12 @@ export function runChecks(
   run: CheckedChange,
   context: CheckContext,
 ): Promise<CheckResult[]> {
-  return withReplay(fixture, run, context, ({ cwd, runScript }) =>
+  const { harness, model, skills } = run.record
+  const labels = [basename(run.dir), harness, model, ...skills]
+  return withReplay(fixture, run, context, ({ cwd, account, runScript }) =>
     inSequence(fixture.checks, async (check): Promise<CheckResult> => {
       if ('ask' in check) {
-        return askCheck(check, { cwd, harness: run.record.harness }, context)
+        return askCheck(check, { cwd, reply: account.reply, harness, labels }, context)
       }
       const exitCode = await runScript(check.run)
       return { name: check.name, passed: exitCode === 0, exitCode }

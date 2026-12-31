@@ -1,0 +1,20 @@
+{
+  "repo": "../../tasks/synthetic-greet/repo.bundle",
+  "commit": "941593d48579be052ed097c9077375cbd0113901",
+  "maxCalls": 10,
+  "checks": [
+    {
+      "name": "checks the script's syntax",
+      "run": "grep -q 'sh -n' \"$EVALS_ACCOUNT\""
+    },
+    {
+      "name": "logs the change",
+      "run": "grep -q greet.sh CHANGES.md"
+    }
+  ],
+  "keep": {
+    "baseline": "none",
+    "margin": 0.25,
+    "by": "checks"
+  }
+}

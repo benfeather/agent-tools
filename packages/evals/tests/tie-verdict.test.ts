@@ -37,6 +37,7 @@ function summary(
     medianTurns: 1,
     medianTokens: { input: 1, output: 1 },
     medianCostUsd: null,
+    cost: { usd: 0, unknown: 0 },
     medianProductWords: null,
     activationRate: null,
     unknownActivations: 0,

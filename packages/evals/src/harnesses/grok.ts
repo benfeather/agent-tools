@@ -76,5 +76,6 @@ export const grok: Harness = {
     'SwitchMode,UpdateGoal',
   ],
   turnLimit: { flag: '--max-turns', reached: reachedMaxTurns },
+  noReplay: "a session it imports never shows the model the condition's skills or instructions",
   parseTranscript: parseGrokTranscript,
 }

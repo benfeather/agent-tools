@@ -17,13 +17,16 @@ import { EvalsError } from './evals-error.ts'
 import { gradeFixture } from './grade-fixture.ts'
 import { loadFixture } from './load-fixture.ts'
 import { machine } from './machine.ts'
-import { runFixture, whyUnsealed } from './run-fixture.ts'
+import { runFixture } from './run-fixture.ts'
 import { USAGE } from './usage.ts'
 
 const { values, positionals } = parseArgs({
   allowPositionals: true,
   options: {
     fixture: { type: 'string' },
+    cases: { type: 'string' },
+    proofs: { type: 'string' },
+    baselines: { type: 'string' },
     condition: { type: 'string' },
     harness: { type: 'string' },
     runs: { type: 'string' },
@@ -46,6 +49,7 @@ const { values, positionals } = parseArgs({
     'no-judge': { type: 'boolean', default: false },
     'new-runs': { type: 'string' },
     judgements: { type: 'string' },
+    graded: { type: 'string' },
     help: { type: 'boolean', default: false },
   },
 })
@@ -90,6 +94,30 @@ try {
     )
     console.log(report)
     process.exitCode = ok ? 0 : 1
+  } else if (positionals[0] === 'prove') {
+    const { cases, runs, condition } = values
+    if (cases === undefined || runs === undefined || condition === undefined) {
+      throw new UsageError('--cases, --condition and --runs are required')
+    }
+    const { proveCommand } = await import('./prove-command.ts')
+    const { report, ok } = await proveCommand(
+      { ...values, cases, runs, condition },
+      { context: machine, harnessNamed: chosenHarness, notify: console.error },
+    )
+    console.log(report)
+    process.exitCode = ok ? 0 : 1
+  } else if (positionals[0] === 'forecast' && values.proofs !== undefined) {
+    if (values.runs === undefined || values.fixture !== undefined) {
+      throw new UsageError('--proofs needs --cases and --runs, and takes the place of --fixture')
+    }
+    const { forecastProofs } = await import('./forecast-proofs.ts')
+    const size = {
+      proofs: chosenNumber('proofs', values.proofs),
+      cases: chosenNumber('cases', values.cases),
+      graded: chosenNumber('graded', values.graded ?? '0'),
+    }
+    if (size.graded > size.cases) throw new UsageError('--graded is at most --cases')
+    console.log(await forecastProofs(values.runs, size))
   } else if (positionals[0] === 'forecast') {
     if (values.fixture === undefined || values.runs === undefined) {
       throw new UsageError('--fixture and --runs are required')
@@ -120,13 +148,14 @@ try {
     const { graderInputsCommand } = await import('./grader-inputs-command.ts')
     process.stdout.write(await graderInputsCommand(values.fixture, values.runs, machine.exec))
   } else if (positionals[0] === 'seal') {
+    const { whyUnsealed } = await import('./why-unsealed.ts')
     const refusal = await whyUnsealed(chosenHarness(values.harness), machine)
     console.log(refusal ?? 'agents run sealed here')
     process.exitCode = refusal === null ? 0 : 1
   } else {
     if (positionals[0] !== 'run')
       throw new UsageError(
-        'the commands are run, seal, scorecard, pilot, forecast, recheck, ask-checks and grader-inputs',
+        'the commands are run, seal, scorecard, prove, pilot, forecast, recheck, ask-checks and grader-inputs',
       )
     if (
       values.fixture === undefined ||
@@ -135,6 +164,7 @@ try {
     ) {
       throw new UsageError('--fixture, --condition and --runs are required')
     }
+    const { interruptible } = await import('./interrupt.ts')
     const harness = chosenHarness(values.harness)
     const fixture = await loadFixture(values.fixture, machine.exec)
     const tier = oneOf('tier', values.tier ?? 'standard', TIERS)
@@ -145,17 +175,11 @@ try {
       { condition: chosen, plant, skills, commit, as, instruct },
       fixture,
       (condition) =>
-        runFixture(
-          {
-            fixture,
-            condition,
-            harness,
-            tier,
-            effort,
-            runsDir: runs,
-            maxTurns,
-          },
-          machine,
+        interruptible((stop) =>
+          runFixture(
+            { fixture, condition, harness, tier, effort, runsDir: runs, maxTurns },
+            { ...machine, stop },
+          ),
         ),
     )
     const { record, activation } = run

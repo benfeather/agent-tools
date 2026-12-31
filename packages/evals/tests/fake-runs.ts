@@ -2,9 +2,11 @@ import { mkdir } from 'node:fs/promises'
 import { join } from 'node:path'
 
 import type { Activation } from '../src/activation-log.ts'
+import { recordFirstChecks } from '../src/check-record.ts'
 import type { Fixture } from '../src/load-fixture.ts'
 import { registrationOf } from '../src/registration.ts'
 import { type RunRecord, writeRun } from '../src/run-record.ts'
+import type { CheckResult } from '../src/run-checks.ts'
 import { EMPTY_TRANSCRIPT } from '../src/transcript.ts'
 
 /** A run to record: its condition and change, the rest defaulted. */
@@ -25,8 +27,16 @@ export interface FakeRun {
   readonly activation?: readonly Activation[]
   /** The turns it was given, for a trigger run; a full run by default. */
   readonly maxTurns?: number
+  /** Whether its fixture capped its model calls; not by default. */
+  readonly capped?: boolean
+  /** How long its agent ran; a millisecond by default. */
+  readonly durationMs?: number
+  /** What decided what it could do; the same for every run by default. */
+  readonly fingerprint?: string
   /** What its harness printed; nothing by default. */
   readonly transcript?: string
+  /** What its fixture's checks found on it; by default they have yet to run. */
+  readonly results?: readonly CheckResult[]
 }
 
 /**
@@ -66,7 +76,7 @@ export async function writeFakeRuns(
         model: `${harness}-standard`,
         effort: 'medium',
         startedAt,
-        durationMs: 1,
+        durationMs: run.durationMs ?? 1,
         machine: { name: 'test-machine', cores: 4, load: { start: [0, 0, 0], end: [0, 0, 0] } },
         exitCode: run.exitCode ?? 0,
         completed: true,
@@ -74,18 +84,25 @@ export async function writeFakeRuns(
         costUsd: run.costUsd ?? null,
         tokens: { input: 10, output: 5, cacheRead: 100, cacheWrite: 0 },
         registration: registrationOf(fixture),
+        cli: 'fake 1.0',
+        fingerprint: run.fingerprint ?? 'fake',
         ...(run.maxTurns === undefined
           ? {}
           : { trigger: { maxTurns: run.maxTurns, stopped: true } }),
+        ...(run.capped === true ? { cap: { maxCalls: 10, stopped: true } } : {}),
       }
       const opened = skills.map((skill) => ({ skill, file: 'SKILL.md', tool: 'sh' }))
-      await writeRun(runsDir, {
+      const dir = await writeRun(runsDir, {
         record,
         activation: run.activation ?? opened,
         transcript: run.transcript ?? '',
         stderr: '',
         diff,
       })
+      if (run.results === undefined) return
+      const { registration } = record
+      const { results } = run
+      await recordFirstChecks(dir, { at: startedAt, registration, amendment: null, results })
     }),
   )
 }

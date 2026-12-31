@@ -50,6 +50,17 @@ describe('readAccount', () => {
     ])
   })
 
+  it('reads each Grok command’s outcome from its result, which marks no failure', () => {
+    const { commands } = readAccount(
+      claudeRan([
+        [JSON.stringify({ type: 'Bash', output_for_prompt: 'fine', exit_code: 0 }), false],
+        [JSON.stringify({ type: 'Bash', output_for_prompt: 'boom', exit_code: 3 }), false],
+        [JSON.stringify({ type: 'BackgroundTaskStarted', status: 'running' }), false],
+      ]),
+    )
+    expect(commands.map(({ outcome }) => outcome)).toEqual(['exit 0', 'exit 3', 'left running'])
+  })
+
   it('takes the last reply of a Claude run that replied more than once', () => {
     const replies = ['Waiting on the build.', 'Built and tested.']
     const text = replies.map((result) => JSON.stringify({ type: 'result', result })).join('\n')

@@ -1,6 +1,7 @@
 import type { Unreadable } from './grader-answer.ts'
-import { alphaOf, type KeepRule } from './keep-rule.ts'
+import { alphaOf, decidedByChecks, type KeepRule } from './keep-rule.ts'
 import type { Cohort, Scorecard } from './cohort.ts'
+import { CHECKED_P, checkedLines } from './format-checks.ts'
 import { costAgainst, dollars } from './format-cost.ts'
 import { countSection } from './format-counts.ts'
 import { recheckLines } from './format-rechecks.ts'
@@ -131,8 +132,11 @@ function tieLine(verdict: TieVerdict, conditions: readonly ConditionSummary[]): 
  */
 function ruleText(rule: KeepRule): string {
   const { baseline, margin, tie } = rule
+  if (decidedByChecks(rule)) {
+    return `The checks decide, and no grader was asked. Keep: at least ${margin} ahead of ${baseline} in check pass rate, with p at most ${alphaOf(rule)}. ${CHECKED_P}`
+  }
   const ahead = `at least ${margin} ahead in mean score between the two, with p at most ${alphaOf(rule)}`
-  const keep = `Keep: checks no worse than ${baseline}, and ${ahead}. p: the share of ways to relabel the two conditions' runs that put one as far ahead.`
+  const keep = `Score: share of pairwise wins, ties half. Keep: checks no worse than ${baseline}, and ${ahead}. p: the share of ways to relabel the two conditions' runs that put one as far ahead.`
   return tie === undefined
     ? keep
     : `${keep} ${tie.join(' against ')}: the better check rate wins, then the one ahead by the same rule, then fewer words.`
@@ -157,15 +161,25 @@ function whySection(why: Why): string {
 }
 
 /**
+ * Formats how many judgements a cohort's grader made, and how many can't be read.
+ *
+ * @param cohort - The cohort.
+ * @returns A Markdown list item.
+ */
+function judgementLine(cohort: Cohort): string {
+  const { judgements, orders } = cohort
+  const count = (unreadable: Unreadable | Skipped['unreadable']): number =>
+    judgements.filter((each) => each.better === null && each.unreadable === unreadable).length
+  return `- ${judgements.length} pairwise judgements, each pair in ${orders === 'one' ? 'one order' : 'both orders'}: ${count('failed')} failed (the grader gave no verdict), ${count('malformed')} malformed, ${count('skipped')} skipped`
+}
+
+/**
  * Formats one cohort's section.
  *
  * @param cohort - The cohort.
  * @returns Markdown.
  */
 function section(cohort: Cohort): string {
-  const count = (unreadable: Unreadable | Skipped['unreadable']): number =>
-    cohort.judgements.filter((each) => each.better === null && each.unreadable === unreadable)
-      .length
   return [
     `## ${cohort.harness} ${cohort.model} (${cohort.effort}), graded by ${cohort.grader}`,
     '',
@@ -176,7 +190,7 @@ function section(cohort: Cohort): string {
     ...cohort.conditions.flatMap(reachLines),
     ...cohort.verdicts.map((verdict) => verdictLine(verdict, cohort.conditions)),
     ...(cohort.tie === null ? [] : [tieLine(cohort.tie, cohort.conditions)]),
-    `- ${cohort.judgements.length} pairwise judgements, each pair in ${cohort.orders === 'one' ? 'one order' : 'both orders'}: ${count('failed')} failed (the grader gave no verdict), ${count('malformed')} malformed, ${count('skipped')} skipped`,
+    ...(cohort.uncounted === undefined ? [judgementLine(cohort)] : checkedLines(cohort)),
     ...(cohort.stopped === null
       ? []
       : [
@@ -199,7 +213,7 @@ function section(cohort: Cohort): string {
 export function formatScorecard(scorecard: Scorecard): string {
   const { fixture, keep, registration } = scorecard
   const rechecks = recheckLines(scorecard.rechecks, registration).join('\n')
-  const head = `# ${fixture}\n\nScore: share of pairwise wins, ties half. ${ruleText(keep)}`
+  const head = `# ${fixture}\n\n${ruleText(keep)}`
   const parts = [head, rechecks, ...scorecard.cohorts.map(section)]
   return parts.filter((part) => part !== '').join('\n\n') + '\n'
 }

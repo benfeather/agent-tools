@@ -3,10 +3,13 @@ import { standInsFor, type StandIns } from './commit-ids.ts'
 import { changedFiles } from './diff-files.ts'
 import type { RunAccount } from './run-account.ts'
 import { scrub } from './scrub.ts'
+import { type Thread, threadText } from './thread.ts'
 
 /** The task a grader judges: it is told the prompt both runs got, and the rubric. */
 export interface GraderTask {
   readonly prompt: string
+  /** What was said and done before the prompt, if anything. */
+  readonly thread?: Thread | undefined
   readonly rubric: string
   /** The commit both runs started from, which no commit id shown may read as. */
   readonly commit: string
@@ -52,6 +55,17 @@ function textsOf(run: ShownRun): string[] {
 }
 
 /**
+ * Writes out the task: the prompt, after the thread it carries on, if any.
+ *
+ * @param task - The task.
+ * @returns The text.
+ */
+function taskText(task: GraderTask): string {
+  const { prompt, thread } = task
+  return thread === undefined ? prompt.trim() : `${threadText(thread)}\n\nUser: ${prompt.trim()}`
+}
+
+/**
  * Builds the prompt for one pairwise judgement: the task, the rubric and two blinded changes,
  * labelled A and B in the order given, with how to write the verdict. Given a run's account,
  * its change is followed by what its run said and ran, and the rubric says how to weigh that;
@@ -70,7 +84,7 @@ export function graderInput(
 ): string {
   const [a, b] = runs
   const standIns = standInsFor([
-    task.prompt,
+    taskText(task),
     task.rubric,
     task.commit,
     ...runs.flatMap((run) => textsOf(run)),
@@ -80,7 +94,7 @@ export function graderInput(
   return `You are reviewing two changes made to the same repository for the same task. Judge only ${basis}, by the rubric.
 
 <task>
-${task.prompt.trim()}
+${taskText(task)}
 </task>
 
 <rubric>

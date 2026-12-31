@@ -60,7 +60,7 @@ function amendmentOf(
   if (registrationOf({ ...was, checks, checkFiles, counts }) !== registrationOf(fixture)) {
     throw new EvalsError(
       'not-registered',
-      `${fixture.name}'s rubric, keep rule, graderSeesRun or headlessLine changed after ${run.dir} ran, not its checks and counts alone; restore them, or start a new fixture`,
+      `${fixture.name}'s rubric, keep rule, graderSeesRun, headlessLine or situation changed after ${run.dir} ran, not its checks and counts alone; restore them, or start a new fixture`,
     )
   }
   const recounted = changedKeys(definitionsOf(was.counts), definitionsOf(counts))

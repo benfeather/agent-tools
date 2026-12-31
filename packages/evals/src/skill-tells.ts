@@ -5,7 +5,8 @@ import { scrub } from './scrub.ts'
 export type Tells = (text: string) => boolean
 
 /** A path in a folder where an agent keeps its skills, settings or notes. */
-const AGENT_PATH = /(?<![^\s'"`;|&()<>])[^\s'"`;|&()<>]*\.(?:claude|codex|agents)(?![\w-])/u
+const AGENT_PATH =
+  /(?<![^\s'"`;|&()<>])[^\s'"`;|&()<>]*\.(?:claude|codex|agents|grok|cursor)(?![\w-])/u
 
 /** The word itself, on its own or in a name: `the spec skill`, `SKILL.md`, `acme-skills:pr`. */
 const SKILL_WORD = /(?<![a-z])skills?(?![a-z])/iu

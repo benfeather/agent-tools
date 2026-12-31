@@ -3,8 +3,8 @@ import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 
 import { checkOnce, type Checking } from './check-run.ts'
+import { readyCli } from './cli-version.ts'
 import { recordOf, type RunRequest } from './describe-run.ts'
-import { cliVersion } from './fingerprint.ts'
 import { assertSawCondition } from './load-condition.ts'
 import { AGENT_TIMEOUT_MS, runAgent, type RunContext } from './run-agent.ts'
 import {
@@ -36,7 +36,7 @@ export type RecordedContext = RunContext &
  * @param context - Commands, clock, parent environment, seal and the machine's load.
  * @returns The run folder (`<runsDir>/<fixture>/<startedAt>-<harness>-<condition>`), what it holds and how
  * the run ended.
- * @throws EvalsError when there is no credential, git fails, a trigger run's harness has no turn
+ * @throws EvalsError when there is no credential (`no-credential`) or no CLI (`not-installed`), git fails, a trigger run's harness has no turn
  * limit (`no-turn-limit`), a run that must be sealed can't be (`not-sealed`), a decision case's can't carry on a thread (`no-replay`), or the harness would load or did load
  * skills its condition doesn't hold (`stray-skills`) or lack one it does (`missing-skills`),
  * checked before the agent starts where the harness can list them and again after; an agent that
@@ -52,10 +52,8 @@ export async function runFixture(
   const work = await realpath(await mkdtemp(join(tmpdir(), RUN_WORK_PREFIX)))
   try {
     const cwd = join(work, 'repo')
-    const [strippedSkillDirs, cli] = await Promise.all([
-      prepareRunClone(fixture, cwd, context.exec),
-      cliVersion(harness, context.exec),
-    ])
+    const strippedSkillDirs = await prepareRunClone(fixture, cwd, context.exec)
+    const cli = await readyCli(harness, context)
     const outcome = await runAgent(
       {
         harness,

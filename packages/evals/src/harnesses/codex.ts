@@ -18,6 +18,7 @@ enabled = false
 /** The Codex CLI, driven through `codex exec`. */
 export const codex: Harness = {
   name: 'codex',
+  npmPackage: '@openai/codex',
   models: { fast: 'gpt-6-luna', standard: 'gpt-6.1-terra', deep: 'gpt-6.2-sol' },
   home: {
     configVar: 'CODEX_HOME',

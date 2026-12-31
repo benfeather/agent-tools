@@ -3,9 +3,6 @@ import { join } from 'node:path'
 
 import { digestTree, type TreeDigest } from './digest-tree.ts'
 import type { RunRequest } from './describe-run.ts'
-import { EvalsError } from './evals-error.ts'
-import type { Exec } from './exec.ts'
-import type { Harness } from './harness.ts'
 
 /** The folders a sandbox stages. */
 export interface Stageable {
@@ -29,22 +26,6 @@ export async function digestStaged(from: Stageable): Promise<TreeDigest> {
     ...(bin === undefined ? [] : [digestTree(bin, 'bin')]),
   ])
   return Object.fromEntries(trees.flat())
-}
-
-/**
- * Asks an installed harness for its version.
- *
- * @param harness - The harness.
- * @param exec - Runs its CLI.
- * @returns What it prints.
- * @throws EvalsError `command-failed` when it doesn't say.
- */
-export async function cliVersion(harness: Harness, exec: Exec): Promise<string> {
-  const [program] = harness.command({ prompt: '', model: '', effort: 'low' })
-  const { exitCode, stdout } = await exec([program, '--version'])
-  const version = stdout.trim()
-  if (exitCode === 0 && version !== '') return version
-  throw new EvalsError('command-failed', `${program} --version exited ${exitCode}, naming none`)
 }
 
 /** What an agent was given, beyond its request. */

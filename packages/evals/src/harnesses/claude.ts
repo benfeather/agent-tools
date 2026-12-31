@@ -175,6 +175,7 @@ async function settle(
 /** Claude Code, driven through `claude -p`. */
 export const claude: Harness = {
   name: 'claude',
+  npmPackage: '@anthropic-ai/claude-code',
   models: MODELS,
   home: {
     configVar: 'CLAUDE_CONFIG_DIR',

@@ -39,6 +39,7 @@ mcps = false
 /** Grok Build, Cursor's agent CLI, driven through `grok -p`; `cursor-agent` is the same program. */
 export const grok: Harness = {
   name: 'grok',
+  npmPackage: '@xai-official/grok',
   models: { fast: 'grok-4.5', standard: 'grok-4.6', deep: 'grok-4.7' },
   home: {
     configVar: 'GROK_HOME',

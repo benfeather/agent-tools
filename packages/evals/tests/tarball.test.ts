@@ -9,7 +9,8 @@ import { loadFixture } from '../src/load-fixture.ts'
 import { writeFakeRuns } from './fake-runs.ts'
 import { git, makeRepo, skillFile, writeFiles } from './git-repo.ts'
 import { GREET_FIX } from './harness-fixtures.ts'
-/** This package's folder, packed here unless PACKED_TARBALL names a tarball packed already. */
+import { pathWithoutClis } from './without-clis.ts'
+
 /** This package's folder, which `bun pm pack` packs unless PACKED_TARBALL names a tarball packed already. */
 const PACKAGE = join(import.meta.dirname, '..')
 
@@ -18,6 +19,7 @@ const NAME = '@benfeather/skill-evals'
 let scratch = ''
 let project = ''
 let installed = ''
+let path = ''
 
 /**
  * Runs a command and fails the test when it fails.
@@ -33,7 +35,8 @@ async function mustRun(command: readonly string[], cwd: string): Promise<string>
 }
 
 /**
- * Runs the installed `skill-evals` in the scratch project, with no credential in reach.
+ * Runs the installed `skill-evals` in the scratch project, with no credential in reach and no
+ * harness's CLI, as in CI.
  *
  * @param args - Its arguments.
  * @returns What it left behind.
@@ -41,7 +44,7 @@ async function mustRun(command: readonly string[], cwd: string): Promise<string>
 async function skillEvals(...args: string[]): Promise<ExecResult> {
   return spawnExec([join(project, 'node_modules', '.bin', 'skill-evals'), ...args], {
     cwd: project,
-    env: { PATH: Bun.env['PATH'] ?? '', HOME: join(scratch, 'home'), TMPDIR: tmpdir() },
+    env: { PATH: path, HOME: join(scratch, 'home'), TMPDIR: tmpdir() },
   })
 }
 
@@ -50,6 +53,7 @@ beforeAll(async () => {
   project = join(scratch, 'project')
   await mkdir(project)
   await mkdir(join(scratch, 'home'))
+  path = await pathWithoutClis(join(scratch, 'tools'))
   const tarball =
     Bun.env['PACKED_TARBALL'] ??
     (await mustRun(['bun', 'pm', 'pack', '--quiet', '--destination', scratch], PACKAGE))

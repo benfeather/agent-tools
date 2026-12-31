@@ -55,6 +55,14 @@ export interface Trigger {
   readonly stopped: boolean
 }
 
+/** How a run of a decision case was held to its fixture's cap. */
+export interface Cap {
+  /** The model calls it was given. */
+  readonly maxCalls: number
+  /** Whether the cap ended it, rather than its agent finishing or failing within it. */
+  readonly stopped: boolean
+}
+
 /** What one run was and what it cost. */
 export interface RunRecord {
   readonly fixture: string
@@ -82,6 +90,7 @@ export interface RunRecord {
   readonly completed: boolean
   readonly turns: number
   readonly tokens: Tokens
+  /** Null when nothing says what it cost: its harness reports none, or it was killed first. */
   readonly costUsd: number | null
   /**
    * The folders removed from the clone before the agent started, relative to its root: each
@@ -103,6 +112,8 @@ export interface RunRecord {
    * opens. Its work is unfinished, so it is never graded or counted toward a cohort.
    */
   readonly trigger?: Trigger
+  /** Present on a run whose fixture caps its model calls, unless it is a trigger run. It is graded as any other. */
+  readonly cap?: Cap
 }
 
 /** How a run ended, in a few words, and whether that is how it was meant to. */
@@ -113,13 +124,14 @@ export interface Ending {
 
 /**
  * Says how a run ended. A trigger run stopped at its turn limit ended as it was meant to, though
- * its CLI reports a failure.
+ * its CLI reports a failure, and so did one stopped at its fixture's cap.
  *
  * @param record - The run's record.
  * @returns Its ending, which isn't ok when the agent failed or was cut off.
  */
 export function endingOf(record: RunRecord): Ending {
   if (record.trigger?.stopped === true) return { ok: true, text: 'stopped at its turn limit' }
+  if (record.cap?.stopped === true) return { ok: true, text: 'stopped at its cap' }
   const text = record.completed ? 'completed' : 'incomplete'
   return { ok: record.exitCode === 0 && record.completed, text }
 }

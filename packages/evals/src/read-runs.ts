@@ -49,6 +49,10 @@ const RECORD_SCHEMA = z.object({
   }),
   registration: z.string().optional(),
   trigger: z.object({ maxTurns: z.number() }).optional(),
+  cap: z.object({ maxCalls: z.number(), stopped: z.boolean() }).optional(),
+  completed: z.boolean().optional(),
+  durationMs: z.number().optional(),
+  revisions: z.record(z.string(), z.string()).optional(),
 })
 
 const ACTIVATION_SCHEMA = z.array(z.object({ skill: z.string().nullable(), tool: z.string() }))

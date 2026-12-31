@@ -48,14 +48,25 @@ export interface AskContext extends JudgeContext {
   readonly askedGraderFor: (harness: string) => Harness
 }
 
+/** What a check asks about: a run's worktree and final reply, and the harness that made it. */
+export interface AskedRun {
+  readonly cwd: string
+  /** Null when it ended without one. */
+  readonly reply: string | null
+  readonly harness: string
+}
+
 /**
  * Reads the text a check asks about.
  *
- * @param pattern - The check's file, or a glob pattern for several.
- * @param cwd - The run's worktree.
- * @returns The files' text, in the order of their names; blank when the run left none.
+ * @param check - The check.
+ * @param run - The run.
+ * @returns The reply, or the files' text in the order of their names; blank when the run left none.
  */
-async function textOf(pattern: string, cwd: string): Promise<string> {
+async function textOf(check: AskedCheck, run: AskedRun): Promise<string> {
+  if ('ofReply' in check) return run.reply ?? ''
+  const { of: pattern } = check
+  const { cwd } = run
   const files = await Array.fromAsync(glob(pattern, { cwd }))
   const texts = await Promise.all(files.toSorted().map((file) => readFile(join(cwd, file), 'utf8')))
   return texts.join('\n\n')
@@ -127,7 +138,7 @@ async function majorityOf(
  * left no such text.
  *
  * @param check - The check.
- * @param run - The run's worktree, and the harness that made it.
+ * @param run - The run.
  * @param context - Commands, clock, parent environment and who answers.
  * @returns The check's outcome, with how the asks split.
  * @throws EvalsError `grader-failed` when the grader can't answer, so that its failure is never
@@ -135,11 +146,11 @@ async function majorityOf(
  */
 export async function askCheck(
   check: AskedCheck,
-  run: { readonly cwd: string; readonly harness: string },
+  run: AskedRun,
   context: AskContext,
 ): Promise<AskedResult> {
-  const { name, of, ask: questions } = check
-  const text = await textOf(of, run.cwd)
+  const { name, ask: questions } = check
+  const text = await textOf(check, run)
   if (text.trim() === '') return { name, passed: false, grader: null, costUsd: 0, answers: [] }
   const grader = context.askedGraderFor(run.harness)
   const input = askInput(questions, text)

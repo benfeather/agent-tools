@@ -1,20 +1,25 @@
 import { createHash } from 'node:crypto'
 
 import { EvalsError } from './evals-error.ts'
+import { decidedByChecks } from './keep-rule.ts'
 import type { Fixture } from './load-fixture.ts'
 import type { StoredRun } from './read-runs.ts'
+import { SCHEDULE } from './run-schedule.ts'
 
 /**
  * Fingerprints what a fixture fixes before its first run: rubric, keep rule, checks, the files
  * in its checks folder, whether its grader sees the runs, its behaviour counts and its headless
  * line, so none can be tuned to the results. The last three are in it only when on or declared, so
- * a fixture without them keeps the digest it had.
+ * a fixture without them keeps the digest it had. A decision case's whole situation is in it too
+ * (its thread, prompt, commit and cap), and so is the run schedule of a rule its checks decide.
  *
  * @param fixture - The fixture.
  * @returns A SHA-256 hex digest.
  */
 export function registrationOf(fixture: Fixture): string {
   const { rubric, keep, checks, checkFiles, graderSeesRun, counts, headlessLine } = fixture
+  const { thread, maxCalls, prompt, commit } = fixture
+  const isCase = thread !== undefined || maxCalls !== undefined
   const fixed = {
     rubric,
     keep,
@@ -23,6 +28,8 @@ export function registrationOf(fixture: Fixture): string {
     ...(graderSeesRun ? { graderSeesRun } : {}),
     ...(counts.length > 0 ? { counts } : {}),
     ...(headlessLine === undefined ? {} : { headlessLine }),
+    ...(isCase ? { thread, maxCalls, prompt, commit } : {}),
+    ...(decidedByChecks(keep) ? { schedule: SCHEDULE } : {}),
   }
   return createHash('sha256').update(JSON.stringify(fixed)).digest('hex')
 }
@@ -55,7 +62,7 @@ export function assertRegistered(fixture: Fixture, runs: readonly RegisteredRun[
   if (stale !== undefined) {
     throw new EvalsError(
       'not-registered',
-      `${fixture.name}'s rubric, keep rule, checks, check scripts, counts, graderSeesRun or headlessLine changed after ${stale.dir} ran; ` +
+      `${fixture.name}'s rubric, keep rule, checks, check scripts, counts, graderSeesRun or headlessLine, or a decision case's thread, prompt, commit or cap, changed after ${stale.dir} ran; ` +
         'restore them, or start a new fixture. If only checks or counts were added or fixed, `recheck` amends the runs',
     )
   }

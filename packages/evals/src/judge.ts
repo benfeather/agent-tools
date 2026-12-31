@@ -15,7 +15,7 @@ import {
 } from './grader-answer.ts'
 import { VERDICT_FILE } from './grader-input.ts'
 import type { Effort, Harness } from './harness.ts'
-import { type AgentContext, runAgent } from './run-agent.ts'
+import { runAgent, type RunContext } from './run-agent.ts'
 import { initRepo } from './worktree.ts'
 
 /** Which change a grader found better. */
@@ -41,7 +41,7 @@ export interface Judged {
 }
 
 /** What judging reaches outside itself: an agent's context, and how long a grader may run. */
-export interface JudgeContext extends AgentContext {
+export interface JudgeContext extends Omit<RunContext, 'seal'> {
   /** How long a grader may run before it is killed and its judgement failed. */
   readonly graderTimeoutMs: number
 }

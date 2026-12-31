@@ -1,6 +1,7 @@
 import { EvalsError } from '../evals-error.ts'
 import type { ExecResult } from '../exec.ts'
 import type { AgentRequest, Harness, Probe } from '../harness.ts'
+import { claudeReplay } from './claude-thread.ts'
 import {
   type ClaudeBuiltins,
   parseClaudeBuiltins,
@@ -39,8 +40,8 @@ const DENIED_TOOLS = [
 /**
  * What a run's agent is given besides the condition: the settings the skills' agents work under.
  * The skills Claude Code bundles are off, so the condition's are the only ones. The prompt cache
- * lasts an hour, a sub-agent's too, so a tool call that outlasts five minutes doesn't cost the
- * whole context again, and the context compacts at 400K tokens. The rest keeps the context lean:
+ * lasts five minutes: an hour's entry costs more to write, and few runs leave one unread that long.
+ * The context compacts at 400K tokens. The rest keeps the context lean:
  * a denied tool leaves the model's context, as do the git and memory instructions, and the
  * background model calls whose output nobody reads are off.
  */
@@ -48,8 +49,8 @@ const RUN_SETTINGS = {
   disableBundledSkills: true,
   autoCompactEnabled: true,
   autoCompactWindow: 400_000,
-  promptCacheTtl: '1h',
-  subagentPromptCacheTtl: '1h',
+  promptCacheTtl: '5m',
+  subagentPromptCacheTtl: '5m',
   bashOutputMaxChars: 16_000,
   includeGitInstructions: false,
   autoMemoryEnabled: false,
@@ -72,12 +73,6 @@ const RUN_SETTINGS = {
 }
 
 /**
- * A grader's settings: a run's, with the cache kept five minutes. A judgement is one prompt and
- * over in two turns, so an hour-long entry, written at a higher rate, is never read again.
- */
-const GRADER_SETTINGS = { ...RUN_SETTINGS, promptCacheTtl: '5m', subagentPromptCacheTtl: '5m' }
-
-/**
  * Formats Claude Code settings as `settings.json` holds them.
  *
  * @param settings - The settings.
@@ -91,13 +86,12 @@ function settingsJson(settings: object): string {
  * Turns off what `disableBundledSkills` leaves on: each plugin through `enabledPlugins`, and
  * each skill that comes from no plugin, such as `design` and `doctor`, through `skillOverrides`.
  *
- * @param base - The run's or the grader's settings.
- * @param builtins - What Claude Code reported loading with only the base settings.
+ * @param builtins - What Claude Code reported loading with only {@link RUN_SETTINGS}.
  * @returns The settings.
  */
-function builtinsOffSettings(base: object, builtins: ClaudeBuiltins): object {
+function builtinsOffSettings(builtins: ClaudeBuiltins): object {
   return {
-    ...base,
+    ...RUN_SETTINGS,
     enabledPlugins: Object.fromEntries(builtins.plugins.map((id) => [id, false])),
     skillOverrides: Object.fromEntries(builtins.skills.map((name) => [name, 'off'])),
   }
@@ -154,18 +148,16 @@ function initBuiltins(result: ExecResult): ClaudeBuiltins {
 }
 
 /**
- * Asks Claude Code which plugins and skills it loads with only the base settings, and turns
+ * Asks Claude Code which plugins and skills it loads with only {@link RUN_SETTINGS}, and turns
  * each one off. `skillOverrides` goes by name, so it refuses a condition skill named like a builtin.
  *
- * @param base - The run's or the grader's settings, which the scratch HOME holds.
- * @param probe - Runs a command in a scratch HOME holding the base settings.
+ * @param probe - Runs a command in a scratch HOME holding those settings.
  * @param skills - The condition's skills.
  * @returns The fixed files, with the builtins off.
  * @throws EvalsError `command-failed` when the CLI prints no init event, `bad-condition` when a
  *   condition skill shares a builtin's name.
  */
 async function settle(
-  base: object,
   probe: Probe,
   skills: readonly string[],
 ): Promise<Readonly<Record<string, string>>> {
@@ -177,7 +169,7 @@ async function settle(
       `turning off Claude Code’s builtin skills by name would turn off the condition’s: ${shadowed.join(', ')}`,
     )
   }
-  return { [SETTINGS_FILE]: settingsJson(builtinsOffSettings(base, builtins)) }
+  return { [SETTINGS_FILE]: settingsJson(builtinsOffSettings(builtins)) }
 }
 
 /** Claude Code, driven through `claude -p`. */
@@ -202,19 +194,13 @@ export const claude: Harness = {
   credentialVars: ['CLAUDE_CODE_OAUTH_TOKEN', 'ANTHROPIC_API_KEY'],
   // The Bash tool runs commands from a snapshot of a login shell; this file is sourced after it.
   envFileVar: 'CLAUDE_ENV_FILE',
-  settle: (probe, skills) => settle(RUN_SETTINGS, probe, skills),
+  settle,
   // The sandbox's settings already turn the builtins off, so the init event lists what the agent will see.
   skillsListing: { command: PROBE_COMMAND, parse: (result) => initBuiltins(result).skills },
   command,
   turnLimit: { flag: '--max-turns', reached: reachedMaxTurns },
+  replay: claudeReplay,
   parseTranscript: parseClaudeTranscript,
-}
-
-/** Claude Code as a grader: the same CLI, under a grader's settings. */
-export const claudeGrader: Harness = {
-  ...claude,
-  home: { ...claude.home, files: { [SETTINGS_FILE]: settingsJson(GRADER_SETTINGS) } },
-  settle: (probe, skills) => settle(GRADER_SETTINGS, probe, skills),
 }
 
 /**

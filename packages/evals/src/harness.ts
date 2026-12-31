@@ -1,5 +1,6 @@
 import type { ExecResult } from './exec.ts'
-import type { Transcript } from './transcript.ts'
+import type { Thread } from './thread.ts'
+import type { Tokens, Transcript } from './transcript.ts'
 
 /** A model tier, as skills name them; each harness maps it to a model. */
 export type Tier = 'fast' | 'standard' | 'deep'
@@ -59,7 +60,7 @@ export interface SkillsListing {
 }
 
 /** How a CLI is told to stop after a number of turns, and how its transcript says it did. */
-export interface TurnLimit {
+export interface FlaggedLimit {
   /** The option that takes the number, such as `--max-turns`. */
   readonly flag: string
   /**
@@ -68,6 +69,50 @@ export interface TurnLimit {
    * @param text - The command's stdout.
    */
   reached(text: string): boolean
+}
+
+/** What a CLI's own session log says so far. */
+export interface SessionProgress {
+  /** How many times the model was called and answered. */
+  readonly calls: number
+  /** Whether the last answer asked for tools and each has returned, so another call comes next. */
+  readonly callsAgain: boolean
+  readonly tokens: Tokens
+}
+
+/**
+ * How the runner holds a CLI with no such option to a number of turns: it reads the log the CLI
+ * keeps in its HOME as it works, and stops the CLI before the call past the last.
+ */
+export interface WatchedLimit {
+  /** The log, as a glob pattern relative to the sandbox's HOME. */
+  readonly log: string
+  /**
+   * Reads the log, whose last line may be half written.
+   *
+   * @param text - The log so far.
+   */
+  progress(text: string): SessionProgress
+}
+
+/** How a harness is held to a number of turns, a turn being one model call. */
+export type TurnLimit = FlaggedLimit | WatchedLimit
+
+/** How a CLI is made to carry on a thread it never had. */
+export interface ThreadReplay {
+  /**
+   * Writes the thread as the CLI saves its sessions.
+   *
+   * @param thread - What was said and done so far.
+   * @param session - The agent's folder and its model.
+   * @returns The files, by path relative to the sandbox's HOME.
+   */
+  files(
+    thread: Thread,
+    session: { readonly cwd: string; readonly model: string },
+  ): Readonly<Record<string, string>>
+  /** What to add to the command line so that the CLI carries on that session. */
+  readonly args: readonly string[]
 }
 
 /** A headless agent CLI, as the runner drives it. One adapter per harness. */
@@ -109,8 +154,10 @@ export interface Harness {
    * argument over 128 KB.
    */
   command(request: AgentRequest): readonly [program: string, ...args: string[]]
-  /** Absent when the CLI can't be told to stop after a number of turns. */
+  /** Absent when the CLI can't be held to a number of turns. */
   readonly turnLimit?: TurnLimit
+  /** Absent when the CLI can't be given a thread to carry on. */
+  readonly replay?: ThreadReplay
   /**
    * Reads the transcript the command printed.
    *

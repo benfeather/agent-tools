@@ -37,7 +37,7 @@ export type RecordedContext = RunContext &
  * @returns The run folder (`<runsDir>/<fixture>/<startedAt>-<harness>-<condition>`), what it holds and how
  * the run ended.
  * @throws EvalsError when there is no credential, git fails, a trigger run's harness has no turn
- * limit (`no-turn-limit`), or the harness would load or did load
+ * limit (`no-turn-limit`), a decision case's can't carry on a thread (`no-replay`), or the harness would load or did load
  * skills its condition doesn't hold (`stray-skills`) or lack one it does (`missing-skills`),
  * checked before the agent starts where the harness can list them and again after; an agent that
  * fails is recorded, not thrown. Checks that can't run throw too, once the run is recorded.
@@ -62,7 +62,8 @@ export async function runFixture(
         bin: fixture.bin,
         homeDir: join(work, 'home'),
         timeoutMs: AGENT_TIMEOUT_MS,
-        maxTurns,
+        maxTurns: maxTurns ?? fixture.maxCalls,
+        thread: fixture.thread,
         listSkillsFirst: true,
         sealing: { seal: context.seal, tmpDir: join(work, 'tmp') },
       },

@@ -1,10 +1,13 @@
-import { mkdtemp, realpath, rm } from 'node:fs/promises'
+import { mkdtemp, readFile, realpath, rm, writeFile } from 'node:fs/promises'
 import { tmpdir } from 'node:os'
 import { join, resolve } from 'node:path'
 
 import { EVALS_VARS } from './evals-vars.ts'
 import type { Exec } from './exec.ts'
 import { assertScriptsUnchanged, type Fixture } from './load-fixture.ts'
+import { passOver } from './pass-over.ts'
+import { readAccount, type RunAccount } from './run-account.ts'
+import { RUN_FILES, toJson } from './run-record.ts'
 import { applyDiff, checkoutFixture } from './worktree.ts'
 
 /** How long one command may run on a replayed outcome before it is killed, which fails it. */
@@ -20,11 +23,30 @@ export interface ReplayContext {
 export interface Replay {
   /** A fresh clone of the fixture at its pinned commit, with the run's diff applied. */
   readonly cwd: string
+  /** What the run said and the commands it ran. */
+  readonly account: RunAccount
   /**
    * Runs a shell command in the clone, in the parent's environment plus `EVALS_WORKTREE` (the
-   * clone), `EVALS_FIXTURE` (the fixture folder) and `EVALS_RUN` (the run folder, absolute).
+   * clone), `EVALS_FIXTURE` (the fixture folder), `EVALS_RUN` (the run folder, absolute) and
+   * `EVALS_ACCOUNT` (a JSON file of the account).
    */
   readonly runScript: (script: string) => Promise<number>
+}
+
+/**
+ * Reads what a run said and did.
+ *
+ * @param dir - The run folder.
+ * @returns Its account, empty when it left no transcript.
+ */
+async function accountOf(dir: string): Promise<RunAccount> {
+  const transcript = await readFile(join(dir, RUN_FILES.transcript), 'utf8').catch(
+    (error: unknown) => {
+      passOver(error, 'ENOENT')
+      return ''
+    },
+  )
+  return readAccount(transcript)
 }
 
 /**
@@ -55,17 +77,21 @@ export async function withReplay<T>(
     const inherited = Object.entries(parentEnv).filter(
       (entry): entry is [string, string] => entry[1] !== undefined,
     )
+    const account = await accountOf(run.dir)
+    const accountFile = join(work, 'account.json')
+    await writeFile(accountFile, toJson(account))
     const env = {
       ...Object.fromEntries(inherited),
       [EVALS_VARS.worktree]: cwd,
       [EVALS_VARS.fixture]: fixture.dir,
       [EVALS_VARS.run]: resolve(run.dir),
+      [EVALS_VARS.account]: accountFile,
     }
     const runScript = async (script: string): Promise<number> => {
       const options = { cwd, env, timeoutMs: COMMAND_TIMEOUT_MS }
       return (await exec(['sh', '-c', script], options)).exitCode
     }
-    return await use({ cwd, runScript })
+    return await use({ cwd, account, runScript })
   } finally {
     await rm(work, { recursive: true, force: true })
   }

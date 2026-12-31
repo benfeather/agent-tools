@@ -39,10 +39,10 @@ export function runChecks(
   run: CheckedChange,
   context: CheckContext,
 ): Promise<CheckResult[]> {
-  return withReplay(fixture, run, context, ({ cwd, runScript }) =>
+  return withReplay(fixture, run, context, ({ cwd, account, runScript }) =>
     inSequence(fixture.checks, async (check): Promise<CheckResult> => {
       if ('ask' in check) {
-        return askCheck(check, { cwd, harness: run.record.harness }, context)
+        return askCheck(check, { cwd, reply: account.reply, harness: run.record.harness }, context)
       }
       const exitCode = await runScript(check.run)
       return { name: check.name, passed: exitCode === 0, exitCode }

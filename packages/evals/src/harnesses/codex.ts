@@ -1,5 +1,6 @@
 import type { Harness } from '../harness.ts'
 import { codexSkillsListing } from './codex-skills.ts'
+import { CODEX_SESSION_LOG, codexProgress, codexReplay } from './codex-session.ts'
 import { parseCodexTranscript } from './codex-transcript.ts'
 
 /**
@@ -43,12 +44,14 @@ export const codex: Harness = {
     'codex',
     'exec',
     '--json',
-    '--ephemeral',
     '--model',
     model,
     '--config',
     `model_reasoning_effort="${effort}"`,
     '--dangerously-bypass-approvals-and-sandbox',
   ],
+  // `codex exec` has no such option, and its output doesn't show where a model call ends.
+  turnLimit: { log: CODEX_SESSION_LOG, progress: codexProgress },
+  replay: codexReplay,
   parseTranscript: (text) => parseCodexTranscript(text),
 }

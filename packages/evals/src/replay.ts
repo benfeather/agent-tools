@@ -1,13 +1,13 @@
-import { mkdtemp, readFile, realpath, rm, writeFile } from 'node:fs/promises'
+import { mkdtemp, realpath, rm, writeFile } from 'node:fs/promises'
 import { tmpdir } from 'node:os'
-import { join, resolve } from 'node:path'
+import { join } from 'node:path'
 
+import { checkEnv } from './check-env.ts'
 import { EVALS_VARS } from './evals-vars.ts'
 import type { Exec } from './exec.ts'
 import { assertScriptsUnchanged, type Fixture } from './load-fixture.ts'
-import { passOver } from './pass-over.ts'
-import { readAccount, type RunAccount } from './run-account.ts'
-import { RUN_FILES, toJson } from './run-record.ts'
+import { accountOf, type RunAccount } from './run-account.ts'
+import { toJson } from './run-record.ts'
 import { applyDiff, checkoutFixture } from './worktree.ts'
 
 /** How long one command may run on a replayed outcome before it is killed, which fails it. */
@@ -28,25 +28,10 @@ export interface Replay {
   /**
    * Runs a shell command in the clone, in the parent's environment plus `EVALS_WORKTREE` (the
    * clone), `EVALS_FIXTURE` (the fixture folder), `EVALS_RUN` (the run folder, absolute) and
-   * `EVALS_ACCOUNT` (a JSON file of the account).
+   * `EVALS_ACCOUNT` (a JSON file of the account). Where the keep rule says who decides, it gets
+   * none of the parent's credentials, and `EVALS_RUN` is a copy that doesn't name the condition.
    */
   readonly runScript: (script: string) => Promise<number>
-}
-
-/**
- * Reads what a run said and did.
- *
- * @param dir - The run folder.
- * @returns Its account, empty when it left no transcript.
- */
-async function accountOf(dir: string): Promise<RunAccount> {
-  const transcript = await readFile(join(dir, RUN_FILES.transcript), 'utf8').catch(
-    (error: unknown) => {
-      passOver(error, 'ENOENT')
-      return ''
-    },
-  )
-  return readAccount(transcript)
 }
 
 /**
@@ -74,17 +59,13 @@ export async function withReplay<T>(
     const cwd = join(work, 'repo')
     await checkoutFixture(fixture, cwd, exec)
     await applyDiff(cwd, run.diff, work, exec)
-    const inherited = Object.entries(parentEnv).filter(
-      (entry): entry is [string, string] => entry[1] !== undefined,
-    )
     const account = await accountOf(run.dir)
     const accountFile = join(work, 'account.json')
     await writeFile(accountFile, toJson(account))
     const env = {
-      ...Object.fromEntries(inherited),
+      ...(await checkEnv(fixture, run.dir, { parentEnv, work })),
       [EVALS_VARS.worktree]: cwd,
       [EVALS_VARS.fixture]: fixture.dir,
-      [EVALS_VARS.run]: resolve(run.dir),
       [EVALS_VARS.account]: accountFile,
     }
     const runScript = async (script: string): Promise<number> => {

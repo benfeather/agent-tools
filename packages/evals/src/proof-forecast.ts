@@ -1,9 +1,11 @@
 import { mean } from './averages.ts'
 import { failedEmpty } from './failed-runs.ts'
 import { dollars } from './format-cost.ts'
+import type { JudgementsLeft } from './judgements-left.ts'
 import type { RunsSoFar, StoredRun } from './read-runs.ts'
 import { costOf } from './run-cost.ts'
 import { type RunsWanted, SCHEDULE } from './run-schedule.ts'
+import { priced } from './spend.ts'
 
 /** What a run of each condition cost on average, and how long it took. */
 interface Price {
@@ -75,17 +77,43 @@ function takes(count: number, price: Price): string {
 }
 
 /**
+ * Says what the judgements still to be asked for will cost.
+ *
+ * @param judgements - The judgements.
+ * @param runsUsd - The most the runs can cost in dollars, or null when nobody knows.
+ * @returns The judgements' cost, and the most of both together where both are known; nothing for none.
+ */
+function judgementParts(judgements: JudgementsLeft, runsUsd: number | null): string[] {
+  const { most, costs } = judgements
+  if (most === 0) return []
+  const { usd } = priced({ runs: [], judgements: costs }, { runs: 0, judgements: most })
+  if (usd === null) {
+    return [`at most ${most} judgements, at an unknown cost (no recorded one says), so no total`]
+  }
+  return [
+    `at most ${most} judgements, about ${dollars(usd)}`,
+    ...(runsUsd === null ? ['no total'] : [`at most ${dollars(runsUsd + usd)} in all`]),
+  ]
+}
+
+/**
  * Forecasts a proof's runs at the mean cost and time of recorded ones, their asked checks' cost
  * included, each condition weighing the same.
  *
  * @param wanted - The runs to make.
  * @param recorded - The recorded runs, of one harness, model and effort.
- * @returns One line: the runs' cost and time, the most they can come to, and what set the price.
+ * @param judgements - The judgements still to be asked for.
+ * @returns One line: the runs' cost and time, the most they can come to, and what set the price, then
+ *   the same for the judgements and the most of both together.
  */
-export function proofForecast(wanted: RunsWanted, recorded: RunsSoFar): string {
+export function proofForecast(
+  wanted: RunsWanted,
+  recorded: RunsSoFar,
+  judgements: JudgementsLeft,
+): string {
   const { runs, most } = wanted
-  if (most === 0) return 'no runs'
   const price = priceOf(recorded)
+  if (most === 0) return ['no runs', ...judgementParts(judgements, 0)].join('; ')
   return [
     takes(runs, price),
     ...(most === runs ? [] : [`at most ${takes(most, price)}, should each need a third run`]),
@@ -93,6 +121,7 @@ export function proofForecast(wanted: RunsWanted, recorded: RunsSoFar): string {
     ...(price.unknown === 0
       ? []
       : [`${price.unknown} of the recorded cost an amount nobody knows, and set no price`]),
+    ...judgementParts(judgements, price.usd === null ? null : most * price.usd),
   ].join('; ')
 }
 
@@ -101,15 +130,19 @@ export interface ProofsSize {
   readonly proofs: number
   /** Cases a proof. */
   readonly cases: number
+  /** How many of those a grader decides. */
+  readonly graded: number
 }
 
 /**
- * Counts the runs of a set of proofs: of every case, two conditions, each on its schedule.
+ * Counts the runs of a set of proofs: of every case, two conditions, each on its schedule. Only a
+ * case its checks decide can want a third.
  *
  * @param size - The proofs.
  * @returns The runs.
  */
 export function proofRuns(size: ProofsSize): RunsWanted {
-  const sides = size.proofs * size.cases * 2
-  return { runs: sides * SCHEDULE.runs, most: sides * (SCHEDULE.runs + 1) }
+  const { proofs, cases, graded } = size
+  const runs = proofs * cases * 2 * SCHEDULE.runs
+  return { runs, most: runs + proofs * (cases - graded) * 2 }
 }

@@ -5,11 +5,11 @@ import { join } from 'node:path'
 import { afterEach, beforeEach, describe, expect, it } from 'vitest'
 
 import { gradeFixture } from '../src/grade-fixture.ts'
-import { gradePool } from '../src/grade-pool.ts'
 import type { Fixture } from '../src/load-fixture.ts'
 import { fakeGradingContext, inProcessExec } from './fake-grader.ts'
 import { writeFakeRuns } from './fake-runs.ts'
 import { loadGreet } from './harness-fixtures.ts'
+import { poolRegistered } from './registered.ts'
 
 /** Grades with a grader that must never be asked. */
 const context = fakeGradingContext(
@@ -41,12 +41,14 @@ afterEach(async () => {
  * @param name - The case's name.
  * @param mine - How the condition's runs came out, in the order they were made.
  * @param none - How the baseline's did.
+ * @param dir - Where the runs go.
  * @returns The case.
  */
 async function recorded(
   name: string,
   mine: readonly Outcome[],
   none: readonly Outcome[],
+  dir = runsDir,
 ): Promise<Fixture> {
   const { fixture: greet } = await loadGreet()
   const fixture: Fixture = {
@@ -61,7 +63,7 @@ async function recorded(
       const results = [{ name: CHECK, passed, exitCode: passed ? 0 : 1 }]
       return { condition, diff: '', costUsd: 0.5, results }
     })
-  await writeFakeRuns(runsDir, fixture, [...runsOf('mine', mine), ...runsOf('none', none)])
+  await writeFakeRuns(dir, fixture, [...runsOf('mine', mine), ...runsOf('none', none)])
   return fixture
 }
 
@@ -71,7 +73,7 @@ describe('a case its checks decide', () => {
       await recorded('one', ['pass', 'pass'], ['fail', 'fail']),
       await recorded('two', ['pass', 'pass'], ['fail', 'fail']),
     ]
-    const { pool, report } = await gradePool(cases, ['mine', 'none'], { runsDir, context })
+    const { pool, report } = await poolRegistered(cases, { runsDir, context })
     expect(pool.cohorts[0]?.verdict).toMatchObject({ margin: 1, keep: true })
     expect(pool.cohorts[0]?.verdict.p).toBeCloseTo(1 / 36, 12)
     expect(report).toContain(`one: ${CHECK} (2 of 2 against 0 of 2)`)
@@ -83,7 +85,7 @@ describe('a case its checks decide', () => {
       await recorded('steady', ['pass', 'pass'], ['fail', 'fail']),
       await recorded('split', ['pass', 'fail'], ['fail', 'fail']),
     ]
-    const { pool } = await gradePool(cases, ['mine', 'none'], { runsDir, context })
+    const { pool } = await poolRegistered(cases, { runsDir, context })
     expect(pool.cohorts[0]?.verdict).toMatchObject({
       keep: null,
       withheld: expect.stringMatching(/split.*1 more of mine/u),
@@ -91,10 +93,13 @@ describe('a case its checks decide', () => {
   })
 
   it('lets a third run move the margin but not p', async () => {
-    const steady = await recorded('steady', ['pass', 'pass'], ['fail', 'fail'])
     const settledWith = async (third: Outcome) => {
-      const split = await recorded(`split-${third}`, ['pass', 'fail', third], ['fail', 'fail'])
-      const { pool } = await gradePool([steady, split], ['mine', 'none'], { runsDir, context })
+      const dir = join(runsDir, third)
+      const cases = [
+        await recorded('steady', ['pass', 'pass'], ['fail', 'fail'], dir),
+        await recorded('split', ['pass', 'fail', third], ['fail', 'fail'], dir),
+      ]
+      const { pool } = await poolRegistered(cases, { runsDir: dir, context })
       return pool.cohorts[0]?.verdict
     }
     const [up, down] = [await settledWith('pass'), await settledWith('fail')]

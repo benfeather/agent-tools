@@ -54,7 +54,12 @@ async function happened(
 ): Promise<boolean | null | undefined> {
   const { fixture } = await loadGreet()
   const counts = [{ name: 'counted', better: 'fewer', ...looks }] as const
-  const nothing = { dir, diff: '', activation: [], record: { harness: 'fake' } }
+  const nothing = {
+    dir,
+    diff: '',
+    activation: [],
+    record: { harness: 'fake', model: 'fake-standard', skills: ['house-rules'] },
+  }
   const results = await countBehaviours({ ...fixture, counts }, { ...nothing, ...run }, CONTEXT)
   expect(results.map(({ name }) => name)).toEqual(['counted'])
   return results[0]?.happened
@@ -131,7 +136,12 @@ describe('countBehaviours', () => {
       { name: 'finds it', better: 'more', run: 'test -e left' },
       { name: 'sees it changed', better: 'more', changedOutside: ['greet.sh'] },
     ] as const
-    const run = { dir, diff: '', activation: [], record: { harness: 'fake' } }
+    const run = {
+      dir,
+      diff: '',
+      activation: [],
+      record: { harness: 'fake', model: 'fake-standard', skills: ['house-rules'] },
+    }
     const results = await countBehaviours({ ...fixture, counts }, run, CONTEXT)
     expect(results.map((result) => result.happened)).toEqual([true, false, false])
   })

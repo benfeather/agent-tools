@@ -5,6 +5,7 @@ import { join } from 'node:path'
 import { afterEach, beforeEach, describe, expect, it } from 'vitest'
 
 import { forecastProofs } from '../src/forecast-proofs.ts'
+import { JUDGEMENT_LOG_FILE, openJudgementLog } from '../src/judgement-log.ts'
 import type { Fixture } from '../src/load-fixture.ts'
 import { type FakeRun, writeFakeRuns } from './fake-runs.ts'
 import { GREET_FIX, loadGreet } from './harness-fixtures.ts'
@@ -43,7 +44,7 @@ describe('forecastProofs', () => {
     // `none` was run twice as often, and each condition still weighs the same: $0.20 a run.
     const runs = [ofCase('none', 0.1), ofCase('none', 0.1), ofCase('ours', 0.3)]
     await writeFakeRuns(runsDir, fixture, runs)
-    const text = await forecastProofs(runsDir, { proofs: 2, cases: 5 })
+    const text = await forecastProofs(runsDir, { proofs: 2, cases: 5, graded: 0 })
     expect(text).toContain('40 runs, about $8.00 and 20.0 h')
     expect(text).toContain('60 runs, about $12.00 and 30.0 h')
   })
@@ -54,12 +55,30 @@ describe('forecastProofs', () => {
       ofCase('none'),
       { condition: 'none', diff: GREET_FIX, costUsd: 5 },
     ])
-    const text = await forecastProofs(runsDir, { proofs: 1, cases: 1 })
+    const text = await forecastProofs(runsDir, { proofs: 1, cases: 1, graded: 0 })
     expect(text).toContain('4 runs, about $0.40')
     expect(text).toMatch(/1 of the recorded cost an amount nobody knows/u)
   })
 
+  it('adds the judgements a grader decides cases by, and no third run for those', async () => {
+    await writeFakeRuns(runsDir, fixture, [ofCase('none', 0.1), ofCase('ours', 0.1)])
+    const size = { proofs: 1, cases: 3, graded: 2 }
+    const unpriced = await forecastProofs(runsDir, size)
+    expect(unpriced).toMatch(/12 runs.*at most 14 runs.*8 judgements, at an unknown cost/u)
+    const log = await openJudgementLog(join(runsDir, fixture.name, JUDGEMENT_LOG_FILE), 'any')
+    const verdict = { better: 'tie', reason: 'alike' } as const
+    const tokens = { input: 1, output: 1, cacheRead: 0, cacheWrite: 0 }
+    const usage = { costUsd: 0.05, turns: 1, tokens }
+    await log.record({ grader: 'g', a: 'a', b: 'b', input: 'i' }, { verdict, usage })
+    // At most 14 runs at $0.10 and 8 judgements at $0.05.
+    expect(await forecastProofs(runsDir, size)).toMatch(
+      /8 judgements, about \$0\.40.*\$1\.80 in all/u,
+    )
+  })
+
   it('says it has no price when no decision case was run', async () => {
-    expect(await forecastProofs(runsDir, { proofs: 1, cases: 1 })).toMatch(/4 runs.*unknown cost/u)
+    expect(await forecastProofs(runsDir, { proofs: 1, cases: 1, graded: 0 })).toMatch(
+      /4 runs.*unknown cost/u,
+    )
   })
 })

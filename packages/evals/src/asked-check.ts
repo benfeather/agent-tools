@@ -1,8 +1,6 @@
-import { glob, readFile } from 'node:fs/promises'
-import { join } from 'node:path'
-
 import { z } from 'zod'
 
+import { type AskedRun, askedText } from './asked-text.ts'
 import { EvalsError } from './evals-error.ts'
 import type { Answer } from './grader-answer.ts'
 import type { Harness } from './harness.ts'
@@ -46,30 +44,6 @@ export interface AskContext extends JudgeContext {
    * result never depends on how or where a run was graded.
    */
   readonly askedGraderFor: (harness: string) => Harness
-}
-
-/** What a check asks about: a run's worktree and final reply, and the harness that made it. */
-export interface AskedRun {
-  readonly cwd: string
-  /** Null when it ended without one. */
-  readonly reply: string | null
-  readonly harness: string
-}
-
-/**
- * Reads the text a check asks about.
- *
- * @param check - The check.
- * @param run - The run.
- * @returns The reply, or the files' text in the order of their names; blank when the run left none.
- */
-async function textOf(check: AskedCheck, run: AskedRun): Promise<string> {
-  if ('ofReply' in check) return run.reply ?? ''
-  const { of: pattern } = check
-  const { cwd } = run
-  const files = await Array.fromAsync(glob(pattern, { cwd }))
-  const texts = await Promise.all(files.toSorted().map((file) => readFile(join(cwd, file), 'utf8')))
-  return texts.join('\n\n')
 }
 
 /**
@@ -150,7 +124,7 @@ export async function askCheck(
   context: AskContext,
 ): Promise<AskedResult> {
   const { name, ask: questions } = check
-  const text = await textOf(check, run)
+  const text = await askedText(check, run)
   if (text.trim() === '') return { name, passed: false, grader: null, costUsd: 0, answers: [] }
   const grader = context.askedGraderFor(run.harness)
   const input = askInput(questions, text)

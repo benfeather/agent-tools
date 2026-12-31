@@ -15,7 +15,10 @@ const CONTEXT = { ...fakeGradingContext(), parentEnv: Bun.env }
 const RUN_DIR = '/runs/synthetic-greet/one-run'
 
 /** The fake agent's run. */
-const RUN = { dir: RUN_DIR, record: { harness: 'fake' } }
+const RUN = {
+  dir: RUN_DIR,
+  record: { harness: 'fake', model: 'fake-standard', skills: ['house-rules'] },
+}
 
 describe('runChecks', () => {
   it('passes every check against a diff that does the task', async () => {

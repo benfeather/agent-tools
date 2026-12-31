@@ -38,6 +38,8 @@ export interface PooledCohort extends Pick<Cohort, 'harness' | 'model' | 'effort
   readonly verdict: KeepVerdict
   /** The fixtures that carry the verdict: without any one of them, the rest give the other. */
   readonly carriedBy: readonly string[]
+  /** Why the cohort can't settle anything, when its cases weren't registered as they are; else absent. */
+  readonly exploratory?: string
   /** The fixtures whose grader stopped. */
   readonly stopped: readonly string[]
   /** The fixtures' behaviour counts, a name's together; absent when they declare none. */

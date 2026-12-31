@@ -96,3 +96,48 @@ export function codexProgress(text: string): SessionProgress {
   const callsAgain = lastAsked && waiting.size === 0
   return { calls: usages.length, callsAgain, tokens: sumTokens(usages) }
 }
+
+const SAID = z.object({
+  type: z.literal('response_item'),
+  payload: z.object({
+    type: z.literal('message'),
+    role: z.literal('assistant'),
+    content: z.array(z.object({ text: z.string() })),
+  }),
+})
+
+const SAYS = z.object({
+  type: z.literal('item.completed'),
+  item: z.object({ type: z.literal('agent_message'), text: z.string() }),
+})
+
+/**
+ * Cuts from Codex's output what the model said in the calls past its last. Their tools were refused,
+ * and a refused tool leaves no command in the output.
+ *
+ * @param stdout - The output.
+ * @param log - The session's finished log.
+ * @param maxTurns - The calls to keep.
+ * @returns The output, whole when no call was past the last.
+ */
+export function cutCodexOutput(stdout: string, log: string, maxTurns: number): string {
+  let calls = 0
+  const kept = new Set<string>()
+  const past = new Set<string>()
+  for (const line of parseJsonLines(log)) {
+    if (ANSWERED.safeParse(line).success) calls += 1
+    const said = SAID.safeParse(line)
+      .data?.payload.content.map(({ text }) => text)
+      .join('')
+    if (said !== undefined) (calls < maxTurns ? kept : past).add(said)
+  }
+  if (calls <= maxTurns) return stdout
+  return stdout
+    .split('\n')
+    .filter((line) => {
+      const [event] = parseJsonLines(line)
+      const text = SAYS.safeParse(event).data?.item.text
+      return text === undefined || kept.has(text) || !past.has(text)
+    })
+    .join('\n')
+}

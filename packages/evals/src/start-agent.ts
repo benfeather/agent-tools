@@ -2,10 +2,19 @@ import { type HeldSession, runHeld, type StartAgent } from './call-limit.ts'
 import type { Sandbox } from './build-sandbox.ts'
 import { EvalsError } from './evals-error.ts'
 import type { Exec } from './exec.ts'
-import type { AgentRequest, Harness } from './harness.ts'
+import type { AgentRequest, Harness, TurnGate } from './harness.ts'
 import type { Condition } from './load-condition.ts'
 import type { Seal } from './seal.ts'
 import type { Thread } from './thread.ts'
+
+/** How a session's agent is sealed. */
+export interface SealRequest {
+  readonly seal: Seal
+  /** A missing folder to make its `/tmp`. */
+  readonly tmpDir: string
+  /** Whether to refuse the session rather than run it unsealed. */
+  readonly required?: boolean
+}
 
 /** One headless session: the harness, the condition it sees, and where it works. */
 export interface AgentSession {
@@ -26,8 +35,8 @@ export interface AgentSession {
   readonly thread?: Thread | undefined
   /** Whether to ask the harness which skills it will load, and refuse a mismatch, before the agent starts. */
   readonly listSkillsFirst: boolean
-  /** Hides the rest of the machine from the agent, with a missing folder to make its `/tmp`; undefined leaves it unsealed. */
-  readonly sealing: { readonly seal: Seal; readonly tmpDir: string } | undefined
+  /** Hides the rest of the machine from the agent, or undefined to leave it unsealed. */
+  readonly sealing: SealRequest | undefined
 }
 
 /** What a session reaches outside itself. */
@@ -63,10 +72,57 @@ export function assertAble(session: AgentSession): void {
  * @param session - The session.
  * @returns The files for its HOME; none for a fresh thread.
  */
-export function threadFiles(session: AgentSession): Readonly<Record<string, string>> {
+function threadFiles(session: AgentSession): Readonly<Record<string, string>> {
   const { harness, thread, cwd, request } = session
   if (thread === undefined || harness.replay === undefined) return {}
   return harness.replay.files(thread, { cwd, model: request.model })
+}
+
+/**
+ * Finds what gates the agent's tools once its turns are made.
+ *
+ * @param session - The session.
+ * @returns The gate, or undefined when it has no limit or its CLI holds itself to one.
+ */
+function gateOf(session: AgentSession): TurnGate | undefined {
+  const { harness, maxTurns } = session
+  if (maxTurns === undefined || harness.turnLimit === undefined) return undefined
+  return 'gate' in harness.turnLimit ? harness.turnLimit.gate(maxTurns) : undefined
+}
+
+/**
+ * Lists what the agent's HOME holds for this session beyond its condition: its thread, and the gate
+ * on its tools.
+ *
+ * @param session - The session.
+ * @returns The files, by path relative to its HOME.
+ */
+export function sessionFiles(session: AgentSession): Readonly<Record<string, string>> {
+  return { ...threadFiles(session), ...gateOf(session)?.files }
+}
+
+/**
+ * Refuses to start an agent whose gate can't run where the agent will.
+ *
+ * @param session - The session.
+ * @param context - The agent's environment, and what runs commands, sealed when the agent is.
+ * @throws EvalsError `no-turn-limit` when its program is missing.
+ */
+async function assertGateRuns(
+  session: AgentSession,
+  context: Pick<AgentContext, 'exec'> & { readonly sandbox: Sandbox },
+): Promise<void> {
+  const program = gateOf(session)?.program
+  if (program === undefined) return
+  const { exec, sandbox } = context
+  const options = { cwd: session.cwd, env: sandbox.env }
+  const { exitCode } = await exec(['sh', '-c', `command -v ${program}`], options)
+  if (exitCode !== 0) {
+    throw new EvalsError(
+      'no-turn-limit',
+      `${session.harness.name} is held to its turns by a hook that needs ${program} on the agent's PATH`,
+    )
+  }
 }
 
 /**
@@ -77,7 +133,8 @@ export function threadFiles(session: AgentSession): Readonly<Record<string, stri
  * @param context - The agent's HOME and environment, what runs commands, sealed when the agent is, and
  *   what may cut it short.
  * @returns How it ended.
- * @throws EvalsError `interrupted` when it was cut short before it started.
+ * @throws EvalsError `interrupted` when it was cut short before it started, and `no-turn-limit` when
+ *   what holds it to its turns can't run.
  */
 export async function startAgent(
   session: AgentSession,
@@ -89,6 +146,7 @@ export async function startAgent(
   if (context.stop?.aborted === true) {
     throw new EvalsError('interrupted', 'the run was stopped before its agent started')
   }
+  await assertGateRuns(session, context)
   const start: StartAgent = (limitArgs, signal) => {
     const signals = [context.stop, signal].filter((each) => each !== undefined)
     const replayArgs = thread === undefined ? [] : (harness.replay?.args ?? [])
@@ -101,6 +159,6 @@ export async function startAgent(
     })
   }
   return maxTurns === undefined || harness.turnLimit === undefined
-    ? { result: await start([], undefined), stopped: false }
+    ? { result: await start([], undefined), stopped: false, overshot: 0 }
     : runHeld(harness.turnLimit, maxTurns, sandbox.home, start)
 }

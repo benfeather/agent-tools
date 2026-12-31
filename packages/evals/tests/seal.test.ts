@@ -5,7 +5,7 @@ import { join } from 'node:path'
 import { afterAll, beforeAll, describe, expect, it } from 'vitest'
 
 import { type Exec, spawnExec } from '../src/exec.ts'
-import { whyUnsealed } from '../src/run-fixture.ts'
+import { whyUnsealed } from '../src/why-unsealed.ts'
 import { bubblewrapSeal, type SealRequest } from '../src/seal.ts'
 import { fakeHarness } from './fake-harness.ts'
 

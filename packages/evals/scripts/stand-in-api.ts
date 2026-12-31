@@ -12,8 +12,18 @@ interface StreamEvent {
   readonly [field: string]: unknown
 }
 
-/** How long it takes to answer: quicker than a model, slower than a watched log is read. */
-const ANSWER_MS = 700
+/** How long it takes to answer: far quicker than a model or a watched log is read, so a limit that rests on timing fails. */
+const ANSWER_MS = 5
+
+/**
+ * What Codex says beside the command it asks for.
+ *
+ * @param call - Which call it answers.
+ * @returns The text.
+ */
+export function sayingOf(call: number): string {
+  return `Saying ${call}.`
+}
 
 /**
  * Claude's answer: run one more command.
@@ -38,13 +48,20 @@ function claudeAnswer(call: number): StreamEvent[] {
 }
 
 /**
- * Codex's answer: run one more command, through its code tool.
+ * Codex's answer: say something, and run one more command, through its code tool.
  *
  * @param call - Which call it answers.
  * @returns Its events.
  */
 function codexAnswer(call: number): StreamEvent[] {
   const id = `resp_${call}`
+  const said = {
+    type: 'message',
+    id: `msg_${call}`,
+    role: 'assistant',
+    status: 'completed',
+    content: [{ type: 'output_text', text: sayingOf(call), annotations: [] }],
+  }
   const item = {
     type: 'custom_tool_call',
     id: `ctc_${call}`,
@@ -63,8 +80,9 @@ function codexAnswer(call: number): StreamEvent[] {
   }
   return [
     { type: 'response.created', response: { id } },
-    { type: 'response.output_item.done', output_index: 0, item },
-    { type: 'response.completed', response: { id, output: [item], usage } },
+    { type: 'response.output_item.done', output_index: 0, item: said },
+    { type: 'response.output_item.done', output_index: 1, item },
+    { type: 'response.completed', response: { id, output: [said, item], usage } },
   ]
 }
 

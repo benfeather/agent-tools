@@ -80,9 +80,21 @@ export interface SessionProgress {
   readonly tokens: Tokens
 }
 
+/** What makes a CLI refuse every tool of a model call past the last it may make. */
+export interface TurnGate {
+  /** The files it needs, by path relative to the sandbox's HOME. */
+  readonly files: Readonly<Record<string, string>>
+  /** What to add to the command line. */
+  readonly args: readonly string[]
+  /** The program it runs, which must be on the agent's `PATH`. */
+  readonly program: string
+}
+
 /**
- * How the runner holds a CLI with no such option to a number of turns: it reads the log the CLI
- * keeps in its HOME as it works, and stops the CLI before the call past the last.
+ * How the runner holds a CLI with no such option to a number of turns: a gate refuses the tools of
+ * any call past the last, so none changes anything; the log the CLI keeps in its HOME is read as it
+ * works, and the CLI stopped once it has made its calls; and what a call past the last said is cut
+ * from the transcript.
  */
 export interface WatchedLimit {
   /** The log, as a glob pattern relative to the sandbox's HOME. */
@@ -93,6 +105,20 @@ export interface WatchedLimit {
    * @param text - The log so far.
    */
   progress(text: string): SessionProgress
+  /**
+   * Makes the gate.
+   *
+   * @param maxTurns - The calls whose tools may run.
+   */
+  gate(maxTurns: number): TurnGate
+  /**
+   * Cuts what any call past the last said.
+   *
+   * @param stdout - What the CLI printed.
+   * @param log - Its finished log.
+   * @param maxTurns - The calls to keep.
+   */
+  cut(stdout: string, log: string, maxTurns: number): string
 }
 
 /** How a harness is held to a number of turns, a turn being one model call. */

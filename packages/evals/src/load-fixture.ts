@@ -101,6 +101,10 @@ const SCHEMA = z
   .refine(({ keep, checks }) => !decidedByChecks(keep) || checks.length > 0, {
     error: 'a keep decided by checks needs at least one',
   })
+  .refine(({ keep, checks }) => !decidedByChecks(keep) || !checks.some((check) => 'ask' in check), {
+    error:
+      'an asked check puts its question to a grader, so it can\'t be in a case decided by checks: make it a command, or say "by": "grader"',
+  })
 
 /**
  * Reads a fixture folder: `fixture.json` (repo, commit, checks, behaviour counts, keep rule, whether the

@@ -15,6 +15,7 @@ export type EvalsReason =
   | 'no-replay'
   | 'grader-failed'
   | 'interrupted'
+  | 'not-sealed'
 
 /** The harness could not run: an input is unreadable, a credential is missing, git failed, or a grader gave no answer to a check. */
 export class EvalsError extends Error {

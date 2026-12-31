@@ -51,6 +51,15 @@ describe('loadFixture', () => {
 
   const ASKS = { name: 'says why', of: 'REPLY.md', ask: ['Does it say why?'] }
 
+  it('refuses a check that asks a grader in a case decided by checks', async () => {
+    const keep = { baseline: 'none', margin: 0.25 }
+    const fields = (by: string) => ({ checks: [ASKS], keep: { ...keep, by } })
+    await expect(withFields('by-checks', fields('checks'))).rejects.toMatchObject({
+      reason: 'bad-fixture',
+    })
+    await expect(withFields('by-grader', fields('grader'))).resolves.toBeDefined()
+  })
+
   it('reads a check that asks', async () => {
     expect((await withFields('asks', { checks: [ASKS] })).checks).toEqual([ASKS])
   })

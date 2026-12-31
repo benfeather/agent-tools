@@ -31,6 +31,8 @@ export interface FakeRun {
   readonly capped?: boolean
   /** How long its agent ran; a millisecond by default. */
   readonly durationMs?: number
+  /** What decided what it could do; the same for every run by default. */
+  readonly fingerprint?: string
   /** What its harness printed; nothing by default. */
   readonly transcript?: string
   /** What its fixture's checks found on it; by default they have yet to run. */
@@ -82,6 +84,8 @@ export async function writeFakeRuns(
         costUsd: run.costUsd ?? null,
         tokens: { input: 10, output: 5, cacheRead: 100, cacheWrite: 0 },
         registration: registrationOf(fixture),
+        cli: 'fake 1.0',
+        fingerprint: run.fingerprint ?? 'fake',
         ...(run.maxTurns === undefined
           ? {}
           : { trigger: { maxTurns: run.maxTurns, stopped: true } }),

@@ -1,5 +1,10 @@
+import { readFile } from 'node:fs/promises'
+import { join } from 'node:path'
+
 import { z } from 'zod'
 
+import { passOver } from './pass-over.ts'
+import { RUN_FILES } from './run-record.ts'
 import { parseJsonLines } from './transcript.ts'
 
 /** A shell command a run ran, and how it ended. */
@@ -135,4 +140,20 @@ export function readAccount(transcript: string): RunAccount {
     reply: matching(events, REPLY).at(-1) ?? null,
     commands: [...claudeCommands(events), ...codexCommands],
   }
+}
+
+/**
+ * Reads what a run said and did.
+ *
+ * @param dir - The run folder.
+ * @returns Its account, empty when it left no transcript.
+ */
+export async function accountOf(dir: string): Promise<RunAccount> {
+  const transcript = await readFile(join(dir, RUN_FILES.transcript), 'utf8').catch(
+    (error: unknown) => {
+      passOver(error, 'ENOENT')
+      return ''
+    },
+  )
+  return readAccount(transcript)
 }

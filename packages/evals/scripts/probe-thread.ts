@@ -13,7 +13,7 @@ import { HARNESSES } from '../src/harnesses/all.ts'
 import { loadCondition } from '../src/load-condition.ts'
 import { readAccount } from '../src/run-account.ts'
 import { type AgentOutcome, runAgent } from '../src/run-agent.ts'
-import { type StandIn, standInApi } from './stand-in-api.ts'
+import { sayingOf, type StandIn, standInApi } from './stand-in-api.ts'
 
 const MAX_TURNS = 3
 
@@ -93,12 +93,16 @@ function problemsWith(outcome: AgentOutcome, bodies: StandIn['bodies']): string[
   const { result, stoppedAtLimit, transcript } = outcome
   const ran = readAccount(result.stdout).commands.length
   const lacks = Object.values(WANTED).filter((text) => bodies[0]?.includes(text) !== true)
-  // A watched CLI may have sent one more by the time it is stopped
-  const calledRight = [MAX_TURNS, MAX_TURNS + 1].includes(bodies.length)
+  // A gated CLI may make more calls before it is stopped, but none may show in what it left
+  const gated = outcome.overshot > 0
+  const shown = result.stdout.includes(sayingOf(MAX_TURNS + 1))
   const problems = [
     ...lacks.map((text) => `the first request lacks “${text}”`),
     ...(stoppedAtLimit ? [] : [`not stopped at its limit: exit ${result.exitCode}`]),
-    ...(calledRight ? [] : [`${bodies.length} model calls, not ${MAX_TURNS}`]),
+    ...(gated || bodies.length === MAX_TURNS
+      ? []
+      : [`${bodies.length} model calls, not ${MAX_TURNS}`]),
+    ...(shown ? ['its transcript shows what a call past its limit said'] : []),
     ...(ran === MAX_TURNS ? [] : [`${ran} commands in its transcript, not ${MAX_TURNS}`]),
     ...(transcript.turns < MAX_TURNS ? [`${transcript.turns} turns recorded`] : []),
   ]

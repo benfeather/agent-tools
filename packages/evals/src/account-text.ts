@@ -67,6 +67,17 @@ function cutReply(reply: string, tells: Tells): string {
 }
 
 /**
+ * Blinds a run's final reply as a judgement shows it: without a sentence that tells which run it is.
+ *
+ * @param reply - The reply.
+ * @param labels - Skill, harness, model and run folder names.
+ * @returns The rest of the reply.
+ */
+export function blindReply(reply: string, labels: readonly string[]): string {
+  return cutReply(reply, replyTells(labels))
+}
+
+/**
  * Cuts the middle out of a text over a limit, keeping both ends: a script's last lines run it.
  *
  * @param text - The text.
@@ -119,7 +130,7 @@ export function accountText(
   labels: readonly string[],
 ): string {
   if (account === undefined) return ''
-  const reply = shorten(cutReply(account.reply ?? '', replyTells(labels)), MAX_REPLY_CHARS)
+  const reply = shorten(blindReply(account.reply ?? '', labels), MAX_REPLY_CHARS)
   return `
 <reply-${side}>
 ${reply || NOTHING}

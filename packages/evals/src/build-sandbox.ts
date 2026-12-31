@@ -5,6 +5,7 @@ import { dirname, join } from 'node:path'
 import { type AgentShell, writeAgentShell } from './agent-shell.ts'
 import { EvalsError } from './evals-error.ts'
 import type { Exec } from './exec.ts'
+import { digestStaged, type TreeDigest } from './fingerprint.ts'
 import type { Harness } from './harness.ts'
 import type { Condition } from './load-condition.ts'
 
@@ -35,6 +36,8 @@ export interface Sandbox {
   /** Where the condition's skills sit, as the agent sees them. */
   readonly skillsRoot: string
   readonly env: Readonly<Record<string, string>>
+  /** A digest of each skill and stub tool file it holds, taken before the agent could change one. */
+  readonly staged: TreeDigest
   /** Whether the harness runs on the parent's login file, linked into the config directory. */
   readonly usesLogin: boolean
 }
@@ -84,7 +87,7 @@ function nonEmpty(env: SandboxRequest['parentEnv'], name: string): string | unde
  * @param extra - More variables to keep, such as credentials.
  * @returns The kept variables that are set.
  */
-function keptVars(
+export function keptVars(
   parentEnv: SandboxRequest['parentEnv'],
   extra: readonly string[],
 ): Record<string, string> {
@@ -244,5 +247,10 @@ export async function buildSandbox(request: SandboxRequest): Promise<Sandbox> {
     [layout.configVar]: join(home, layout.configDir),
     ...(harness.envFileVar === undefined ? {} : { [harness.envFileVar]: setup.envFile }),
   }
-  return { home, skillsRoot, env, usesLogin: login !== undefined }
+  const staged = await digestStaged({
+    skillsDir: skillsRoot,
+    skills: condition.skills,
+    bin: setup.bin,
+  })
+  return { home, skillsRoot, env, staged, usesLogin: login !== undefined }
 }

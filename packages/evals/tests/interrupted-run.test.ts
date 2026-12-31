@@ -24,9 +24,12 @@ afterEach(async () => {
 describe('a run a signal cuts off', () => {
   it('is recorded at an unknown cost, and stands in no cohort', async () => {
     const { fixture } = await loadGreet()
-    const harness = running('echo "# half done" >> greet.sh; kill -TERM "$1"; sleep 30', [
-      String(process.pid),
-    ])
+    const script = 'echo "# half done" >> greet.sh; kill -TERM "$1"; sleep 30'
+    const harness = {
+      ...running(script, [String(process.pid)]),
+      // A CLI may have reported what it had spent before the call that was cut off.
+      parseTranscript: () => ({ ...running('').parseTranscript('', ''), costUsd: 0.5 }),
+    }
     await expect(
       interruptible((stop) => runGreet(fixture, work, { harness }, { ...greetContext, stop })),
     ).rejects.toMatchObject({ reason: 'interrupted' })

@@ -17,7 +17,7 @@ import { EvalsError } from './evals-error.ts'
 import { gradeFixture } from './grade-fixture.ts'
 import { loadFixture } from './load-fixture.ts'
 import { machine } from './machine.ts'
-import { runFixture, whyUnsealed } from './run-fixture.ts'
+import { runFixture } from './run-fixture.ts'
 import { USAGE } from './usage.ts'
 
 const { values, positionals } = parseArgs({
@@ -49,6 +49,7 @@ const { values, positionals } = parseArgs({
     'no-judge': { type: 'boolean', default: false },
     'new-runs': { type: 'string' },
     judgements: { type: 'string' },
+    graded: { type: 'string' },
     help: { type: 'boolean', default: false },
   },
 })
@@ -113,7 +114,9 @@ try {
     const size = {
       proofs: chosenNumber('proofs', values.proofs),
       cases: chosenNumber('cases', values.cases),
+      graded: chosenNumber('graded', values.graded ?? '0'),
     }
+    if (size.graded > size.cases) throw new UsageError('--graded is at most --cases')
     console.log(await forecastProofs(values.runs, size))
   } else if (positionals[0] === 'forecast') {
     if (values.fixture === undefined || values.runs === undefined) {
@@ -145,6 +148,7 @@ try {
     const { graderInputsCommand } = await import('./grader-inputs-command.ts')
     process.stdout.write(await graderInputsCommand(values.fixture, values.runs, machine.exec))
   } else if (positionals[0] === 'seal') {
+    const { whyUnsealed } = await import('./why-unsealed.ts')
     const refusal = await whyUnsealed(chosenHarness(values.harness), machine)
     console.log(refusal ?? 'agents run sealed here')
     process.exitCode = refusal === null ? 0 : 1

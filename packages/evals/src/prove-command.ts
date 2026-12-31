@@ -75,7 +75,8 @@ export async function proveCommand(flags: ProveFlags, reach: ProveReach): Promis
   if (name === baseline) {
     throw new EvalsError('bad-condition', `${name} is the baseline, so there is nothing to prove`)
   }
-  await makeProofRuns({ cases, choice, baseline, baselines, harness, tier, effort, runsDir }, reach)
+  const made = { harness, tier, effort, runsDir }
+  await makeProofRuns({ cases, choice, name, baseline, baselines, grading, ...made }, reach)
   const context = { ...reach.context, ...grading }
   const { pool, report } = await gradePool(cases, [name, baseline], { runsDir, context })
   return { report, ok: noneStopped(pool) }

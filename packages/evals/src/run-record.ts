@@ -61,6 +61,11 @@ export interface Cap {
   readonly maxCalls: number
   /** Whether the cap ended it, rather than its agent finishing or failing within it. */
   readonly stopped: boolean
+  /**
+   * How many calls were answered past the cap before the agent was stopped, absent when none was.
+   * Their tools were refused and what they said is cut from the transcript, so only their cost shows.
+   */
+  readonly overshot?: number
 }
 
 /** What one run was and what it cost. */
@@ -107,6 +112,10 @@ export interface RunRecord {
   readonly sealRefusal: string | null
   /** The fixture's rubric, keep rule, checks and check scripts when it ran, as `registrationOf` digests them. */
   readonly registration: string
+  /** The version the harness's CLI gave. */
+  readonly cli: string
+  /** Everything that decided what it could do, as `fingerprintOf` digests it. */
+  readonly fingerprint: string
   /**
    * Present on a trigger run alone: one stopped after a few turns to see which skills its agent
    * opens. Its work is unfinished, so it is never graded or counted toward a cohort.

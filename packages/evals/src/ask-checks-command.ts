@@ -22,6 +22,6 @@ export async function askChecksCommand(
 ): Promise<string> {
   const { checks } = await loadFixture(fixtureDir, context.exec)
   const asked = checks.filter((check) => 'of' in check)
-  const run = { cwd: worktree, reply: null, harness: claude.name }
+  const run = { cwd: worktree, reply: null, harness: claude.name, labels: [] }
   return JSON.stringify(await inSequence(asked, (check) => askCheck(check, run, context)))
 }

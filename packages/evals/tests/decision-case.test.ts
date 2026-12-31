@@ -57,6 +57,32 @@ describe('a decision case', () => {
     expect(run.transcript).toBe(`${JSON.stringify(THREAD)}\n--turns 2 --carry-on\n`)
   })
 
+  it('shows its checks neither the parent’s credentials nor which condition they check', async () => {
+    const hides = 'test -z "$FAKE_TOKEN" && test -s "$EVALS_RUN/diff.patch"'
+    const unnamed =
+      'case "$EVALS_RUN" in *greeting*) exit 1;; esac; ! ls "$EVALS_RUN" | grep -q run.json'
+    const fixture = await decisionCase({
+      checks: [
+        { name: 'no credential', run: hides },
+        { name: 'no condition', run: unnamed },
+      ],
+      keep: { baseline: 'none', margin: 0.25, by: 'checks' },
+    })
+    const context = {
+      ...greetContext,
+      parentEnv: { ...greetContext.parentEnv, FAKE_TOKEN: 'secret' },
+    }
+    const runsDir = join(work, 'runs')
+    await runGreet(
+      fixture,
+      runsDir,
+      { harness: { ...readsThread, ...running('echo "# changed" >> greet.sh') } },
+      context,
+    )
+    const { scorecard } = await gradeFixture(fixture, runsDir, context)
+    expect(scorecard.cohorts[0]?.conditions[0]?.checkPassRate).toBe(1)
+  })
+
   it('counts a run its cap stopped, though it changed nothing and its CLI failed', async () => {
     const fixture = await decisionCase({
       checks: [{ name: 'took turn 2', run: 'grep -q "turn 2" "$EVALS_RUN/transcript.jsonl"' }],

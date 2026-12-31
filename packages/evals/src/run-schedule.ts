@@ -1,7 +1,8 @@
+import type { KeepRule } from './keep-rule.ts'
 import type { CheckResult } from './run-checks.ts'
 
 /**
- * How many runs of each condition settle a case its checks decide. It is part of the case's
+ * How many runs of each condition settle a case. It is part of the case's
  * registration, so it is fixed before the first run.
  */
 export const SCHEDULE = {
@@ -10,6 +11,20 @@ export const SCHEDULE = {
   /** When it gets one more, which moves the margin but not the p-value. */
   oneMore: 'when the two differ on a check',
 } as const
+
+/**
+ * How many runs settle a case whose keep rule says who decides. One its grader decides gets the
+ * first runs alone, since a grader's verdicts can't say which two runs disagree.
+ *
+ * @param rule - The keep rule.
+ * @returns The schedule, or undefined for a rule that leaves the number of runs to its caller.
+ */
+export function scheduleOf(
+  rule: Pick<KeepRule, 'by'>,
+): typeof SCHEDULE | Pick<typeof SCHEDULE, 'runs'> | undefined {
+  if (rule.by === undefined) return undefined
+  return rule.by === 'checks' ? SCHEDULE : { runs: SCHEDULE.runs }
+}
 
 /** How many runs are wanted. */
 export interface RunsWanted {

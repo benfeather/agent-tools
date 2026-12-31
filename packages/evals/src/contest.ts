@@ -1,7 +1,7 @@
 import { mean } from './averages.ts'
 import { alphaOf, decidedByChecks, type KeepRule } from './keep-rule.ts'
 import { type Contest, contestRuns, lowestP, pooledP, reversed } from './permutation-test.ts'
-import { SCHEDULE, scheduled } from './run-schedule.ts'
+import { SCHEDULE, scheduled, scheduleOf } from './run-schedule.ts'
 import type { ConditionSummary, RunChecks } from './scorecard.ts'
 
 /**
@@ -32,16 +32,32 @@ function readableEnough(summary: ConditionSummary): boolean {
 }
 
 /**
+ * Says why a case can't be settled yet.
+ *
+ * @param runs - The runs its schedule wants, a phrase for each condition.
+ * @returns The reason.
+ */
+function stillWanted(runs: readonly string[]): string {
+  return `scheduled runs still to be made: ${runs.join(', ')}`
+}
+
+/**
  * Sets two conditions against each other by the judgements between them.
  *
  * @param one - A condition's summary.
  * @param other - The summary it is measured against.
+ * @param schedule - The runs each needs, or undefined for any number.
  * @returns The result, or why there is none.
  */
 function byGrader(
   one: ConditionSummary,
   other: ConditionSummary,
+  schedule: ReturnType<typeof scheduleOf>,
 ): Result | { readonly withheld: string } {
+  const wanting = [one, other].flatMap(({ condition, runs }) =>
+    runs >= (schedule?.runs ?? 0) ? [] : [`${(schedule?.runs ?? 0) - runs} more of ${condition}`],
+  )
+  if (wanting.length > 0) return { withheld: stillWanted(wanting) }
   const short = [one, other].filter((each) => !readableEnough(each))
   if (short.length > 0) {
     const counts = short.map(
@@ -99,7 +115,7 @@ function byChecks(
     return missing === 0 ? [] : [`${missing} more of ${condition}`]
   })
   if (wanting.length > 0) {
-    return { withheld: `scheduled runs still to be made: ${wanting.join(', ')}` }
+    return { withheld: stillWanted(wanting) }
   }
   const [mine, base] = [sharesOf(one), sharesOf(other)]
   return {
@@ -121,7 +137,7 @@ export function resultOf(
   other: ConditionSummary,
   rule: Pick<KeepRule, 'by'>,
 ): Result | { readonly withheld: string } {
-  return decidedByChecks(rule) ? byChecks(one, other) : byGrader(one, other)
+  return decidedByChecks(rule) ? byChecks(one, other) : byGrader(one, other, scheduleOf(rule))
 }
 
 /** How far one condition is ahead of another, and how likely chance is to put it there. */

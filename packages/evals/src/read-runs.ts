@@ -48,6 +48,8 @@ const RECORD_SCHEMA = z.object({
     cacheWrite: z.number(),
   }),
   registration: z.string().optional(),
+  fingerprint: z.string().optional(),
+  sealed: z.boolean().optional(),
   trigger: z.object({ maxTurns: z.number() }).optional(),
   cap: z.object({ maxCalls: z.number(), stopped: z.boolean() }).optional(),
   completed: z.boolean().optional(),

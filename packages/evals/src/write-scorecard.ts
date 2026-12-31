@@ -51,7 +51,8 @@ export async function writeScorecard(
 
 /**
  * Writes a pool beside its fixtures' folders of runs, as `pool-<condition>-vs-<baseline>.json`
- * and `.md`, over the pair's pool before.
+ * and `.md`, over the pair's pool before. An exploratory one ends in `-exploratory`, so it never
+ * replaces a registered one.
  *
  * @param runsDir - Where run folders go, one subfolder per fixture.
  * @param pool - The pool.
@@ -59,7 +60,8 @@ export async function writeScorecard(
  */
 export async function writePool(runsDir: string, pool: Pool): Promise<string> {
   const report = formatPool(pool)
-  const name = `pool-${pool.condition}-vs-${pool.keep.baseline}`
+  const explores = pool.cohorts.some(({ exploratory }) => exploratory !== undefined)
+  const name = `pool-${pool.condition}-vs-${pool.keep.baseline}${explores ? '-exploratory' : ''}`
   await writeReport(runsDir, { name, data: pool, report })
   return report
 }

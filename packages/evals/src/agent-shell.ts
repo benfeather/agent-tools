@@ -22,6 +22,8 @@ export interface AgentShell {
 export interface ShellSetup {
   /** A POSIX shell script that applies the setup when sourced. */
   readonly envFile: string
+  /** Where the stub tools were copied, or undefined for none. */
+  readonly bin: string | undefined
   /** Variables for the harness's process: the shell's variables, and `PATH` with the stubs first. */
   readonly env: Readonly<Record<string, string>>
 }
@@ -66,5 +68,6 @@ export async function writeAgentShell(
     ...(shell.bin === undefined ? [] : [bin]),
     ...(parentPath === undefined ? [] : [parentPath]),
   ].join(':')
-  return { envFile, env: { ...shell.vars, ...(path === '' ? {} : { PATH: path }) } }
+  const copied = shell.bin === undefined ? undefined : bin
+  return { envFile, bin: copied, env: { ...shell.vars, ...(path === '' ? {} : { PATH: path }) } }
 }

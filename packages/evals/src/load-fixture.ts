@@ -104,7 +104,7 @@ const SCHEMA = z
 
 /**
  * Reads a fixture folder: `fixture.json` (repo, commit, checks, behaviour counts, keep rule, whether the
- * grader sees the runs, its headless line, its cap on model calls), `prompt.md`, `rubric.md`, and the optional
+ * grader sees the runs, its headless line, its cap on model calls), `prompt.md`, `rubric.md` (optional where the checks decide), and the optional
  * `thread.json`, `bin/` and `checks/` folders.
  * The repo path is resolved against the folder.
  *
@@ -119,12 +119,15 @@ export async function loadFixture(dir: string, exec: Exec): Promise<Fixture> {
     const [json, prompt, rubric, thread, hasBin, checkFiles] = await Promise.all([
       readFile(join(root, 'fixture.json'), 'utf8'),
       readFile(join(root, 'prompt.md'), 'utf8'),
-      readFile(join(root, 'rubric.md'), 'utf8'),
+      readFile(join(root, 'rubric.md'), 'utf8').catch(() => undefined),
       readThread(root),
       isDir(join(root, FIXTURE_DIRS.bin)),
       digestFiles(join(root, FIXTURE_DIRS.checks), exec),
     ])
     const { repo, ...stated } = SCHEMA.parse(JSON.parse(json))
+    if (rubric === undefined && !decidedByChecks(stated.keep)) {
+      throw new Error('a grader needs rubric.md to judge by')
+    }
     return {
       ...stated,
       name: basename(root),
@@ -134,7 +137,7 @@ export async function loadFixture(dir: string, exec: Exec): Promise<Fixture> {
       thread,
       bin: hasBin ? join(root, FIXTURE_DIRS.bin) : undefined,
       checkFiles,
-      rubric,
+      rubric: rubric ?? '',
       headlessLine: stated.headlessLine,
       maxCalls: stated.maxCalls,
     }

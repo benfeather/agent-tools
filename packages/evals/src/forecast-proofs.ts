@@ -1,8 +1,7 @@
-import { readdir } from 'node:fs/promises'
 import { join } from 'node:path'
 
 import { proofForecast, proofRuns, type ProofsSize } from './proof-forecast.ts'
-import { readRunsSoFar, type RunsSoFar, type StoredRun } from './read-runs.ts'
+import { foldersIn, readRunsSoFar, type RunsSoFar, type StoredRun } from './read-runs.ts'
 
 /**
  * Names the harness, model and effort a run was made with.
@@ -36,12 +35,8 @@ function capped(runs: readonly StoredRun[]): StoredRun[] {
  */
 export async function forecastProofs(runsDir: string, size: ProofsSize): Promise<string> {
   const { proofs, cases } = size
-  const entries = await readdir(runsDir, { withFileTypes: true }).catch(() => [])
-  const found = await Promise.all(
-    entries
-      .filter((entry) => entry.isDirectory())
-      .map(({ name }) => readRunsSoFar(join(runsDir, name))),
-  )
+  const names = await foldersIn(runsDir)
+  const found = await Promise.all(names.map((name) => readRunsSoFar(join(runsDir, name))))
   const recorded: RunsSoFar = {
     runs: found.flatMap(({ runs }) => capped(runs)),
     interrupted: found.flatMap(({ interrupted }) => capped(interrupted)),

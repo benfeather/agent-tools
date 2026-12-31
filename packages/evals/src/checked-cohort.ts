@@ -7,7 +7,7 @@ import { scheduled } from './run-schedule.ts'
 import { keepVerdicts, summarise, tieVerdict } from './scorecard.ts'
 
 /** What a cohort says graded it when no model did. */
-export const CHECKS_ALONE = 'its checks alone'
+const CHECKS_ALONE = 'its checks alone'
 
 /**
  * Settles a cohort by its checks alone, on the runs its schedule counts and no others.

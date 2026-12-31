@@ -15,11 +15,11 @@ export const CHECKED_P = `p: the share of ways to relabel each case's first ${SC
  * @param cost - The cost.
  * @returns The text, such as `$1.20, and an unknown cost for 1 run`.
  */
-export function costText(cost: RunCost): string {
+function costText(cost: RunCost): string {
   const { usd, unknown } = cost
-  return unknown === 0
-    ? dollars(usd)
-    : `${dollars(usd)}, and an unknown cost for ${unknown} run${unknown === 1 ? '' : 's'}`
+  const missing = `an unknown cost for ${unknown} run${unknown === 1 ? '' : 's'}`
+  if (unknown === 0) return dollars(usd)
+  return usd === 0 ? missing : `${dollars(usd)}, and ${missing}`
 }
 
 /**

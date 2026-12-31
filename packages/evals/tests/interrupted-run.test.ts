@@ -28,7 +28,7 @@ describe('a run a signal cuts off', () => {
       String(process.pid),
     ])
     await expect(
-      interruptible((stop) => runFixture({ ...request, runsDir: work }, { ...greetContext, stop })),
+      interruptible((stop) => runGreet(fixture, work, { harness }, { ...greetContext, stop })),
     ).rejects.toMatchObject({ reason: 'interrupted' })
     const dir = join(work, fixture.name)
     const { runs, interrupted } = await readRunsSoFar(dir)

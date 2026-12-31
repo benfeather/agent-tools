@@ -131,7 +131,7 @@ export interface Lead {
 }
 
 /** Each of two conditions' lead over the other, negative for the one behind. */
-interface Comparison {
+export interface Comparison {
   readonly lead: Lead
   readonly reverse: Lead
 }

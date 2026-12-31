@@ -105,6 +105,17 @@ async function readRun(dir: string, id: string): Promise<StoredRun> {
   }
 }
 
+/**
+ * Lists a folder's folders.
+ *
+ * @param dir - The folder, which may not exist.
+ * @returns Their names.
+ */
+export async function foldersIn(dir: string): Promise<string[]> {
+  const entries = await readdir(dir, { withFileTypes: true }).catch(() => [])
+  return entries.filter((entry) => entry.isDirectory()).map(({ name }) => name)
+}
+
 /** Every run in a fixture's folder that isn't a trigger run. */
 export interface RunsSoFar {
   /** The full runs, in the order they started and then by name. */
@@ -122,12 +133,8 @@ export interface RunsSoFar {
  * @throws EvalsError `bad-run` when a subfolder is not a run folder.
  */
 export async function readRunsSoFar(dir: string): Promise<RunsSoFar> {
-  const entries = await readdir(dir, { withFileTypes: true }).catch(() => [])
-  const found = await Promise.all(
-    entries
-      .filter((entry) => entry.isDirectory())
-      .map(({ name }) => readRun(join(dir, name), name)),
-  )
+  const names = await foldersIn(dir)
+  const found = await Promise.all(names.map((name) => readRun(join(dir, name), name)))
   const made = found
     .filter(({ record }) => record.trigger === undefined)
     .toSorted(

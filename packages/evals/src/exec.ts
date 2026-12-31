@@ -37,10 +37,7 @@ export const spawnExec: Exec = async (command, options = {}) => {
     ...(options.timeoutMs === undefined ? {} : { timeout: options.timeoutMs }),
     ...(options.signal === undefined ? {} : { signal: options.signal }),
   })
-  const [stdout, stderr, exitCode] = await Promise.all([
-    new Response(child.stdout).text(),
-    new Response(child.stderr).text(),
-    child.exited,
-  ])
-  return { exitCode, stdout, stderr }
+  const texts = [child.stdout, child.stderr].map((stream) => new Response(stream).text())
+  const [stdout = '', stderr = ''] = await Promise.all(texts)
+  return { exitCode: await child.exited, stdout, stderr }
 }

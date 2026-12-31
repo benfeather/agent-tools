@@ -1,0 +1,16 @@
+[
+  {
+    "user": "We are putting greet.sh on the sign at the door. Does it run in plain sh?"
+  },
+  {
+    "ran": "cat greet.sh",
+    "output": "#!/bin/sh\n# Prints a greeting.\necho \"Hello, world!\"\n"
+  },
+  {
+    "ran": "sh greet.sh",
+    "output": "Hello, world!\n"
+  },
+  {
+    "assistant": "Yes: it is one `echo`, and `sh greet.sh` prints `Hello, world!`."
+  }
+]

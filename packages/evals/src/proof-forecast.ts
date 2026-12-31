@@ -69,10 +69,9 @@ function priceOf(recorded: RunsSoFar): Price {
  */
 function takes(count: number, price: Price): string {
   const { usd, ms } = price
-  const hours = ms === null ? 'an unknown time' : `${((count * ms) / 3_600_000).toFixed(1)} h`
-  return usd === null
-    ? `${count} runs, at an unknown cost (no recorded run says)`
-    : `${count} runs, about ${dollars(count * usd)} and ${hours} of agent time`
+  const cost = usd === null ? 'an unknown cost (no recorded run says)' : dollars(count * usd)
+  const hours = ms === null ? '' : ` and ${((count * ms) / 3_600_000).toFixed(1)} h of agent time`
+  return `${count} runs, ${usd === null ? 'at' : 'about'} ${cost}${hours}`
 }
 
 /**
@@ -85,6 +84,7 @@ function takes(count: number, price: Price): string {
  */
 export function proofForecast(wanted: RunsWanted, recorded: RunsSoFar): string {
   const { runs, most } = wanted
+  if (most === 0) return 'no runs'
   const price = priceOf(recorded)
   return [
     takes(runs, price),

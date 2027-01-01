@@ -9,6 +9,7 @@ import { readCaptureFile } from '../scene/capture-file.ts'
 import { outcomeOf, requireStage, runStage, scenePath } from '../scene/stage.ts'
 import { auditFile } from './audit-file.ts'
 import { auditSchema, type AuditInput } from './audit-input.ts'
+import { mountNotes } from './mount-notes.ts'
 import { auditOutcome, describeCounts, findingLines, reportOf } from './report.ts'
 
 /** What scene placement-audit reports. */
@@ -60,7 +61,8 @@ async function audit(ctx: Context, input: AuditInput): Promise<AuditData> {
 define({
   name: 'scene placement-audit',
   description:
-    "Build a scene and find each prop that floats over what is under it, and each pair of props that clip into each other. The audit file (JSON) names the scene, an optional setup hook (scene views' mount, prepare and setup; it reads the seed from the GODOT_CLI_SEED environment variable, and Godot's global random functions start from it), optional areas to count findings by (each a name with a node, by its path, or a box of two corners), an optional goto line for the game's debug teleport ({x} {y} {z}), and an optional tolerance (gap 0.05, depth 0.03, touch 0.03, wide 12, in metres). A piece is an authored mesh, a MultiMesh copy, or an island of a mesh that code built; one wider than tolerance.wide holds others up and is not audited. A node group says how a piece is meant to sit, and the node's descendants inherit it: placement:hung, placement:contact, placement:structure, placement:ground, placement:water, placement:attached or placement:unseen; the godot skill's placement doc says what each does. Writes report.json, the same bytes for the same seed: the counts, and each finding's kind, path, mount, position (at), gap or depth, other piece and area. Findings are a result, not a failure. The audit sees the scene as the setup hook leaves it, so let falling bodies land there.",
+    "Build a scene and find each prop that floats over what is under it, and each pair of props that clip into each other. The audit file (JSON) names the scene, an optional setup hook (scene views' mount, prepare and setup; it reads the seed from the GODOT_CLI_SEED environment variable, and Godot's global random functions start from it), optional areas to count findings by (each a name with a node, by its path, or a box of two corners), an optional goto line for the game's debug teleport ({x} {y} {z}), and an optional tolerance (gap 0.05, depth 0.03, touch 0.03, wide 12, in metres). A piece is an authored mesh, a MultiMesh copy, or an island of a mesh that code built; one wider than tolerance.wide holds others up and is not audited. A node group says how a piece is meant to sit, and the node's descendants inherit it: placement:hung, placement:contact, placement:structure, placement:ground, placement:water, placement:attached or placement:unseen; scene placement-audit --help says what each does. Writes report.json, the same bytes for the same seed: the counts, and each finding's kind, path, mount, position (at), gap or depth, other piece and area. Findings are a result, not a failure. The audit sees the scene as the setup hook leaves it, so let falling bodies land there.",
+  notes: mountNotes,
   schema: auditSchema,
   positional: ['audit'],
   job: true,

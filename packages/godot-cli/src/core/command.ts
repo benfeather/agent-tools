@@ -99,15 +99,30 @@ function command(meta: CommandUsage['meta'], node: Readonly<CommandNode>): Comma
 
 // The command of a node under its parent, named by its operation or else by its word.
 function childCommand(word: string, node: Readonly<CommandNode>): CommandUsage {
-  return command({ name: node.op?.name ?? word, description: description(node) }, node)
+  const notes = node.op?.notes
+  return command(
+    {
+      name: node.op?.name ?? word,
+      description: description(node),
+      ...(notes === undefined ? {} : { notes }),
+    },
+    node,
+  )
 }
+
+/** How to run this package and not npm's unrelated godot-cli, which no check here could stop. */
+const invocation =
+  "Run it as bunx --no-install @benfeather/godot-cli, from a project that has it as a dev dependency. Keep the scope: npm's plain godot-cli is an unrelated package, which bunx godot-cli downloads, or runs from its cache even with --no-install, when the project's own install is missing."
 
 /**
  * The commands and their flags, for their help.
  * @returns The commands and their flags, for their help.
  */
 export function commandTree(): CommandUsage {
-  const meta = { name: program, description: `Godot repository operations. ${callContract}` }
+  const meta = {
+    name: program,
+    description: `Godot repository operations. ${invocation} ${callContract}`,
+  }
   return command(meta, operationTree())
 }
 

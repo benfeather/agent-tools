@@ -19,10 +19,10 @@ Add a tool to a project as a devDependency and run it from there:
 
 ```sh
 bun add -d @benfeather/godot-cli
-bunx --no-install godot-cli --help
+bunx --no-install @benfeather/godot-cli --help
 ```
 
-Keep `--no-install`: plain `bunx godot-cli` fetches an unrelated npm package when the project's install is missing.
+Keep the scope: npm's plain `godot-cli` and `blender-cli` are unrelated packages, which bunx fetches when the project's install is missing, or runs from its cache even with `--no-install`.
 
 ## Layout
 

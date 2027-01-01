@@ -32,7 +32,7 @@ export const displayField = z
   .enum(displays)
   .default('x11')
   .describe(
-    'The private display a drawn run opens (Linux): x11 (the default), an Xvfb; or wayland, a headless sway compositor in a runtime folder of its own, with no session bus or portal, and Godot on its Wayland driver, for a run that needs a real Wayland window. Either is started for the run and removed after it; never build a Wayland session by hand. macOS has neither: leave it unset there.',
+    "The private display a drawn run opens (Linux): x11 (the default), an Xvfb; or wayland, a headless sway compositor in a runtime folder of its own, with no session bus or portal, and Godot on its Wayland driver, for a run that needs a real Wayland window. Either is started for the run and removed after it; never build a Wayland session by hand, as a session bus started in a temporary XDG_RUNTIME_DIR mounts the user's shared files there, writable, and an rm -rf of that folder deletes them. macOS has neither: leave it unset there.",
   )
 
 /** What a drawn run's options say of its Vulkan driver, which withDisplay pins. */

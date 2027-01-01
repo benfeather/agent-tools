@@ -9,7 +9,7 @@ import { git, makeRepo } from './git-repo.ts'
 import { GREET_FIX, TASKS } from './harness-fixtures.ts'
 
 /** Misreads the fixed greeting, which starts with a capital. */
-const MISREADS = 'sh "$EVALS_WORKTREE/greet.sh" Ada | grep -q "hello, Ada"\n'
+export const MISREADS = 'sh "$EVALS_WORKTREE/greet.sh" Ada | grep -q "hello, Ada"\n'
 
 /** Reads it right. */
 export const READS = 'sh "$EVALS_WORKTREE/greet.sh" Ada | grep -q "Hello, Ada"\n'

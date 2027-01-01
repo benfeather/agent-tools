@@ -1,7 +1,7 @@
 import type { Amendment } from './check-record.ts'
 import { EvalsError } from './evals-error.ts'
 import type { Exec } from './exec.ts'
-import { committedVersions } from './fixture-history.ts'
+import { committedVersions, type History } from './fixture-history.ts'
 import type { Fixture } from './load-fixture.ts'
 import type { StoredRun } from './read-runs.ts'
 import { promptlessRegistrationOf, type RegisteredRun, registrationOf } from './registration.ts'
@@ -44,12 +44,13 @@ interface MadeUnder {
  *
  * @param fixture - The fixture as it stands.
  * @param run - The run.
- * @param versions - The fixture's earlier versions.
+ * @param history - The fixture's earlier versions.
  * @returns The version.
  * @throws EvalsError `not-registered` when no version is the run's, or its registration holds no
  *   prompt and the versions it fits have several.
  */
-function madeUnder(fixture: Fixture, run: RegisteredRun, versions: readonly Fixture[]): MadeUnder {
+function madeUnder(fixture: Fixture, run: RegisteredRun, history: History): MadeUnder {
+  const { versions, unreadable } = history
   const { registration } = run.record
   const exact = versions.find((version) => registrationOf(version) === registration)
   if (exact !== undefined) return { was: exact, promptUnrecorded: false }
@@ -58,7 +59,7 @@ function madeUnder(fixture: Fixture, run: RegisteredRun, versions: readonly Fixt
   if (was === undefined) {
     throw new EvalsError(
       'not-registered',
-      `no committed version of ${fixture.name} is the one ${run.dir} was made under, so what changed can't be told`,
+      `no committed version of ${fixture.name} is the one ${run.dir} was made under, so what changed can't be told${unreadable.map((why) => `; ${why}`).join('')}`,
     )
   }
   if (fitting.some(({ prompt }) => prompt !== was.prompt)) {
@@ -76,18 +77,14 @@ function madeUnder(fixture: Fixture, run: RegisteredRun, versions: readonly Fixt
  *
  * @param fixture - The fixture as it stands.
  * @param run - The run.
- * @param versions - The fixture's earlier versions.
+ * @param history - The fixture's earlier versions.
  * @returns The amendment, or null when the run was registered under the fixture as it stands.
  * @throws EvalsError `not-registered` as `madeUnder` does, or when more than checks and counts changed.
  */
-function amendmentOf(
-  fixture: Fixture,
-  run: RegisteredRun,
-  versions: readonly Fixture[],
-): Amendment | null {
+function amendmentOf(fixture: Fixture, run: RegisteredRun, history: History): Amendment | null {
   const from = run.record.registration
   if (from === registrationOf(fixture)) return null
-  const { was, promptUnrecorded } = madeUnder(fixture, run, versions)
+  const { was, promptUnrecorded } = madeUnder(fixture, run, history)
   const { checks, checkFiles, counts } = fixture
   if (registrationOf({ ...was, checks, checkFiles, counts }) !== registrationOf(fixture)) {
     throw new EvalsError(
@@ -122,6 +119,8 @@ export async function amendmentsFor(
 ): Promise<{ readonly run: StoredRun; readonly amendment: Amendment | null }[]> {
   const registration = registrationOf(fixture)
   const amended = runs.some(({ record }) => record.registration !== registration)
-  const versions = amended ? await committedVersions(fixture, exec) : []
-  return runs.map((run) => ({ run, amendment: amendmentOf(fixture, run, versions) }))
+  const history = amended
+    ? await committedVersions(fixture, exec)
+    : { versions: [], unreadable: [] }
+  return runs.map((run) => ({ run, amendment: amendmentOf(fixture, run, history) }))
 }

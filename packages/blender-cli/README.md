@@ -1,27 +1,33 @@
 # blender-cli
 
-Runs Blender headless under the machine's engine controls, so agents' Blender runs share the machine with their Godot runs. It carries blendkit, the Python library the `blender` skill builds and checks models with, and the skill's check scripts, and manages a live GUI Blender over MCP for what headless can't give. It is a package of this repo's Bun workspace; until the Dotfiles cutover, Dotfiles still builds its own copy with Nix and installs it on PATH. Blender itself comes from `dotfiles.blender`.
+Runs Blender headless under the machine's engine controls, so agents' Blender runs share the machine with their Godot runs. It carries blendkit, a Python library that builds and checks models, and its check scripts, and manages a live GUI Blender for what headless can't give. No skill covers it: `--help` is the whole guide for the agents that run it.
 
 ## Use
+
+Add it to a project with `bun add -d @benfeather/blender-cli`, and run it as `bunx --no-install @benfeather/blender-cli <command>`. Keep the scope: an unrelated npm package has the name `blender-cli`, and `bunx --no-install blender-cli` runs a cached copy of it. Below, `blender-cli` stands for the whole command.
 
 ```sh
 blender-cli run build.py -- --out model.glb    # any script; blendkit is importable
 blender-cli run --gpu render.py                # a script that renders or bakes on the GPU
 blender-cli run --blend scene.blend fix.py     # open a .blend first
-blender-cli audit model.glb --json audit.json  # the skill's checks: audit, sheet, export-check, inspect
+blender-cli audit model.glb --json audit.json  # the checks: audit, sheet, export-check, inspect
 blender-cli selftest                           # blendkit against this machine's Blender
-blender-cli job start sheet model.glb          # a long run as a job, then job wait ID
+blender-cli job start sheet model.glb out.png  # a long run as a job, then job wait ID
 blender-cli doctor                             # Blender, the limits, who holds the slots and GPU, and the GUI session on 9876
 blender-cli gui --port 9877 scene.blend        # GUI Blender, ready once its MCP add-on answers
 blender-cli gui stop --port 9877               # close it: only one blender-cli started
 blender-cli --help
 ```
 
-`blender-cli --help` documents the commands, limits and settings; a check's own flags are `blender-cli <check> --help` (`run`'s options come before the script, the script's after `--`). This README holds only what `--help` can't say.
+`blender-cli --help` documents the commands, limits and settings, and `blender-cli <command> --help` each command (`run`'s options come before the script, the script's after `--`). This README holds only what `--help` can't say.
 
 - **`--gpu`** is for a run that renders or bakes on the GPU. Cycles bakes and renders run on the CPU and need no `--gpu`.
 - **Threads.** Each run sets `OMP_NUM_THREADS`, `OPENBLAS_NUM_THREADS` and `MKL_NUM_THREADS` to 1 unless the caller's environment sets them, so numpy in a script doesn't fight Blender and the other runs for every core. Set one to override it: `OMP_NUM_THREADS=8 blender-cli run …`.
 - **Machine limits** shared with godot-cli (the engine slots, the GPU lease and the engine memory) live in engine-runtime's config, `${XDG_CONFIG_HOME:-~/.config}/engine-runtime/config.json`, as `slots`, `gpuSlots` and `memoryBudgetGB`; `ENGINE_RUNTIME_SLOTS`, `ENGINE_RUNTIME_GPU_SLOTS` and `ENGINE_RUNTIME_MEMORY_BUDGET_GB` override them. blender-cli never reads a project's `godot-cli.json`. The config, and the other shared settings (`ENGINE_RUNTIME_SLOT_WAIT`, and `ENGINE_RUNTIME_STATE_DIR` for the shared state in `${XDG_STATE_HOME:-~/.local/state}/engine-runtime/`), are described in [engine-runtime](../engine-runtime/README.md#machine-config).
+
+## A GLB's JSON
+
+No command edits a GLB's JSON (an image URI, a material factor). The next export would lose the edit, so it belongs in the build script; for a GLB that has none, `blender-cli inspect --help` gives the few lines of Python that do it.
 
 ## Missing binaries
 
@@ -42,7 +48,7 @@ When the MCP add-on already answers on the port, `gui` reuses that session and o
 
 It opens on a private Xvfb display drawn by the GPU, because on a locked desktop whose monitors sleep the compositor offers no output and a desktop Blender never finishes starting.
 
-`blender-mcp-call --port N` (or `BLENDER_MCP_PORT`) reaches a session on a port other than 9876.
+`blender-cli gui --help` shows how to send a session Python on its port, and how to take a picture of an editor.
 
 The desktop's Blender launcher stays unconstrained: a kill there loses a person's work, so capping it is the user's choice.
 

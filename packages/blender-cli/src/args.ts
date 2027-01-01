@@ -31,7 +31,15 @@ export type Command =
   | { readonly kind: 'doctor'; readonly port: number }
   | { readonly kind: 'gui'; readonly port: number; readonly file?: string }
   | { readonly kind: 'gui stop'; readonly port: number }
-  | { readonly kind: 'help'; readonly check?: CheckName }
+  | { readonly kind: 'help'; readonly topic?: HelpTopic }
+
+/** The commands that have a help page beside the checks'. */
+const documented = ['run', 'job', 'doctor', 'gui'] as const
+
+/** A command with a help page of its own. */
+export type HelpTopic = CheckName | (typeof documented)[number]
+
+const helpWords = new Set(['help', '--help', '-h'])
 
 /** The command line: --json, the runs' timeout, and the command. */
 export interface Invocation {
@@ -39,6 +47,14 @@ export interface Invocation {
   readonly timeoutS: number | undefined
   readonly command: Command
 }
+
+/**
+ * Whether `name` is a command with its own help page.
+ * @param name - A command's name.
+ * @returns Whether help has a page for it.
+ */
+const isTopic = (name: string): name is HelpTopic =>
+  isCheck(name) || documented.some((command) => command === name)
 
 const usage = (message: string) =>
   new ToolError('INVALID_ARGUMENT', `${message} See blender-cli --help.`)
@@ -119,6 +135,7 @@ export const DEFAULT_WAIT_SECONDS = 540
 function parseJobStart(argv: readonly string[]): Command {
   const [name, ...rest] = argv
   if (name === undefined) throw usage('job start needs a command, as run or sheet.')
+  if (helpWords.has(name)) return { kind: 'help', topic: 'job' }
   const command = parseCommand(name, rest)
   return command.kind === 'help' ? command : { kind: 'job start', argv }
 }
@@ -187,7 +204,26 @@ function parseDoctor(args: readonly string[]): Command {
   return { kind: 'doctor', port: port ?? defaultPort }
 }
 
-const helpWords = new Set(['help', '--help', '-h'])
+/**
+ * `help [COMMAND]`.
+ * @param topic - The word after `help`, if any.
+ * @returns The help command, for COMMAND's page when it names one.
+ */
+const parseHelp = (topic: string | undefined): Command =>
+  topic !== undefined && isTopic(topic) ? { kind: 'help', topic } : { kind: 'help' }
+
+/**
+ * Whether a command's words ask for its own help: what follows run's `--` is its script's, and
+ * job start's words are the command's it starts.
+ * @param name - The command.
+ * @param rest - The words after it.
+ * @returns Whether they do.
+ */
+function asksOwnHelp(name: HelpTopic, rest: readonly string[]): boolean {
+  if (name === 'job' && rest[0] === 'start') return false
+  const end = name === 'run' ? rest.indexOf('--') : -1
+  return asksHelp(end === -1 ? rest : rest.slice(0, end))
+}
 
 /**
  * The command `name` with the arguments after it.
@@ -196,12 +232,11 @@ const helpWords = new Set(['help', '--help', '-h'])
  * @returns The command, or INVALID_ARGUMENT naming what is wrong.
  */
 export function parseCommand(name: string | undefined, rest: readonly string[]): Command {
-  if (name === undefined || helpWords.has(name)) return { kind: 'help' }
+  if (name === undefined || helpWords.has(name)) return parseHelp(rest[0])
+  if (isTopic(name) && asksOwnHelp(name, rest)) return { kind: 'help', topic: name }
   if (name === 'run') return parseRun(rest)
-  if (isCheck(name)) {
-    if (asksHelp(rest)) return { kind: 'help', check: name }
+  if (isCheck(name))
     return { kind: 'check', name, args: rest, values: parseCheck(name, check(name).takes, rest) }
-  }
   if (name === 'job') return parseJob(rest)
   if (name === 'doctor') return parseDoctor(rest)
   if (name === 'gui') return parseGui(rest)

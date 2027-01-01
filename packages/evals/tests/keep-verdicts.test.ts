@@ -46,6 +46,7 @@ function summary(condition: string, standing: Standing = {}, against = 'none'): 
     checks: [],
     medianTurns: 1,
     unknownTurns: 0,
+    unknownTokens: 0,
     medianTokens: { input: 1, output: 1 },
     medianCostUsd: null,
     cost: { usd: 0, unknown: 0 },

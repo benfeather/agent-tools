@@ -51,15 +51,31 @@ function activation(summary: ConditionSummary): string {
 }
 
 /**
- * Formats a condition's median turns, with how many runs it leaves out as unknown, if any.
+ * Formats a median with how many runs it leaves out as unknown, if any.
  *
- * @param summary - The condition's summary.
+ * @param median - The median as text.
+ * @param unknown - The runs left out.
  * @returns The text, such as `4 (1 unknown)`.
  */
-function turns(summary: ConditionSummary): string {
-  const { medianTurns, unknownTurns: unknown } = summary
-  if (medianTurns === null) return 'unknown'
-  return unknown === 0 ? String(medianTurns) : `${medianTurns} (${unknown} unknown)`
+function leavingOut(median: string, unknown: number): string {
+  return unknown === 0 ? median : `${median} (${unknown} unknown)`
+}
+
+/**
+ * Formats a condition's median turns and tokens. A cut-off run leaves both unknown, so they share
+ * one count unless their counts differ.
+ *
+ * @param summary - The condition's summary.
+ * @returns The text, such as `4, 900 / 80 (1 unknown)`.
+ */
+function usage(summary: ConditionSummary): string {
+  const { medianTurns, medianTokens, unknownTurns, unknownTokens } = summary
+  const turns = medianTurns === null ? 'unknown' : String(medianTurns)
+  const tokens =
+    medianTokens === null ? 'unknown' : `${medianTokens.input} / ${medianTokens.output}`
+  return unknownTurns === unknownTokens
+    ? leavingOut(`${turns}, ${tokens}`, unknownTurns)
+    : `${leavingOut(turns, unknownTurns)}, ${leavingOut(tokens, unknownTokens)}`
 }
 
 /**
@@ -69,7 +85,6 @@ function turns(summary: ConditionSummary): string {
  * @returns A Markdown table row.
  */
 function row(summary: ConditionSummary): string {
-  const { medianTokens: tokens } = summary
   const cells = [
     summary.condition,
     String(summary.runs),
@@ -77,8 +92,7 @@ function row(summary: ConditionSummary): string {
     score(summary.meanScore),
     score(summary.spread),
     percent(summary.checkPassRate),
-    turns(summary),
-    `${tokens.input} / ${tokens.output}`,
+    usage(summary),
     summary.medianCostUsd === null ? NONE : dollars(summary.medianCostUsd),
     summary.medianProductWords === null ? NONE : String(summary.medianProductWords),
     activation(summary),
@@ -195,7 +209,7 @@ function section(cohort: Cohort): string {
   return [
     `## ${cohort.harness} ${cohort.model} (${cohort.effort}), graded by ${cohort.grader}`,
     '',
-    '| Condition | Runs | Words | Score | Spread | Checks | Turns | Tokens in / out | Cost | Product words | Activation |',
+    '| Condition | Runs | Words | Score | Spread | Checks | Turns, tokens in / out | Cost | Product words | Activation |',
     '| --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |',
     ...cohort.conditions.map(row),
     '',

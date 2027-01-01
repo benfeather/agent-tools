@@ -186,7 +186,7 @@ try {
     console.log(relative(process.cwd(), dir))
     console.log(
       `exit ${record.exitCode}, ${ending.text}, ${record.turns ?? 'unknown'} turns, ` +
-        `${record.tokens.output} output tokens, cost ${record.costUsd ?? 'n/a'}, ${activation.length} skill files opened`,
+        `${record.tokens?.output ?? 'unknown'} output tokens, cost ${record.costUsd ?? 'n/a'}, ${activation.length} skill files opened`,
     )
     if (record.sealRefusal !== null) console.error(`not sealed: ${record.sealRefusal}`)
     process.exitCode = ending.ok ? 0 : 1

@@ -83,7 +83,8 @@ export interface SessionProgress {
   readonly calls: number
   /** Whether the last answer asked for tools and each has returned, so another call comes next. */
   readonly callsAgain: boolean
-  readonly tokens: Tokens
+  /** Null when no call's usage is logged. */
+  readonly tokens: Tokens | null
 }
 
 /** What makes a CLI refuse every tool of a model call past the last it may make. */

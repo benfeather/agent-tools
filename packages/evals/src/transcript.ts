@@ -22,7 +22,8 @@ export interface Transcript {
    * transcript not having reached the end.
    */
   readonly turns: number | null
-  readonly tokens: Tokens
+  /** Null when unknown, as {@link turns} is. */
+  readonly tokens: Tokens | null
   /** The harness's cost estimate in US dollars, or null when it reports none. */
   readonly costUsd: number | null
   /** The skills the harness said it loaded at start, or null when it doesn't say. */
@@ -36,7 +37,7 @@ export interface Transcript {
 export const EMPTY_TRANSCRIPT: Transcript = {
   completed: false,
   turns: null,
-  tokens: { input: 0, output: 0, cacheRead: 0, cacheWrite: 0 },
+  tokens: null,
   costUsd: null,
   visibleSkills: null,
   mcpServers: null,

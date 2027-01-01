@@ -95,7 +95,8 @@ export interface RunRecord {
   readonly completed: boolean
   /** Null when unknown. */
   readonly turns: number | null
-  readonly tokens: Tokens
+  /** Null when unknown. */
+  readonly tokens: Tokens | null
   /** Null when nothing says what it cost: its harness reports none, or it was killed first. */
   readonly costUsd: number | null
   /**

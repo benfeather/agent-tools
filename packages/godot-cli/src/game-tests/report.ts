@@ -1,10 +1,13 @@
 // test's report: a run's verdict over its test files, and the failure naming each failed test.
 
+import { existsSync, readFileSync } from 'node:fs'
+
 import { ToolError } from '@agent-tools/engine-runtime'
 
 import { importCacheNote, type ImportCacheReport } from '../engine/godot.ts'
 import { runLinesText } from '../engine/run-output.ts'
 import { requireVerdict, verdictData, verdictOf, type VerdictData } from '../verdict/verdict.ts'
+import { type SlowFunction, slowestFunctions } from './junit.ts'
 import type { GutRun } from './run.ts'
 import { testRun } from './test-cases.ts'
 
@@ -21,6 +24,17 @@ function grepLines(gut: Readonly<GutRun>, grep: RegExp | undefined): string {
 }
 
 /**
+ * The run's slowest test functions, from its report: a run stopped before GUT wrote one has none,
+ * and a sharded run's leaves out the shards that wrote none.
+ * @param gut - GUT's run.
+ * @returns The run's slowest test functions, if its report names any.
+ */
+function slowestOf(gut: Readonly<GutRun>): { slowest?: SlowFunction[] } {
+  const slowest = existsSync(gut.junit) ? slowestFunctions(readFileSync(gut.junit, 'utf8')) : []
+  return slowest.length === 0 ? {} : { slowest }
+}
+
+/**
  * What a failed run keeps beside its verdict: its problem and backtrace, log and report, the log
  * lines a grep matched, and the scratch folder when a test wrote to it.
  * @param gut - GUT's run.
@@ -33,6 +47,7 @@ function runDetails(gut: Readonly<GutRun>, scratch: string | undefined): Record<
     ...(gut.backtrace === undefined ? {} : { backtrace: gut.backtrace }),
     log: gut.log,
     junit: gut.junit,
+    ...slowestOf(gut),
     ...gut.lines,
     ...(scratch === undefined ? {} : { scratch }),
   }
@@ -84,7 +99,7 @@ export function requireTestsPassed(
   gut: Readonly<GutRun>,
   importCache: ImportCacheReport | null,
   { note, grep, scratch }: Readonly<{ note?: string; grep?: RegExp; scratch?: string }>,
-): VerdictData {
+): VerdictData & { slowest?: SlowFunction[] } {
   const run = testRun(tests, gut)
   const verdict = requireVerdict(run, 'TESTS_FAILED', {
     note: runNote(gut, importCache, {
@@ -93,7 +108,7 @@ export function requireTestsPassed(
     }),
     details: runDetails(gut, scratch),
   })
-  return verdictData(verdict, run.cases)
+  return { ...verdictData(verdict, run.cases), ...slowestOf(gut) }
 }
 
 /**

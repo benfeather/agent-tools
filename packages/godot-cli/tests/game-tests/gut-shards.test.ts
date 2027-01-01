@@ -121,6 +121,8 @@ inIsolation(
     expect(details.problem).toMatch(/^shard \d of 2 \(11 files\): it reached the run's cap of 2 s/u)
     expect(caseNames(details, false)).toContain('hang_test')
     expect(caseNames(details, true).length).toBeGreaterThanOrEqual(11)
+    // The failure names the slowest of what the other shard reported.
+    expect(details).toHaveProperty('slowest')
     // A run with a problem keeps no seconds.
     expect(existsSync(join(f.ws.root, '.tmp/godot-cli/gut-times.jsonl'))).toBe(false)
   },
@@ -161,6 +163,29 @@ inIsolation(
       existsSync(join(data.scratch, entry, 'probe.txt')),
     )
     expect(holding).toHaveLength(2)
+  },
+  testLimitMs,
+)
+
+inIsolation(
+  'a wide run names the slowest test functions of all its shards, slowest first',
+  async () => {
+    // Last in the run's order, so the two play in different shards.
+    const f = wideRun(22, 2, {
+      'tests/slug2_test.gd': 'extends GutTest\n',
+      'tests/slug3_test.gd': 'extends GutTest\n',
+    })
+    const wide = await execute('test', {}, f.ws.root)
+    expect(wide.data).toMatchObject({
+      shards: 2,
+      slowest: [
+        { name: 'slug3_test.test_one', seconds: 3 },
+        { name: 'slug2_test.test_one', seconds: 2 },
+        {},
+        {},
+        {},
+      ],
+    })
   },
   testLimitMs,
 )

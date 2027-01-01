@@ -27,7 +27,8 @@ export function cache(classes: readonly (readonly [string, string])[]): string {
 // tests and 0.7 s after its summary, needs_test.gd fails unless the project holds
 // game/needed.tres, scratch_test.gd prints a probe line and fails unless it can write
 // res://.tmp/probe.txt, gated_test.gd marks its gate (.tmp/gut-gates/<file>.reached beside the
-// stand-in) reached and passes once the test marks it open (<file>.open); any other passes two tests.
+// stand-in) reached and passes once the test marks it open (<file>.open); any other passes two tests,
+// of 0.25 s each but for the test_one of slug2_test.gd (2 s) and slug3_test.gd (3 s).
 // Given -gunit_test_name, the report keeps only the test functions whose names contain it, as GUT's.
 const gutBranch = `  *gut_cmdln.gd)
     code=0; leaked=; suites=
@@ -56,8 +57,9 @@ const gutBranch = `  *gut_cmdln.gd)
 " ;;
         *)
           case "$test" in *leak_test.gd) leaked=1 ;; *paced_test.gd) ;; *) echo '* test_one'; echo '* test_two'; echo '2/2 passed.' ;; esac
+          case "$test" in *slug2_test.gd) one=2 ;; *slug3_test.gd) one=3 ;; *) one=0.25 ;; esac
           suites="$suites<testsuite name=\\"$name\\" tests=\\"2\\" failures=\\"0\\" skipped=\\"0\\" time=\\"0.5\\" >
-<testcase name=\\"test_one\\" assertions=\\"1\\" status=\\"pass\\" classname=\\"$name\\" time=\\"0.25\\" >
+<testcase name=\\"test_one\\" assertions=\\"1\\" status=\\"pass\\" classname=\\"$name\\" time=\\"$one\\" >
 </testcase>
 <testcase name=\\"test_two\\" assertions=\\"1\\" status=\\"pass\\" classname=\\"$name\\" time=\\"0.25\\" >
 </testcase>

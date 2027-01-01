@@ -104,7 +104,9 @@ function problemsWith(outcome: AgentOutcome, bodies: StandIn['bodies']): string[
       : [`${bodies.length} model calls, not ${MAX_TURNS}`]),
     ...(shown ? ['its transcript shows what a call past its limit said'] : []),
     ...(ran === MAX_TURNS ? [] : [`${ran} commands in its transcript, not ${MAX_TURNS}`]),
-    ...(transcript.turns < MAX_TURNS ? [`${transcript.turns} turns recorded`] : []),
+    ...(transcript.turns === null || transcript.turns < MAX_TURNS
+      ? [`${transcript.turns ?? 'unknown'} turns recorded`]
+      : []),
   ]
   return problems.length === 0 ? [] : [...problems, result.stderr.slice(-1000)]
 }

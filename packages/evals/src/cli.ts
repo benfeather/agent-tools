@@ -185,7 +185,7 @@ try {
     const { record, activation } = run
     console.log(relative(process.cwd(), dir))
     console.log(
-      `exit ${record.exitCode}, ${ending.text}, ${record.turns} turns, ` +
+      `exit ${record.exitCode}, ${ending.text}, ${record.turns ?? 'unknown'} turns, ` +
         `${record.tokens.output} output tokens, cost ${record.costUsd ?? 'n/a'}, ${activation.length} skill files opened`,
     )
     if (record.sealRefusal !== null) console.error(`not sealed: ${record.sealRefusal}`)

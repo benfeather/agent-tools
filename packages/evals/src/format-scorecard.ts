@@ -51,6 +51,18 @@ function activation(summary: ConditionSummary): string {
 }
 
 /**
+ * Formats a condition's median turns, with how many runs it leaves out as unknown, if any.
+ *
+ * @param summary - The condition's summary.
+ * @returns The text, such as `4 (1 unknown)`.
+ */
+function turns(summary: ConditionSummary): string {
+  const { medianTurns, unknownTurns: unknown } = summary
+  if (medianTurns === null) return 'unknown'
+  return unknown === 0 ? String(medianTurns) : `${medianTurns} (${unknown} unknown)`
+}
+
+/**
  * Formats one condition's row.
  *
  * @param summary - The condition's summary.
@@ -65,7 +77,7 @@ function row(summary: ConditionSummary): string {
     score(summary.meanScore),
     score(summary.spread),
     percent(summary.checkPassRate),
-    String(summary.medianTurns),
+    turns(summary),
     `${tokens.input} / ${tokens.output}`,
     summary.medianCostUsd === null ? NONE : dollars(summary.medianCostUsd),
     summary.medianProductWords === null ? NONE : String(summary.medianProductWords),

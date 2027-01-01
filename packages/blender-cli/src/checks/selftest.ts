@@ -6,7 +6,8 @@ repairs each and asserts the audit is clean, and that ground_z holds the bottom 
 and the top of a hung one (--pivot top) at z 0. Breaks the audit can only find (a folded face, a
 surface through itself, a black or a transparent texture patch, a lopsided box under
 --symmetric) must fail exactly their gate and report a location near the break. Then bakes a high
-sphere onto a low one and checks the images aren't black, exports and re-imports a GLB (and a
+sphere onto a low one and checks the images aren't black, bakes AO beside a renderable
+high and inside a shell it must name, exports and re-imports a GLB (and a
 rig crouched by its action, which must measure at rest; a standing and a hung box under each
 pivot), checks a rigged GLB's asset leaves out its bones' custom shape, checks repair keeps a
 fold's and an open dish's winding and turns an inside-out copy, unfolds a decimated thin plate's folds and crossings to a clean audit (and refuses a tube through the

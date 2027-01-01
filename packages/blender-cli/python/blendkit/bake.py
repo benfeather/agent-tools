@@ -12,6 +12,7 @@ from typing import Any
 import bmesh
 import bpy
 import numpy as np
+from mathutils import Vector
 
 from . import materials, scene, uv
 
@@ -29,6 +30,17 @@ FILE_SUFFIX = {
     "ao": "ao",
     "orm": "orm",
 }
+SURFACES = {
+    "MESH",
+    "CURVE",
+    "CURVES",
+    "SURFACE",
+    "META",
+    "FONT",
+    "POINTCLOUD",
+    "VOLUME",
+}
+NEAR_BLACK_AO = 0.1  # a median under this over the piece means something covers it
 ORM_DEFAULT = {"ao": 1.0, "roughness": 0.5, "metallic": 0.0}
 
 
@@ -163,15 +175,60 @@ def _bake_one(pass_name, work, low, target, image, extrusion, margin, samples):
     )
 
 
-def _check(pass_name, image, mask, margin, low_name):
+def _renderable(layer):
+    """The objects a render of the layer collection draws, hidden in the viewport or not."""
+    if layer.exclude or layer.collection.hide_render:
+        return set()
+    found = {o for o in layer.collection.objects[:] if not o.hide_render}
+    return found.union(*(_renderable(child) for child in layer.children))
+
+
+def _world_box(obj):
+    """The corners (min, max) of obj's evaluated bounding box in world space."""
+    ev = obj.evaluated_get(bpy.context.evaluated_depsgraph_get())
+    corners = np.array([ev.matrix_world @ Vector(c) for c in ev.bound_box])
+    return corners.min(axis=0), corners.max(axis=0)
+
+
+def _overlapping(low, work):
+    """Names of the other renderable objects whose bounding box meets low's."""
+    least, most = _world_box(low)
+    names = []
+    for obj in _renderable(bpy.context.view_layer.layer_collection) - {low, work}:
+        if obj.type not in SURFACES:
+            continue
+        obj_least, obj_most = _world_box(obj)
+        if (obj_least <= most).all() and (obj_most >= least).all():
+            names.append(obj.name)
+    return sorted(names)
+
+
+def _ao_warning(low, work, median):
+    names = _overlapping(low, work)
+    return "%s: the ao bake is near black (median %.2f). %s" % (
+        low.name,
+        median,
+        "Hide from the render what shouldn't occlude it, of the objects overlapping it: %s."
+        % ", ".join(names)
+        if names
+        else "No other object's bounding box overlaps it: check collection instances and the cage.",
+    )
+
+
+def _check(pass_name, image, mask, margin, low, work, warnings):
     """Stats over the texels low's UVs cover; raises if the bake is black there. Replaces the
     bake's own margin (its outer texels fade to black) with the islands' texels extended margin
     px outward, and fills the rest with the baked mean, so mipmaps don't bleed dark seams."""
     stats, px = image_stats(image, mask)
+    if pass_name == "ao":
+        median = float(np.median(px[mask][:, 0]))
+        if median < NEAR_BLACK_AO:
+            warnings.append(_ao_warning(low, work, median))
     if pass_name in ("base_color", "normal", "ao") and stats["max"] < 0.01:
         raise RuntimeError(
             "%s: the %s bake is black (check ray distance/cage, flipped normals, "
-            "selection)" % (low_name, pass_name)
+            "selection)%s"
+            % (low.name, pass_name, ". " + warnings[-1] if pass_name == "ao" else "")
         )
     filled = _extend(px, mask.copy(), margin)
     px[~filled] = px[mask].mean(axis=0)
@@ -240,7 +297,8 @@ def bake(
     """Bakes passes from high onto low's UVs at size px, saves PNGs in out_dir as
     <name>_<pass>.png and gives low one glTF-ready material named name. cage is the extrusion as a
     fraction of low's largest dimension; margin is in px (uv.margin_px by default). Returns a
-    report: images (path per pass), stats per pass, warnings."""
+    report: images (path per pass), stats per pass, warnings. Other renderable objects occlude the
+    ao pass; high doesn't. An ao bake near black warns, naming the objects that overlap low."""
     unknown = set(passes) - set(PASSES)
     if unknown:
         raise ValueError(
@@ -267,7 +325,11 @@ def bake(
     low.data.materials.clear()
     low.data.materials.append(holder)
     baked = {}
+    high_hidden = high.hide_render
     try:
+        # A renderable high lies exactly on its working copy and would occlude it.
+        if high != low:
+            high.hide_render = True
         extrusion = _cycles(low, cage, samples)
         report["cage_extrusion_m"] = round(extrusion, 5)
         for pass_name in passes:
@@ -292,10 +354,11 @@ def bake(
                 ao_samples if pass_name == "ao" else samples,
             )
             report["stats"][pass_name] = _check(
-                pass_name, image, mask, margin, low.name
+                pass_name, image, mask, margin, low, work, report["warnings"]
             )
             baked[pass_name] = image
     finally:
+        high.hide_render = high_hidden
         low.data.materials.clear()
         bpy.data.materials.remove(holder)
         for mat, _ in mats:

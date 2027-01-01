@@ -17,22 +17,40 @@ const lockText = (pid: number): string => `${String(pid).padStart(10)}\n`
 
 /** The machine's X display numbers, each claimed by X's own lock file for it. */
 export type DisplayNumbers = Readonly<{
-  /** Claims a number no other server on the machine has, for release once its server has stopped. */
-  claim: () => number
+  /**
+   * Claims a number from `from` up that no other server on the machine has, for release once its
+   * server has stopped.
+   */
+  claim: (from?: number) => number
   /** Names in a claimed number's lock the process it lives as long as: its Xvfb, or a supervisor. */
   hold: (number: number, pid: number) => void
   /** Whether a number's lock names the process. */
   holds: (number: number, pid: number) => boolean
-  /** Gives a claimed number back, once its server has stopped. */
-  release: (number: number) => void
+  /** Gives back a number whose lock names the process, once its server has stopped; else nothing. */
+  release: (number: number, pid: number) => void
 }>
+
+/**
+ * The unix sockets bound in this network namespace, as /proc/net/unix lists them: an abstract one
+ * ends its line with an @ and its name. Empty where there is no /proc, as on macOS, which has no
+ * abstract sockets either.
+ * @returns The list.
+ */
+function boundSockets(): string {
+  try {
+    return readFileSync('/proc/net/unix', 'utf8')
+  } catch {
+    return ''
+  }
+}
 
 /**
  * The X display numbers whose sockets are in a folder and whose lock files are in its parent.
  * Xvfb's own pick (-displayfd) takes no lock and sees only the servers of its network namespace, so
  * one in a private network, as a scenario's is, replaces the socket of another's display. A lock
  * file is seen from every namespace. A dead server's lock is passed over, not taken, as telling it
- * from one just made would race.
+ * from one just made would race. A server with a /tmp of its own shows neither file here, yet its
+ * abstract socket keeps another Xvfb in its network namespace off the number.
  * @param sockets - The folder.
  * @returns Its numbers.
  */
@@ -48,20 +66,31 @@ export function displayNumbers(sockets: string): DisplayNumbers {
       throw error
     }
   }
+  const holds = (number: number, pid: number): boolean => {
+    try {
+      return readFileSync(lockOf(number), 'utf8') === lockText(pid)
+    } catch (error) {
+      if (errorCode(error) === 'ENOENT') return false
+      throw error
+    }
+  }
   return {
-    claim: () => {
+    claim: (from = firstNumber) => {
       // Servers that start at once where the folder is missing would race to make it, and fail
       mkdirSync(sockets, { recursive: true, mode: 0o1777 })
-      let number = firstNumber
-      while (existsSync(socketOf(number)) || !lock(number)) number++
+      const bound = boundSockets()
+      const inUse = (number: number) =>
+        existsSync(socketOf(number)) || bound.includes(` @${socketOf(number)}\n`)
+      let number = from
+      while (inUse(number) || !lock(number)) number++
       return number
     },
     hold: (number, pid) => {
       writeFileSync(lockOf(number), lockText(pid))
     },
-    holds: (number, pid) =>
-      existsSync(lockOf(number)) && readFileSync(lockOf(number), 'utf8') === lockText(pid),
-    release: (number) => {
+    holds,
+    release: (number, pid) => {
+      if (!holds(number, pid)) return
       rmSync(socketOf(number), { force: true })
       rmSync(lockOf(number), { force: true })
     },

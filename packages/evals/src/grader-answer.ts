@@ -14,7 +14,7 @@ export type Unreadable = 'failed' | 'malformed'
 
 /**
  * What a grader's session used, as its harness reports it: its turns, tokens and cost in US
- * dollars, null when it gives none. A session cut short reports nothing: no turn, no token.
+ * dollars, null when it gives none. A session cut short reports nothing: its turns unknown, no token.
  */
 export type GraderUsage = Pick<Transcript, 'turns' | 'tokens' | 'costUsd'>
 

@@ -1,10 +1,15 @@
 {
   description = "agent-tools: the dev shell holding every program the gate and the engine tests run";
 
-  inputs.nixpkgs.url = "github:NixOS/nixpkgs/nixos-unstable";
+  inputs = {
+    nixpkgs.url = "github:NixOS/nixpkgs/nixos-unstable";
+    # Godot alone: every nixpkgs that has 4.8 has a Bun newer than package.json's packageManager.
+    # Drop it once nixpkgs above has godot_4_8
+    nixpkgs-godot.url = "github:NixOS/nixpkgs/nixos-unstable";
+  };
 
   outputs =
-    { nixpkgs, ... }:
+    { nixpkgs, nixpkgs-godot, ... }:
     let
       systems = [
         "x86_64-linux"
@@ -18,6 +23,7 @@
         pkgs:
         let
           inherit (pkgs) lib stdenv;
+          inherit (nixpkgs-godot.legacyPackages.${stdenv.hostPlatform.system}) godot_4_8;
           # Bun runs the workspace (scripts/dev-shell-check.sh holds it to package.json's
           # packageManager); uv, ruff and basedpyright check blender-cli's Python, gdtoolkit
           # godot-cli's GDScript, and shellcheck the evals' doctor.sh. The rest are what the tests
@@ -45,10 +51,10 @@
             if stdenv.hostPlatform.isDarwin then
               pkgs.stdenvNoCC.mkDerivation {
                 pname = "godot-official";
-                inherit (pkgs.godot_4_7) version;
+                inherit (godot_4_8) version;
                 src = pkgs.fetchurl {
-                  url = "https://github.com/godotengine/godot/releases/download/${pkgs.godot_4_7.version}/Godot_v${pkgs.godot_4_7.version}_macos.universal.zip";
-                  hash = "sha256-xYok4x1yC+nWL2DLVifE5pX7cvIbDP4bycyqmjs7pj4=";
+                  url = "https://github.com/godotengine/godot/releases/download/${godot_4_8.version}/Godot_v${godot_4_8.version}_macos.arm64.zip";
+                  hash = "sha256-3+7YZzvAeVZy/Ylc7H7AsKf+ERhbG/91z+mIOvbxhoo=";
                 };
                 nativeBuildInputs = [ pkgs.unzip ];
                 sourceRoot = ".";
@@ -61,7 +67,7 @@
                 dontFixup = true;
               }
             else
-              pkgs.godot_4_7;
+              godot_4_8;
           # For running blender-cli by hand: the gate's tests use a stand-in Blender, and only CI's
           # selftests job fetches one on Linux
           macOnly = [ pkgs.blender ];

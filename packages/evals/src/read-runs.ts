@@ -39,7 +39,7 @@ const RECORD_SCHEMA = z.object({
   effort: z.string(),
   startedAt: z.string(),
   exitCode: z.number(),
-  turns: z.number(),
+  turns: z.number().nullable(),
   costUsd: z.number().nullable().optional(),
   tokens: z.object({
     input: z.number(),
@@ -59,6 +59,20 @@ const RECORD_SCHEMA = z.object({
   durationMs: z.number().optional(),
   revisions: z.record(z.string(), z.string()).optional(),
 })
+
+/**
+ * Makes unknown the turns an older runner recorded from an incomplete transcript: 0, or, with no
+ * turn limit to have counted them from the agent's log, however many it had got to.
+ *
+ * @param record - The record as stored.
+ * @returns The record.
+ */
+function withKnownTurns(record: z.infer<typeof RECORD_SCHEMA>): StoredRecord {
+  const { turns, completed, trigger, cap } = record
+  const unlimited = trigger === undefined && cap === undefined
+  const partial = (turns === 0 && completed !== true) || (completed === false && unlimited)
+  return partial ? { ...record, turns: null } : record
+}
 
 const ACTIVATION_SCHEMA = z.array(z.object({ skill: z.string().nullable(), tool: z.string() }))
 
@@ -93,7 +107,7 @@ async function readRun(dir: string, id: string): Promise<StoredRun> {
       readFile(join(dir, RUN_FILES.diff), 'utf8'),
       readCheckRecord(dir),
     ])
-    const record = RECORD_SCHEMA.parse(JSON.parse(recordText))
+    const record = withKnownTurns(RECORD_SCHEMA.parse(JSON.parse(recordText)))
     const activation = ACTIVATION_SCHEMA.parse(JSON.parse(activationText))
     return {
       id,

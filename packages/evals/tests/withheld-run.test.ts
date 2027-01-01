@@ -13,6 +13,8 @@ import { greetWith } from './harness-fixtures.ts'
 
 const TOKEN = 'made-up.access-token.0123456789'
 const RENEWAL = 'made-up.refresh-token.9876543210'
+const RENEWED = 'made-up.renewed-token.5647382910'
+const ACCOUNT = 'made-up-account-id'
 
 let work = ''
 
@@ -95,6 +97,12 @@ describe('a run whose agent reads its login', () => {
       `printf '"%s"' "$(echo "$token" | fold -w 15 | sed 's/$/\\\\n/' | tr -d '\\n')"`,
       'transcript.jsonl',
     ],
+    ['prints its login in base64', `printf '{"key":"%s"}' "$token" | base64`, 'transcript.jsonl'],
+    [
+      'leaves it in a UTF-16 file',
+      `printf %s "$token" | fold -w 1 | tr '\\n' '\\0' > notes`,
+      'worktree/notes',
+    ],
   ])('is recorded as failed, without the token, when it %s', async (_, script, file) => {
     const fixture = await greetWith(work, {})
     const runsDir = join(work, 'runs')
@@ -174,21 +182,48 @@ describe('a run whose agent reads its login', () => {
     expect(await kept()).not.toContain(TOKEN)
   })
 
-  it('keeps its token out of the error when its checks fail with it', async () => {
+  it('is withheld after it was recorded when its checks fail with the token', async () => {
     const exec: typeof greetContext.exec = (command, options) => {
       if (command.join(' ').includes('greet.sh Ada')) throw new Error(`no shell ${TOKEN}`)
       return greetContext.exec(command, options)
     }
-    const fixture = await greetWith(work, {})
-    const run = runGreet(
-      fixture,
+    const { run, ending } = await runGreet(
+      await greetWith(work, {}),
       join(work, 'runs'),
-      { harness: onLogin('true') },
+      { harness: onLogin('echo "left by the agent"') },
       { ...context(), exec },
     )
-    const error: unknown = await run.catch((thrown: unknown) => thrown)
-    expect(error).toMatchObject({ reason: 'secret-found' })
-    expect(Bun.inspect(error)).not.toContain(TOKEN)
+    expect(run.record.withheld).toEqual(['an error from its checks'])
+    expect(ending.ok).toBe(false)
+    const text = await kept()
+    expect(text).toContain('"an error from its checks"')
+    expect(text).not.toContain(TOKEN)
+    expect(text).not.toContain('left by the agent')
+  })
+
+  it.each([
+    ['had at first', `echo ${TOKEN}`],
+    ['was renewed to', `echo ${RENEWED}`],
+  ])('is withheld for the token a linked login %s', async (_, prints) => {
+    const login = (token: string): string =>
+      JSON.stringify({ tokens: { access_token: token, account_id: ACCOUNT } })
+    const file = join(work, 'parent', 'auth.json')
+    await writeFile(file, login(TOKEN))
+    const renews = `printf %s '${login(RENEWED)}' > "$FAKE_HOME/auth.json"`
+    const harness = { ...running(`${renews}; ${prints}`), loginFile: 'auth.json' }
+    const fixture = await greetWith(work, {})
+    const { run } = await runGreet(fixture, join(work, 'runs'), { harness }, context())
+    expect(run.record.withheld).toEqual(['transcript.jsonl'])
+    expect(await readFile(file, 'utf8')).toBe(login(RENEWED))
+  })
+
+  it('is kept when it names the account of a linked login', async () => {
+    const login = { tokens: { access_token: TOKEN, account_id: ACCOUNT } }
+    await writeFile(join(work, 'parent', 'auth.json'), JSON.stringify(login))
+    const harness = { ...running(`echo ${ACCOUNT}`), loginFile: 'auth.json' }
+    const fixture = await greetWith(work, {})
+    const { run } = await runGreet(fixture, join(work, 'runs'), { harness }, context())
+    expect(run.record.withheld).toBeUndefined()
   })
 
   it('is withheld when the token came from a variable', async () => {

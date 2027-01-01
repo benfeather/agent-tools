@@ -59,6 +59,29 @@ export function parseJunit(xml: string, output = ''): Map<string, JunitCase[]> {
   return suites
 }
 
+/** A test function, as `<file>.<function>`, and its seconds. */
+export type SlowFunction = Readonly<{ name: string; seconds: number }>
+
+/** How many of a run's slowest test functions its result names. */
+const slowestNamed = 5
+
+/**
+ * The slowest test functions of a report, slowest first.
+ * @param xml - GUT's JUnit XML.
+ * @returns The slowest test functions of a report, slowest first.
+ */
+export function slowestFunctions(xml: string): SlowFunction[] {
+  return [...parseJunit(xml)]
+    .flatMap(([suite, cases]) =>
+      cases.map((c) => ({
+        name: `${basename(suite).replace('.gd', '')}.${c.name}`,
+        seconds: Math.round(c.seconds * 1000) / 1000,
+      })),
+    )
+    .toSorted((a, b) => b.seconds - a.seconds)
+    .slice(0, slowestNamed)
+}
+
 /**
  * The first SCRIPT ERROR the output gives at the test's path, which kept GUT from loading it.
  *

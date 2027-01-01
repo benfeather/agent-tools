@@ -1,7 +1,7 @@
 import { HARNESSES } from './harnesses/all.ts'
 
 /** What names a run. */
-interface LabelledRun {
+export interface LabelledRun {
   /** Its folder's name. */
   readonly id: string
   readonly record: {

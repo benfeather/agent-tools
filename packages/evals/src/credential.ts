@@ -6,10 +6,10 @@ import type { Harness } from './harness.ts'
 import { type HoldsSecret, secretTest } from './secrets.ts'
 
 /** The environment a harness would otherwise inherit. */
-type ParentEnv = Readonly<Record<string, string | undefined>>
+export type ParentEnv = Readonly<Record<string, string | undefined>>
 
 /** A parent's login file, and the name the harness reads it by in its config directory. */
-interface Login {
+export interface Login {
   readonly source: string
   readonly name: string
 }

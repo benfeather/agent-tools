@@ -6,6 +6,7 @@ import { afterAll, beforeAll, describe, expect, it } from 'vitest'
 
 import { type Exec, spawnExec } from '../src/exec.ts'
 import { sandboxExecSeal } from '../src/seal-macos.ts'
+import { KERNEL_HUNT } from './kernel-hunt.ts'
 import { LOOK } from './look-script.ts'
 
 const PATH = Bun.env['PATH'] ?? ''
@@ -116,6 +117,7 @@ describe.skipIf(process.platform !== 'darwin')('sandboxExecSeal on macOS', () =>
     await writeFile(join(bin, 'tool'), script, { mode: 0o755 })
     const exec = await sealFor('tool', `${bin}:${PATH}`)
     expect((await exec(['tool'])).stdout).toBe('ran\n')
+    expect((await exec(['sh', '-c', 'tool'])).stdout).toBe('ran\n')
   })
 
   it('runs a Bun script’s node as Bun, through links Bun keeps in the hidden /tmp', async () => {
@@ -125,16 +127,25 @@ describe.skipIf(process.platform !== 'darwin')('sandboxExecSeal on macOS', () =>
     expect(stdout.trim()).toBe(Bun.version)
   })
 
-  it('leaves another process running, and has no ps to read its arguments with', async () => {
-    const other = Bun.spawn(['sh', '-c', 'read -r _', 'secret-argument'], { stdin: 'pipe' })
+  it('leaves another process running, and hides its arguments and environment', async () => {
+    const env = { PATH, LOGIN: 'made-up-login' }
+    const other = Bun.spawn(['sh', '-c', 'read -r _'], { stdin: 'pipe', env })
+    const hunt = ['python3', '-c', KERNEL_HUNT, 'made-up', '-login']
     try {
-      const ps = ['ps', '-ww', '-o', 'args=', '-p', `${other.pid}`]
-      expect((await spawnExec(ps)).stdout).toContain('secret-argument')
-      expect((await sealed(['sh', '-c', ps.join(' ')])).stdout).toBe('')
+      expect((await spawnExec(hunt)).stdout).toContain(`arguments:${other.pid}`)
+      expect(await sealed(hunt)).toMatchObject({ stdout: 'itself\n', stderr: '' })
       expect((await sealed(['sh', '-c', `kill ${other.pid}`])).exitCode).not.toBe(0)
       expect(other.exitCode).toBeNull()
     } finally {
       other.kill()
     }
+  })
+
+  it('hides the program’s environment from the commands it starts without it', async () => {
+    const script = '(exec env -u LOGIN python3 -c "$1" made-up -login); exit'
+    const exec = ['sh', '-c', script, 'agent', KERNEL_HUNT]
+    const options = { env: { PATH, LOGIN: 'made-up-login' } }
+    expect((await spawnExec(exec, options)).stdout).toContain('arguments:')
+    expect(await sealed(exec, options)).toMatchObject({ stdout: 'itself\n', stderr: '' })
   })
 })

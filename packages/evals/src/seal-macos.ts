@@ -67,9 +67,9 @@ const BUN_NODE = '(regex #"^/private/tmp/bun-node-[0-9a-f-]+(/(node|bun))?$")'
  * certificate checks: not Spotlight, the keychain, the clipboard or other apps.
  *
  * A process can't read another's arguments or environment (`KERN_PROCARGS2`), a sealed one's among
- * them, since the harness's may hold a login. The kernel refuses that only where both the
- * `kern.procargs` names and `process-info*` on the other process are denied, and it matches those
- * names by prefix alone.
+ * them, since the harness's may hold a login. The kernel refuses that only where a profile denies both
+ * the `kern.procargs` names, which it matches by prefix alone, and `process-info*`, which
+ * `(deny default)` leaves allowed.
  */
 const BASE_RULES = `(version 1)
 (deny default)
@@ -79,6 +79,7 @@ const BASE_RULES = `(version 1)
 (deny file-read* file-test-existence (subpath "/System/Volumes"))
 (allow process-fork)
 (deny sysctl-read (sysctl-name-prefix "kern.procargs"))
+(deny process-info*)
 (allow process-info* (target self))
 (allow signal (target same-sandbox))
 (allow ipc-posix-shm* ipc-posix-sem* pseudo-tty system-info system-socket)

@@ -12,6 +12,7 @@ import { z } from 'zod'
 
 import { hiddenFromImport } from '../change/place.ts'
 import { stateFolder } from '../core/context.ts'
+import { editorPids } from '../core/editors.ts'
 import { cacheEntry, md5 } from './import-output.ts'
 
 /** A post-import script and those of its sources that must be reimported with it. */
@@ -117,12 +118,12 @@ function recorded(root: string): ImportRecord {
 /** A post-import script, every source naming it, and its hash, undefined when it is missing. */
 export type ScriptUse = ScriptChange & { readonly hash: string | undefined }
 
-/** What an import starts from: the scripts as planned, and what the cache's record vouches for. */
+/** What an import starts from: the scripts as planned, and the cache's record. */
 export type ScriptRecordPlan = {
   readonly uses: readonly ScriptUse[]
-  /** The recorded imports that match both the cache and the script as planned, by source. */
-  readonly current: ReadonlyMap<string, SourceImport>
-  /** The scripts with a source that lacks one, with those sources. */
+  /** The recorded imports, by source, whether or not they still hold. */
+  readonly previous: ReadonlyMap<string, SourceImport>
+  /** The scripts with a source whose import the record doesn't vouch for, with those sources. */
   readonly recording: readonly ScriptChange[]
 }
 
@@ -139,34 +140,47 @@ export function planPostImportScripts(
   paths: readonly string[] = files(ws),
 ): ScriptRecordPlan {
   const previous = new Map(Object.entries(recorded(cacheRoot)))
-  const current = new Map<string, SourceImport>()
   const uses = [...scriptUsers(ws, paths)].map(([script, sources]) => ({
     script,
     sources,
     hash: hashOf(ws.root, script),
   }))
-  for (const { sources, hash } of uses)
-    for (const source of sources) {
-      const last = previous.get(source)
-      if (last !== undefined && last.script === hash && last.entry === entryHash(cacheRoot, source))
-        current.set(source, last)
-    }
-  return { uses, current, recording: lacking(uses, (source) => current.has(source)) }
+  return { uses, previous, recording: unvouched(uses, previous, cacheRoot) }
 }
 
 /**
- * The scripts with a source that lacks a current import, each with those sources.
+ * The scripts with a source that meets the test, each with those sources.
  * @param uses - The scripts.
- * @param has - Whether a source has one.
- * @returns The scripts with a source that lacks a current import, each with those sources.
+ * @param test - The test, given a source and its script's hash.
+ * @returns The scripts with a source that meets the test, each with those sources.
  */
-const lacking = (
+const withSources = (
   uses: readonly ScriptUse[],
-  has: (source: string) => boolean,
+  test: (source: string, hash: string | undefined) => boolean,
 ): readonly ScriptChange[] =>
   uses
-    .map(({ script, sources }) => ({ script, sources: sources.filter((source) => !has(source)) }))
+    .map(({ script, sources, hash }) => ({
+      script,
+      sources: sources.filter((source) => test(source, hash)),
+    }))
     .filter(({ sources }) => sources.length > 0)
+
+/**
+ * The scripts with a source whose import in the cache isn't the one recorded with the script's hash.
+ * @param uses - The scripts.
+ * @param records - The recorded imports, by source.
+ * @param cacheRoot - The folder whose .godot holds the cache.
+ * @returns The scripts, each with those sources.
+ */
+const unvouched = (
+  uses: readonly ScriptUse[],
+  records: ReadonlyMap<string, SourceImport>,
+  cacheRoot: string,
+): readonly ScriptChange[] =>
+  withSources(uses, (source, hash) => {
+    const last = records.get(source)
+    return last === undefined || last.script !== hash || last.entry !== entryHash(cacheRoot, source)
+  })
 
 /**
  * Lists the scripts whose current bytes no recorded import vouches for in some source, with those
@@ -183,15 +197,35 @@ export function changedPostImportScripts(
 }
 
 /**
+ * The changed scripts (changedPostImportScripts) that make the cache stale for an engine run. With an
+ * editor open, whose own imports are everyday work, only those whose recorded hash differs count, so
+ * an import it made with a script since put back passes until the first import after it closes.
+ * @param ws - The checkout.
+ * @param paths - The checkout's files, when the caller has already listed them.
+ * @returns The script change list.
+ */
+export function stalePostImportScripts(
+  ws: Workspace,
+  paths?: readonly string[],
+): readonly ScriptChange[] {
+  const { uses, previous, recording } = planPostImportScripts(ws, ws.root, paths)
+  if (recording.length === 0 || editorPids(ws).length === 0) return recording
+  return withSources(uses, (source, hash) => {
+    const last = previous.get(source)
+    return last !== undefined && last.script !== hash
+  })
+}
+
+/**
  * Records each source's import through its script: the one just made, when it wrote fresh output and
- * the script kept its planned bytes throughout, or the earlier one where its entry still stands. The
- * rest stay pending.
+ * the script kept its planned bytes throughout. Any other source keeps its earlier record, an absent
+ * one too, which still tells a later check that the script has changed since.
  *
  * @param ws - The checkout whose record to write.
  * @param project - The private project the import ran in.
  * @param plan - The plan made before the import (planPostImportScripts).
  * @param fresh - Whether the import wrote a source fresh valid output (freshImport).
- * @returns The script change list.
+ * @returns The scripts left pending.
  */
 export function commitPostImportScripts(
   ws: Workspace,
@@ -199,21 +233,18 @@ export function commitPostImportScripts(
   plan: ScriptRecordPlan,
   fresh: (source: string) => boolean,
 ): readonly ScriptChange[] {
-  const records = new Map<string, SourceImport>()
+  const records = new Map(plan.previous)
   for (const { script, sources, hash } of plan.uses) {
-    const planned = hash === hashOf(ws.root, script) ? hash : undefined
+    if (hash === undefined || hash !== hashOf(ws.root, script)) continue
     for (const source of sources) {
       const entry = entryHash(project, source)
-      const last = plan.current.get(source)
-      if (last !== undefined && last.entry === entry) records.set(source, last)
-      else if (planned !== undefined && entry !== undefined && fresh(source))
-        records.set(source, { script: planned, entry })
+      if (entry !== undefined && fresh(source)) records.set(source, { script: hash, entry })
     }
   }
   const path = recordPath(ws.root)
   mkdirSync(dirname(path), { recursive: true })
   writeFileSync(path, `${JSON.stringify(Object.fromEntries(records), null, 2)}\n`)
-  return lacking(plan.uses, (source) => records.has(source))
+  return unvouched(plan.uses, records, project)
 }
 
 /**

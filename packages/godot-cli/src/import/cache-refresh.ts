@@ -6,7 +6,7 @@ import { refreshOrRestartEditor } from '../editor/refresh.ts'
 import { ensureImportCache, type ImportCacheReport } from '../engine/godot.ts'
 import { describeDrift, driftNames } from './class-cache.ts'
 import { firstNames, refuseStalePostImportScripts } from './editor-owned.ts'
-import { changedPostImportScripts } from './post-import-scripts.ts'
+import { stalePostImportScripts } from './post-import-scripts.ts'
 import { importCacheDrift, staleImports, withScriptSources, type ImportDrift } from './state.ts'
 import { errorMessage } from '../core/error-message.ts'
 
@@ -51,7 +51,7 @@ async function rescan(
  * @param ctx - The operation's context.
  */
 function requireImported(ctx: Context): void {
-  const scripts = changedPostImportScripts(ctx.ws)
+  const scripts = stalePostImportScripts(ctx.ws)
   const assets = withScriptSources(
     staleImports(ctx.ws, { vouched: ctx.snapshot?.vouched }),
     scripts,

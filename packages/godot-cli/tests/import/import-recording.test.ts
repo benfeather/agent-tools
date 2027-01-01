@@ -30,7 +30,7 @@ it("copies the private project's file index back after every other file", () => 
   bringBackImport(
     f.ws,
     project,
-    { uses: [], current: new Map(), recording: [], ...snapshotRecording(project, []) },
+    { uses: [], previous: new Map(), recording: [], ...snapshotRecording(project, []) },
     (source) => seen.push(source) > 0,
   )
   const files = seen

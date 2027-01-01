@@ -18,8 +18,8 @@ import { lfsPointers } from '../setup/state.ts'
 import { classCacheDrift, driftNames, type ClassDrift } from './class-cache.ts'
 import { cacheEntry, destinations, md5 } from './import-output.ts'
 import {
-  changedPostImportScripts,
   editorPostImportFix,
+  stalePostImportScripts,
   type ScriptChange,
 } from './post-import-scripts.ts'
 
@@ -257,7 +257,7 @@ export const withScriptSources = (
 
 /**
  * The class cache's drift (classCacheDrift), the changed post-import scripts
- * (changedPostImportScripts) and the stale assets (staleImports, given a staged tree's `vouched`)
+ * (stalePostImportScripts) and the stale assets (staleImports, given a staged tree's `vouched`)
  * in one scan.
  * @param ws - The checkout.
  * @param vouched - The vouched.
@@ -269,7 +269,7 @@ export function importCacheDrift(
 ): ImportDrift {
   const paths = files(ws)
   const classDrift = classCacheDrift(ws, paths)
-  const scripts = changedPostImportScripts(ws, paths)
+  const scripts = stalePostImportScripts(ws, paths)
   return {
     classDrift,
     classes: classDrift ? driftNames(classDrift) : [],
@@ -295,7 +295,7 @@ export type ImportReadiness =
 /**
  * What doctor reports of the import cache: the LFS files still pointers, no cache at all, or the
  * assets changed since their import (staleImports) or whose post-import script changed since
- * (changedPostImportScripts), each with the command that readies it.
+ * (stalePostImportScripts), each with the command that readies it.
  * @param ws - The checkout.
  * @returns What doctor reports of the import cache.
  */
@@ -310,7 +310,7 @@ export function importReadiness(ws: Workspace): ImportReadiness {
   if (!existsSync(join(ws.root, '.godot')))
     return { ready: false, next: 'Run godot-cli setup: the checkout has no import cache.' }
   const paths = files(ws)
-  const scripts = changedPostImportScripts(ws, paths)
+  const scripts = stalePostImportScripts(ws, paths)
   const stale = withScriptSources(staleImports(ws, { paths }), scripts)
   if (stale.length === 0) return { ready: true }
   return {

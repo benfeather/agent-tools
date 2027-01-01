@@ -5,6 +5,7 @@ import { setTimeout as sleep } from 'node:timers/promises'
 import { EvalsError } from './evals-error.ts'
 import type { ExecResult } from './exec.ts'
 import type { SessionProgress, TurnLimit, WatchedLimit } from './harness.ts'
+import { passOver } from './pass-over.ts'
 
 /** How often a watched agent's log is read; a model call takes seconds. */
 const WATCH_MS = 200
@@ -37,7 +38,14 @@ export type StartAgent = (
 async function readLog(limit: WatchedLimit, home: string): Promise<string | undefined> {
   const logs = await Array.fromAsync(glob(limit.log, { cwd: home }))
   const [log] = logs.toSorted()
-  return log === undefined ? undefined : readFile(join(home, log), 'utf8')
+  if (log === undefined) return undefined
+  try {
+    return await readFile(join(home, log), 'utf8')
+  } catch (error) {
+    // The log can go between the listing and the read.
+    passOver(error, 'ENOENT')
+    return undefined
+  }
 }
 
 /**

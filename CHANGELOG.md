@@ -1,5 +1,19 @@
 # Changelog
 
+## v0.12.0 (2027-01-01)
+
+- evals: a missing CLI is named, after the credential check (#21) (c2b0ddda)
+- evals: name the calls a Codex log shows (#21) (e305dfdb)
+- evals: hold runs to their registered cases, checks to their registration, and Codex shut when its log is missing (#21) (c92c97e3)
+- evals: name what place-cases and start-agent export (#21) (d86cfe5d)
+- evals: hold a proof to its registered cases and seal, a call to its cap, and a baseline to what it was made of (#21) (b989ae60)
+- evals: a command in a .grok or .cursor folder is hidden from the grader (#21) (656908ea)
+- evals: sample decision cases, and the docs for prove (#21) (3dcc01d6)
+- evals: prove makes a proof's scheduled runs, on a shared baseline, forecast first (#21) (f3d5f91d)
+- evals: a fixture's checks can decide a keep, on two runs and a third when they disagree (#21) (358ef416)
+- evals: decision cases carry on a thread and stop at a cap (#21) (42dc7d4a)
+- evals: a sealed shell finds the harness's program by name (#21) (e605cd6b)
+
 ## v0.11.0 (2026-12-27)
 
 - evals: a fixture's headlessLine replaces the shared headless instructions (#5) (7e7564ef)

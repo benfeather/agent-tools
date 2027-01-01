@@ -1,11 +1,12 @@
-import { mkdir, mkdtemp, readFile, rm, writeFile } from 'node:fs/promises'
+import { mkdir, mkdtemp, readFile, rm, stat, writeFile } from 'node:fs/promises'
 import { tmpdir } from 'node:os'
-import { join } from 'node:path'
+import { dirname, join } from 'node:path'
 
 import { afterEach, describe, expect, it } from 'vitest'
 
 import { buildSandbox } from '../src/build-sandbox.ts'
 import { grok } from '../src/harnesses/grok.ts'
+import { withoutRefreshToken } from '../src/harnesses/grok-login.ts'
 import { loadGreet } from './harness-fixtures.ts'
 
 describe('buildSandbox for grok on a login', () => {
@@ -32,8 +33,17 @@ describe('buildSandbox for grok on a login', () => {
     })
     const ownFile = join(env['GROK_HOME'] ?? '', 'auth.json')
     expect(JSON.parse(await readFile(ownFile, 'utf8'))).toEqual({ server: login })
+    expect((await stat(ownFile)).mode & 0o777).toBe(0o600)
+    expect((await stat(dirname(ownFile))).mode & 0o777).toBe(0o700)
+    expect((await stat(join(root, 'home'))).mode & 0o777).toBe(0o700)
     await writeFile(ownFile, 'rewritten')
     expect(await readFile(parentFile, 'utf8')).toBe(parentLogin)
     expect(usesLogin).toBe(false)
+  })
+
+  it('never quotes a login it can’t read', () => {
+    const read = (): unknown => withoutRefreshToken('{"server": made-up-access-token}')
+    expect(read).toThrow(expect.objectContaining({ reason: 'no-credential' }))
+    expect(read).not.toThrow(/made-up/u)
   })
 })

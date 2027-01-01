@@ -6,18 +6,20 @@ import { describe, expect, it } from 'vitest'
 import { readAccount } from '../src/run-account.ts'
 
 /**
- * A Claude Code transcript of shell commands, each with what came back.
+ * A transcript of shell commands, in the shape Claude Code and Grok share, each with what came back.
  *
  * @param results - Each command's result: its text, and whether it was an error; undefined when unanswered.
+ * @param name - The CLI's shell tool.
  * @returns The transcript.
  */
-function claudeRan(
+function ran(
   results: readonly (readonly [text: unknown, isError: boolean] | undefined)[],
+  name = 'Bash',
 ): string {
   return results
     .flatMap((result, index) => {
       const id = `call-${index}`
-      const use = { type: 'tool_use', id, name: 'Bash', input: { command: `step ${index}` } }
+      const use = { type: 'tool_use', id, name, input: { command: `step ${index}` } }
       const call = { type: 'assistant', message: { content: [use] } }
       if (result === undefined) return [call]
       const [content, isError] = result
@@ -31,7 +33,7 @@ function claudeRan(
 describe('readAccount', () => {
   it('reads each Claude command’s outcome from its result', () => {
     const { commands } = readAccount(
-      claudeRan([
+      ran([
         ['fine', false],
         [[{ type: 'text', text: 'Exit code 2\nboom' }], true],
         ['Permission to use Bash has been denied.', true],
@@ -52,13 +54,23 @@ describe('readAccount', () => {
 
   it('reads each Grok command’s outcome from its result, which marks no failure', () => {
     const { commands } = readAccount(
-      claudeRan([
-        [JSON.stringify({ type: 'Bash', output_for_prompt: 'fine', exit_code: 0 }), false],
-        [JSON.stringify({ type: 'Bash', output_for_prompt: 'boom', exit_code: 3 }), false],
-        [JSON.stringify({ type: 'BackgroundTaskStarted', status: 'running' }), false],
-      ]),
+      ran(
+        [
+          [JSON.stringify({ type: 'Bash', output_for_prompt: 'fine', exit_code: 0 }), false],
+          [JSON.stringify({ type: 'Bash', output_for_prompt: 'boom', exit_code: 3 }), false],
+          [JSON.stringify({ type: 'BackgroundTaskStarted', status: 'running' }), false],
+        ],
+        'run_terminal_command',
+      ),
     )
     expect(commands.map(({ outcome }) => outcome)).toEqual(['exit 0', 'exit 3', 'left running'])
+  })
+
+  it('takes what a Claude command printed for its output, though it reads as Grok’s answer', () => {
+    const printed = JSON.stringify({ type: 'Bash', exit_code: 3 })
+    expect(readAccount(ran([[printed, false]])).commands).toEqual([
+      { command: 'step 0', outcome: 'exit 0' },
+    ])
   })
 
   it('takes the last reply of a Claude run that replied more than once', () => {

@@ -2,11 +2,12 @@ import { baselineDir } from './baseline-store.ts'
 import { type ConditionChoice, withCondition } from './build-condition.ts'
 import { digestStaged, fingerprintOf } from './fingerprint.ts'
 import type { Judging } from './case-left.ts'
+import { inSequence } from './in-sequence.ts'
 import type { Fixture } from './load-fixture.ts'
-import { poolDigest } from './proof-registration.ts'
 import { type CaseSide, type Standing, standingOf } from './proof-runs.ts'
-import { registrationOf } from './registration.ts'
+import { poolOf } from './registration.ts'
 import type { RunReach } from './run-once.ts'
+import { assertAble } from './start-agent.ts'
 
 /** A proof to make: one condition against the baseline over many cases. */
 export interface Proof extends Pick<CaseSide, 'harness' | 'tier' | 'effort' | 'runsDir'> {
@@ -64,9 +65,7 @@ export function onSide<T>(
   const { harness, tier, effort, runsDir, cases } = proof
   const { fixture, choice, store } = side
   return withCondition(choice, fixture, async (condition) => {
-    const pool = poolDigest(
-      cases.map((each) => ({ name: each.name, registration: registrationOf(each) })),
-    )
+    const pool = poolOf(cases)
     const request = { fixture, condition, harness, tier, effort, runsDir, pool, mustSeal: true }
     const { skillsDir, skills } = condition
     const staged = await digestStaged({ skillsDir, skills, bin: fixture.bin })
@@ -109,7 +108,7 @@ export interface PlacedCase {
  * @param making - The proof and what it reaches.
  * @returns The case.
  */
-export async function placedCase(fixture: Fixture, making: Making): Promise<PlacedCase> {
+async function placedCase(fixture: Fixture, making: Making): Promise<PlacedCase> {
   const { choice, baseline, baselines } = making.proof
   const sides = [
     { fixture, choice: { condition: baseline, plant: [] }, store: baselines },
@@ -121,4 +120,18 @@ export async function placedCase(fixture: Fixture, making: Making): Promise<Plac
     baseline: await placed(sides[0], making),
     condition: await placed(sides[1], making),
   }
+}
+
+/**
+ * Finds where every case of a proof stands, having first refused a proof whose harness can't take
+ * one of them, since the cases before it would have been paid for.
+ *
+ * @param making - The proof and what it reaches.
+ * @returns The cases.
+ * @throws EvalsError as `assertAble` and `standingOf` do.
+ */
+export function placedCases(making: Making): Promise<PlacedCase[]> {
+  const { cases, harness } = making.proof
+  for (const { maxCalls, thread } of cases) assertAble({ harness, maxTurns: maxCalls, thread })
+  return inSequence(cases, (fixture) => placedCase(fixture, making))
 }

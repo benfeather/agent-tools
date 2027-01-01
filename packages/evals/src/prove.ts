@@ -3,7 +3,7 @@ import { join } from 'node:path'
 import { borrowRuns } from './baseline-store.ts'
 import { cliVersion } from './cli-version.ts'
 import { inSequence } from './in-sequence.ts'
-import { onSide, type PlacedCase, placedCase, type Proof } from './place-cases.ts'
+import { onSide, type PlacedCase, placedCases, type Proof } from './place-cases.ts'
 import { costLine } from './proof-cost.ts'
 import { type RegisteredProof, registerProof } from './proof-registration.ts'
 import { type CaseSide, type Standing, standingOf } from './proof-runs.ts'
@@ -59,14 +59,15 @@ function registrationFor(proof: Proof, cases: readonly PlacedCase[], now: Date):
  *
  * @param proof - The proof.
  * @param reach - What making a run reaches, and who is told of the forecast and of each run.
- * @throws EvalsError as `standingOf` and `registerProof` do, before any run is made, and as `runOnce`
+ * @throws EvalsError as `placedCases` does, before the proof is registered, as
+ *   `standingOf` and `registerProof` do, before any run is made, and as `runOnce`
  *   does.
  */
 export async function makeProofRuns(proof: Proof, reach: RunReach): Promise<void> {
   const { context, notify } = reach
   const { runsDir } = proof
   const making = { proof, reach, cli: await cliVersion(proof.harness, context.exec) }
-  const cases = await inSequence(proof.cases, (fixture) => placedCase(fixture, making))
+  const cases = await placedCases(making)
   await registerProof(runsDir, registrationFor(proof, cases, context.now()), {
     condition: cases.flatMap(({ condition }) => condition.own),
     baseline: cases.flatMap(({ baseline }) => baseline.own),

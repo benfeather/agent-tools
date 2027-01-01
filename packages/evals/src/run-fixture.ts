@@ -2,24 +2,16 @@ import { mkdtemp, realpath, rm } from 'node:fs/promises'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 
-import { checkOnce, type Checking } from './check-run.ts'
 import { readyCli } from './cli-version.ts'
-import { recordOf, type RunRequest } from './describe-run.ts'
-import { assertSawCondition } from './load-condition.ts'
+import type { RunRequest } from './describe-run.ts'
+import { type KeepContext, keepRun, type RecordedRun } from './keep-run.ts'
 import { AGENT_TIMEOUT_MS, runAgent, type RunContext } from './run-agent.ts'
-import {
-  type Ending,
-  endingOf,
-  type HostState,
-  type Run,
-  RUN_WORK_PREFIX,
-  writeRun,
-} from './run-record.ts'
-import { diffSince, prepareRunClone } from './worktree.ts'
+import { type HostState, RUN_WORK_PREFIX } from './run-record.ts'
+import { prepareRunClone } from './worktree.ts'
 
 /** What a recorded run reaches outside itself. */
 export type RecordedContext = RunContext &
-  Checking['context'] & {
+  KeepContext & {
     /** Says which machine this is and how busy it is now. */
     readonly host: () => HostState
   }
@@ -30,7 +22,8 @@ export type RecordedContext = RunContext &
  * there, sealed off from the rest of the machine where it can be, in a sandbox HOME built from
  * the condition with the fixture's stub tools, writes the run folder, and runs the fixture's
  * checks and counts on the diff of a full run that wasn't interrupted, recording what they found there. The clone and sandbox are deleted
- * afterwards.
+ * afterwards. A run that left its credential in a file is recorded as failed, with that file's name
+ * and nothing the agent left.
  *
  * @param request - What to run.
  * @param context - Commands, clock, parent environment, seal and the machine's load.
@@ -45,8 +38,8 @@ export type RecordedContext = RunContext &
 export async function runFixture(
   request: RunRequest,
   context: RecordedContext,
-): Promise<{ readonly dir: string; readonly run: Run; readonly ending: Ending }> {
-  const { fixture, condition, harness, tier, effort, runsDir, maxTurns, mustSeal } = request
+): Promise<RecordedRun> {
+  const { fixture, condition, harness, tier, effort, maxTurns, mustSeal } = request
   const startedAt = context.now().toISOString()
   const { load: start, ...host } = context.host()
   const work = await realpath(await mkdtemp(join(tmpdir(), RUN_WORK_PREFIX)))
@@ -70,26 +63,12 @@ export async function runFixture(
       },
       context,
     )
-    assertSawCondition(condition, outcome.transcript.visibleSkills)
     const machine = { ...host, load: { start, end: context.host().load } }
-    const run: Run = {
-      record: recordOf(request, { startedAt, machine, strippedSkillDirs, outcome, cli }),
-      activation: outcome.activation,
-      transcript: outcome.result.stdout,
-      stderr: outcome.result.stderr,
-      diff: await diffSince(cwd, fixture.commit, context.exec),
-    }
-    const dir = await writeRun(runsDir, run)
-    if (maxTurns === undefined && !outcome.interrupted) {
-      const { record, diff, activation } = run
-      const { registration } = record
-      await checkOnce(
-        fixture,
-        { dir, diff, record, activation, checks: [] },
-        { registration, context },
-      )
-    }
-    return { dir, run, ending: endingOf(run.record) }
+    return await keepRun(
+      request,
+      { startedAt, machine, strippedSkillDirs, outcome, cli },
+      { ...context, cwd },
+    )
   } finally {
     await rm(work, { recursive: true, force: true })
   }

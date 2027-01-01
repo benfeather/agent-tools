@@ -2,6 +2,7 @@ import { createHash } from 'node:crypto'
 
 import { EvalsError } from './evals-error.ts'
 import type { Fixture } from './load-fixture.ts'
+import { poolDigest } from './proof-registration.ts'
 import type { StoredRun } from './read-runs.ts'
 import { scheduleOf } from './run-schedule.ts'
 
@@ -66,4 +67,14 @@ export function assertRegistered(fixture: Fixture, runs: readonly RegisteredRun[
         'restore them, or start a new fixture. If only checks or counts were added or fixed, `recheck` amends the runs',
     )
   }
+}
+
+/**
+ * Fingerprints which cases a proof has, as they are now.
+ *
+ * @param cases - The cases.
+ * @returns Their `poolDigest`.
+ */
+export function poolOf(cases: readonly Fixture[]): string {
+  return poolDigest(cases.map((each) => ({ name: each.name, registration: registrationOf(each) })))
 }

@@ -1,6 +1,6 @@
 import { pairInputs } from './cohort-pairs.ts'
 import type { GradingContext } from './grade-cohort.ts'
-import { labelsOf } from './grade-fixture.ts'
+import { labelsOf } from './run-labels.ts'
 import { graderLabel, judgePairs } from './judge-pairs.ts'
 import { judgementCosts, type JudgementLog } from './judgement-log.ts'
 import type { Fixture } from './load-fixture.ts'

@@ -50,7 +50,11 @@ export const grok: Harness = {
   },
   env: { GROK_DISABLE_EXPERIMENTS: '1' },
   // Only a prompt starting `/<skill>` loads the skill (`scripts/probe-grok.ts`).
-  skillMention: { sigil: '/', anywhere: false },
+  skillMention: {
+    sigil: '/',
+    anywhere: false,
+    spelled: (skill) => skill.replaceAll(':', '-'),
+  },
   // `grok inspect` in a trusted repo lists skills from both folders of each of these, in the
   // agent's folder and each folder up to the repo's root.
   projectSkillDirs: ['.grok', '.agents', '.claude', '.cursor'].flatMap((dir) => [

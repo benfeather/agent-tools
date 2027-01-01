@@ -1,7 +1,9 @@
+import { join } from 'node:path'
+
 import { describe, expect, it } from 'vitest'
 
 import { noSeal } from './harness-fixtures.ts'
-import { caseOf, changingWhen, HAS_SKILL, proving, runsMade, useProofs } from './proving.ts'
+import { caseOf, changingWhen, HAS_SKILL, inWork, proving, runsMade, useProofs } from './proving.ts'
 
 useProofs()
 
@@ -27,6 +29,16 @@ describe('proveCommand', () => {
     const proof = proving(dir, changingWhen(HAS_SKILL), {}, noSeal)
     await expect(proof).rejects.toMatchObject({ reason: 'not-sealed' })
     expect(await runsMade()).toBe(0)
+  })
+
+  it('starts no agent when a later case has a thread its harness can’t carry on', async () => {
+    const [fresh, threaded] = [await caseOf('one'), await caseOf('two')]
+    const thread = [{ user: 'Greet by name.' }, { assistant: 'Shall I?' }]
+    await Bun.write(join(threaded, 'thread.json'), JSON.stringify(thread))
+    const proof = proving(`${fresh},${threaded}`, changingWhen(HAS_SKILL))
+    await expect(proof).rejects.toMatchObject({ reason: 'no-replay' })
+    expect(await runsMade()).toBe(0)
+    expect(await Array.fromAsync(new Bun.Glob('runs/**').scan(inWork('.')))).toEqual([])
   })
 
   it('refuses a case that doesn’t say who decides', async () => {

@@ -4,6 +4,7 @@ import { type AskContext, askCheck, type AskedResult } from './asked-check.ts'
 import { inSequence } from './in-sequence.ts'
 import type { Fixture } from './load-fixture.ts'
 import { withReplay } from './replay.ts'
+import { runLabels } from './run-labels.ts'
 
 /** A command check's outcome for one run. */
 export interface CommandResult {
@@ -45,8 +46,8 @@ export function runChecks(
   run: CheckedChange,
   context: CheckContext,
 ): Promise<CheckResult[]> {
-  const { harness, model, skills } = run.record
-  const labels = [basename(run.dir), harness, model, ...skills]
+  const { harness } = run.record
+  const labels = runLabels({ id: basename(run.dir), record: run.record })
   return withReplay(fixture, run, context, ({ cwd, account, runScript }) =>
     inSequence(fixture.checks, async (check): Promise<CheckResult> => {
       if ('ask' in check) {

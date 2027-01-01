@@ -55,6 +55,7 @@ const RECORD_SCHEMA = z.object({
   cap: z.object({ maxCalls: z.number(), stopped: z.boolean() }).optional(),
   completed: z.boolean().optional(),
   interrupted: z.boolean().optional(),
+  withheld: z.array(z.string()).optional(),
   durationMs: z.number().optional(),
   revisions: z.record(z.string(), z.string()).optional(),
 })

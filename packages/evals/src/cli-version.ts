@@ -1,4 +1,4 @@
-import { assertCredential } from './build-sandbox.ts'
+import { assertCredential } from './credential.ts'
 import { EvalsError } from './evals-error.ts'
 import type { Exec } from './exec.ts'
 import type { Harness } from './harness.ts'

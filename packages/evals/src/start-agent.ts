@@ -52,11 +52,11 @@ export interface AgentContext {
 /**
  * Refuses a session that asks its harness for what it can't do.
  *
- * @param session - The session.
+ * @param session - Its harness, and the limit and thread it would have.
  * @throws EvalsError `no-turn-limit` when it has a limit its harness can't be held to, and
  *   `no-replay` when it has a thread its harness can't carry on.
  */
-export function assertAble(session: AgentSession): void {
+export function assertAble(session: Pick<AgentSession, 'harness' | 'maxTurns' | 'thread'>): void {
   const { harness, maxTurns, thread } = session
   if (maxTurns !== undefined && harness.turnLimit === undefined) {
     throw new EvalsError('no-turn-limit', `${harness.name} can't be told to stop after some turns`)

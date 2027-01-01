@@ -36,6 +36,7 @@ const CLAUDE_MESSAGE = z.object({
 const CLAUDE_COMMAND = z.object({
   type: z.literal('tool_use'),
   id: z.string(),
+  name: z.string().optional(),
   input: z.object({ command: z.string() }),
 })
 
@@ -45,6 +46,9 @@ const CLAUDE_ANSWER = z.object({
   is_error: z.boolean().default(false),
   content: z.union([z.string(), z.array(z.looseObject({ text: z.string().default('') }))]),
 })
+
+/** The name of Grok's shell tool, whose answers read unlike Claude Code's. */
+const GROK_SHELL = 'run_terminal_command'
 
 /** Grok's answer to a command, which it writes as JSON and never marks as an error. */
 const GROK_ANSWER = z.union([
@@ -101,20 +105,21 @@ function matching<T>(items: readonly unknown[], schema: z.ZodType<T>): T[] {
 }
 
 /**
- * Reads how a command ended from Claude Code's answer to it, or Grok's in the same shape.
+ * Reads how a command ended from the answer to it, in the way of the CLI whose tool ran it, since
+ * what a command printed can look like another CLI's answer.
  *
  * @param answer - The command's tool result.
+ * @param tool - The tool that ran it.
  * @returns Its {@link RanCommand.outcome}.
  */
-function outcomeOf(answer: z.infer<typeof CLAUDE_ANSWER>): string {
+function outcomeOf(answer: z.infer<typeof CLAUDE_ANSWER>, tool: string | undefined): string {
   const { content, is_error: failed } = answer
   const text = typeof content === 'string' ? content : content.map((part) => part.text).join('\n')
   if (failed) {
     const code = EXIT_CODE.exec(text)?.groups?.['code']
     return code === undefined ? REFUSED : `exit ${code}`
   }
-  const [grok] = matching(parseJsonLines(text), GROK_ANSWER)
-  if (grok !== undefined) return grok
+  if (tool === GROK_SHELL) return matching(parseJsonLines(text), GROK_ANSWER)[0] ?? NO_RESULT
   return STILL_RUNNING.test(text) ? LEFT_RUNNING : 'exit 0'
 }
 
@@ -126,13 +131,16 @@ function outcomeOf(answer: z.infer<typeof CLAUDE_ANSWER>): string {
  */
 function claudeCommands(events: readonly unknown[]): RanCommand[] {
   const blocks = matching(events, CLAUDE_MESSAGE).flatMap(({ message }) => message.content)
-  const outcomes = new Map(
-    matching(blocks, CLAUDE_ANSWER).map((answer) => [answer.tool_use_id, outcomeOf(answer)]),
+  const answers = new Map(
+    matching(blocks, CLAUDE_ANSWER).map((answer) => [answer.tool_use_id, answer]),
   )
-  return matching(blocks, CLAUDE_COMMAND).map(({ id, input }) => ({
-    command: input.command,
-    outcome: outcomes.get(id) ?? NO_RESULT,
-  }))
+  return matching(blocks, CLAUDE_COMMAND).map(({ id, name, input }) => {
+    const answer = answers.get(id)
+    return {
+      command: input.command,
+      outcome: answer === undefined ? NO_RESULT : outcomeOf(answer, name),
+    }
+  })
 }
 
 /**

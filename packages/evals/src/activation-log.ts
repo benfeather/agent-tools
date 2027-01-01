@@ -29,7 +29,7 @@ const NAME_CHAR = String.raw`[\w:-]`
  * @param prompt - The prompt.
  * @param mention - How the harness's prompts invoke a skill.
  * @param skills - The condition's skills; a mention of any other loads nothing.
- * @returns The invoked skills, in the order the prompt first names them.
+ * @returns The invoked skills, by their folders' names, in the order the prompt first names them.
  */
 export function invokedSkills(
   prompt: string,
@@ -37,7 +37,7 @@ export function invokedSkills(
   skills: readonly string[],
 ): string[] {
   const at = (skill: string): number => {
-    const name = escapeRegExp(`${mention.sigil}${skill}`)
+    const name = escapeRegExp(`${mention.sigil}${mention.spelled?.(skill) ?? skill}`)
     const pattern = mention.anywhere
       ? new RegExp(`(?<!${NAME_CHAR})${name}(?!${NAME_CHAR})`, 'u')
       : new RegExp(`^\\s*${name}(?=\\s|$)`, 'u')

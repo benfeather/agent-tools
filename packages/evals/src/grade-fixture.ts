@@ -5,33 +5,15 @@ import type { GradingContext } from './grade-cohort.ts'
 import { gradeCohorts } from './grade-cohorts.ts'
 import { narrowToPair } from './grade-pair.ts'
 import type { Fixture } from './load-fixture.ts'
-import type { StoredRun } from './read-runs.ts'
 import { rechecksOf } from './rechecks.ts'
 import { readRegistered } from './registered-runs.ts'
+import { labelsOf } from './run-labels.ts'
 import { writeScorecard } from './write-scorecard.ts'
 
 /** A graded fixture: its scorecard, and the same as Markdown for a reader. */
 export interface GradedFixture {
   readonly scorecard: Scorecard
   readonly report: string
-}
-
-/**
- * Everything a run's diff could hold that names the run: folder names, harnesses, models and
- * skills. A condition's own name is left out: the agent is never told it, and `none` and
- * `current` are ordinary words in code.
- *
- * @param runs - Every run of the fixture.
- * @returns The labels.
- */
-export function labelsOf(runs: readonly StoredRun[]): string[] {
-  const labels = runs.flatMap(({ id, record }) => [
-    id,
-    record.harness,
-    record.model,
-    ...record.skills,
-  ])
-  return [...new Set(labels)]
 }
 
 /**

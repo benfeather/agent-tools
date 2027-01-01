@@ -1,7 +1,7 @@
 import { join } from 'node:path'
 
 import type { GradingContext } from './grade-cohort.ts'
-import { labelsOf } from './grade-fixture.ts'
+import { labelsOf } from './run-labels.ts'
 import { graderLabel } from './judge-pairs.ts'
 import { JUDGEMENT_LOG_FILE, openJudgementLog } from './judgement-log.ts'
 import { type PairChoice, pairsToJudge } from './pairs-to-judge.ts'

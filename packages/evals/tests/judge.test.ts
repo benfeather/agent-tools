@@ -47,6 +47,16 @@ describe('judge', () => {
     expect(await judge('input', grader, context)).toEqual({ better: 'B', reason: 'tidier' })
   })
 
+  it('takes no verdict from a grader whose output holds its credential, and never repeats it', async () => {
+    const token = 'made-up-token-0123456789'
+    const reply = `{"type":"result","result":"%s"}`
+    const grader = running(`printf '${reply}' "$FAKE_TOKEN"`)
+    const parentEnv = { ...context.parentEnv, FAKE_TOKEN: token }
+    const verdict = await judge('input', grader, { ...context, parentEnv })
+    expect(verdict).toMatchObject({ better: null, unreadable: 'failed' })
+    expect(verdict.reason).not.toContain(token)
+  })
+
   it('reads a verdict that ends the file after a stray prefix', async () => {
     const grader = fakeGrader(() => ({
       writes: '%s\n {"better": "A", "reason": "kept {braces}"}\n',

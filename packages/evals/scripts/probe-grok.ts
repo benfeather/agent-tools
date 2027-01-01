@@ -5,7 +5,7 @@
  * real run is, with a stand-in on localhost for the model, so it costs nothing and needs no key. The
  * stand-in opens each skill it is told of, fixes `greet.sh` and replies. Prints, per condition, what
  * the model was told and what `run.json` recorded, and exits 1 unless the skill reached the model
- * under its condition alone. It says nothing about the real models or their prices.
+ * under its condition alone and both runs were sealed. It says nothing about the real models or their prices.
  *
  * Usage: PATH="$(dirname "$(realpath "$(command -v grok)")"):$PATH" bun scripts/probe-grok.ts <runs-dir>
  */
@@ -150,7 +150,7 @@ for (const condition of [none, skilled]) {
   const modelTold = told.at(-1) ?? []
   const opened = run.activation.map(({ skill }) => skill)
   failed ||= !ending.ok || modelTold.length !== condition.skills.length
-  failed ||= opened.join() !== condition.skills.join()
+  failed ||= opened.join() !== condition.skills.join() || !sealed
   process.stdout.write(
     toJson({
       condition: condition.name,

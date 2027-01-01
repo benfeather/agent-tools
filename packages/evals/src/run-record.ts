@@ -127,6 +127,11 @@ export interface RunRecord {
   readonly cap?: Cap
   /** Present on a run a signal cut off. Like a trigger run it is never graded, but it did cost something. */
   readonly interrupted?: true
+  /**
+   * Present on a run one of whose files would have held a credential: the files. They were written
+   * empty, and the run failed, whatever its agent did.
+   */
+  readonly withheld?: readonly string[]
 }
 
 /** How a run ended, in a few words, and whether that is how it was meant to. */
@@ -143,6 +148,12 @@ export interface Ending {
  * @returns Its ending, which isn't ok when the agent failed or was cut off.
  */
 export function endingOf(record: RunRecord): Ending {
+  if (record.withheld !== undefined) {
+    return {
+      ok: false,
+      text: `withheld, since ${record.withheld.join(' and ')} held its credential`,
+    }
+  }
   if (record.trigger?.stopped === true) return { ok: true, text: 'stopped at its turn limit' }
   if (record.cap?.stopped === true) return { ok: true, text: 'stopped at its cap' }
   const text = record.completed ? 'completed' : 'incomplete'

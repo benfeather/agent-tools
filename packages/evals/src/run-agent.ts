@@ -1,10 +1,10 @@
 import { type Activation, activationLog, invokedSkills } from './activation-log.ts'
 import { buildSandbox, type Sandbox, settleFiles } from './build-sandbox.ts'
 import { EVALS_VARS } from './evals-vars.ts'
-import type { Exec, ExecResult } from './exec.ts'
-import type { Harness } from './harness.ts'
-import { assertSawCondition } from './load-condition.ts'
+import type { ExecResult } from './exec.ts'
+import { skillsToLoad } from './list-skills.ts'
 import type { Seal } from './seal.ts'
+import { type HoldsSecret, withoutSecret } from './secrets.ts'
 import { sealAgent } from './seal-agent.ts'
 import {
   type AgentContext,
@@ -17,9 +17,6 @@ import type { Transcript } from './transcript.ts'
 
 /** How long an agent may run before it is killed and the run recorded as it stands. */
 export const AGENT_TIMEOUT_MS = 30 * 60 * 1000
-
-/** How long a harness's skills listing may run. */
-const LISTING_TIMEOUT_MS = 60 * 1000
 
 /** What a session's process and transcript showed. */
 export interface AgentOutcome {
@@ -37,6 +34,8 @@ export interface AgentOutcome {
   readonly interrupted: boolean
   /** Why the agent could read the rest of the machine, or null when it was sealed. */
   readonly sealRefusal: string | null
+  /** Tells whether a text holds a credential the agent was given. */
+  readonly holdsSecret: HoldsSecret
 }
 
 /** What a run reaches outside itself. */
@@ -46,73 +45,24 @@ export interface RunContext extends AgentContext {
 }
 
 /**
- * Lists the skills the harness will load where the agent will run, with the agent's environment
- * less its credential variables, so the listing can't call a model.
+ * Runs a session's agent in the sandbox built for it, and reads what it left.
  *
- * @param harness - The harness.
- * @param cwd - The agent's folder.
- * @param env - The agent's environment.
- * @param exec - Runs the listing.
- * @returns The skills it lists, or null when the harness has no listing.
- * @throws EvalsError `command-failed` when the listing names none.
- */
-async function listSkills(
-  harness: Harness,
-  cwd: string,
-  env: Readonly<Record<string, string>>,
-  exec: Exec,
-): Promise<readonly string[] | null> {
-  const listing = harness.skillsListing
-  if (listing === undefined) return null
-  const uncredentialed = Object.fromEntries(
-    Object.entries(env).filter(([name]) => !harness.credentialVars.includes(name)),
-  )
-  const result = await exec(listing.command, {
-    cwd,
-    env: uncredentialed,
-    timeoutMs: LISTING_TIMEOUT_MS,
-  })
-  return listing.parse(result)
-}
-
-/**
- * Runs one headless agent session in a sandbox HOME built from the condition, with what the
- * harness switches on by default switched off, then reads its transcript and which skill files
- * it opened, the prompt's invoked skills among them. The agent and its skills listing run sealed
- * when the session asks and the machine can. When the session asks, a harness with a
- * skills listing is asked first which skills it will load, and the session is refused before the
- * agent starts unless they are exactly the condition's.
- *
- * @param session - Harness, condition, request and folders.
+ * @param session - The session.
+ * @param sandbox - Its HOME and environment.
  * @param context - Commands, clock and parent environment.
- * @returns What happened; a failing agent is an outcome, not an error.
- * @throws EvalsError `no-credential` when the parent has no credential for the harness,
- * `bad-condition` when its settle probe can't isolate the condition, `command-failed` when its
- * settle probe or skills listing fails, or `stray-skills` or `missing-skills`, before the agent
- * starts, when its skills listing shows skills other than the condition's, or `no-turn-limit` or
- * `no-replay` when the session has a limit or a thread its harness can't take, or `not-sealed` when
- * it must be sealed and can't be.
+ * @returns What happened.
+ * @throws EvalsError as {@link runAgent} does once the sandbox is built.
  */
-export async function runAgent(
+async function runIn(
   session: AgentSession,
+  sandbox: Sandbox,
   context: AgentContext,
 ): Promise<AgentOutcome> {
-  const { harness, condition, request, cwd, bin, homeDir } = session
-  assertAble(session)
-  const settled = await settleFiles(harness, condition.skills, context.parentEnv, context.exec)
-  const sandbox = await buildSandbox({
-    files: { ...settled, ...sessionFiles(session) },
-    condition,
-    harness,
-    dir: homeDir,
-    parentEnv: context.parentEnv,
-    shell: { bin, vars: { [EVALS_VARS.worktree]: cwd } },
-  })
+  const { harness, condition, request } = session
   const command = harness.command(request)
   const sealing = await sealAgent(session, sandbox, command[0], context.exec)
   const exec = 'exec' in sealing ? sealing.exec : context.exec
-  const listed = session.listSkillsFirst ? await listSkills(harness, cwd, sandbox.env, exec) : null
-  assertSawCondition(condition, listed)
+  const listed = await skillsToLoad(session, sandbox.env, exec)
   const started = context.now().getTime()
   const held = await startAgent(session, command, {
     ...context,
@@ -141,5 +91,46 @@ export async function runAgent(
     staged: sandbox.staged,
     interrupted: context.stop?.aborted === true,
     sealRefusal: 'refusal' in sealing ? sealing.refusal : null,
+    holdsSecret: sandbox.holdsSecret,
+  }
+}
+
+/**
+ * Runs one headless agent session in a sandbox HOME built from the condition, with what the
+ * harness switches on by default switched off, then reads its transcript and which skill files
+ * it opened, the prompt's invoked skills among them. The agent and its skills listing run sealed
+ * when the session asks and the machine can. When the session asks, a harness with a
+ * skills listing is asked first which skills it will load, and the session is refused before the
+ * agent starts unless they are exactly the condition's.
+ *
+ * @param session - Harness, condition, request and folders.
+ * @param context - Commands, clock and parent environment.
+ * @returns What happened; a failing agent is an outcome, not an error.
+ * @throws EvalsError `no-credential` when the parent has no credential for the harness,
+ * `bad-condition` when its settle probe can't isolate the condition, `command-failed` when its
+ * settle probe or skills listing fails, or `stray-skills` or `missing-skills`, before the agent
+ * starts, when its skills listing shows skills other than the condition's, or `no-turn-limit` or
+ * `no-replay` when the session has a limit or a thread its harness can't take, or `not-sealed` when
+ * it must be sealed and can't be, or `secret-found` in place of an error that holds its credential.
+ */
+export async function runAgent(
+  session: AgentSession,
+  context: AgentContext,
+): Promise<AgentOutcome> {
+  const { harness, condition, cwd, bin, homeDir } = session
+  assertAble(session)
+  const settled = await settleFiles(harness, condition.skills, context.parentEnv, context.exec)
+  const sandbox = await buildSandbox({
+    files: { ...settled, ...sessionFiles(session) },
+    condition,
+    harness,
+    dir: homeDir,
+    parentEnv: context.parentEnv,
+    shell: { bin, vars: { [EVALS_VARS.worktree]: cwd } },
+  })
+  try {
+    return await runIn(session, sandbox, context)
+  } catch (error) {
+    throw withoutSecret(error, sandbox.holdsSecret)
   }
 }

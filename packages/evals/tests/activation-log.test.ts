@@ -3,6 +3,7 @@ import { describe, expect, it } from 'vitest'
 import { activationLog, invokedSkills } from '../src/activation-log.ts'
 import { claude } from '../src/harnesses/claude.ts'
 import { codex } from '../src/harnesses/codex.ts'
+import { grok } from '../src/harnesses/grok.ts'
 
 const HOME = '/sandbox/home'
 const SKILLS = {
@@ -210,6 +211,13 @@ describe('invokedSkills', () => {
     expect(invoked('$start Fix greet.sh.')).toEqual(['start'])
     expect(invoked('Use $tdd, then $start-run.')).toEqual(['tdd', 'start-run'])
     expect(invoked('$start-runner and a$tdd')).toEqual([])
+  })
+
+  it('finds a Grok command by the name Grok gives the skill, and logs the folder’s', () => {
+    const invoked = (prompt: string): string[] =>
+      invokedSkills(prompt, grok.skillMention, ['ours:verify'])
+    expect(invoked('/ours-verify Fix greet.sh.')).toEqual(['ours:verify'])
+    expect(invoked('/ours:verify Fix greet.sh.')).toEqual([])
   })
 
   it('finds nothing for a skill the condition doesn’t hold, or the other harness’s sigil', () => {

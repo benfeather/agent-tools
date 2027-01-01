@@ -33,6 +33,12 @@ export interface SkillMention {
   readonly sigil: string
   /** Whether a mention anywhere in the prompt loads the skill, rather than only one starting it. */
   readonly anywhere: boolean
+  /**
+   * Says what the CLI calls a skill, where that isn't its folder's name.
+   *
+   * @param skill - The folder's name.
+   */
+  readonly spelled?: (skill: string) => string
 }
 
 /** One headless invocation: what to ask and on which model. */
@@ -143,6 +149,14 @@ export interface ThreadReplay {
   readonly args: readonly string[]
 }
 
+/** A login a CLI can use but never renew. */
+export interface UnrenewableLogin {
+  /** What its file holds. */
+  readonly text: string
+  /** The values in the parent's login that nothing kept may hold: whoever reads one could use it. */
+  readonly secrets: readonly string[]
+}
+
 /** A headless agent CLI, as the runner drives it. One adapter per harness. */
 export interface Harness {
   readonly name: string
@@ -165,11 +179,11 @@ export interface Harness {
   readonly loginFile?: string
   /**
    * Turns the login file into one a CLI can use but never renew. A harness with it gets that as a
-   * file of its own rather than the link, so its runs can be sealed.
+   * file of its own rather than the link, so its runs can be sealed. The agent can still read it.
    *
    * @param text - What the parent's login file holds.
    */
-  unrenewableLogin?(text: string): string
+  unrenewableLogin?(text: string): UnrenewableLogin
   /** A variable naming a script the CLI sources before each shell command, such as `CLAUDE_ENV_FILE`. */
   readonly envFileVar?: string
   /** Variables each of the CLI's processes is given, such as the name its sessions are recorded under. */

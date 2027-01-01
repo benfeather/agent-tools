@@ -2,7 +2,7 @@ import { join } from 'node:path'
 
 import { crossPairInputs } from './cohort-pairs.ts'
 import type { Exec } from './exec.ts'
-import { labelsOf } from './grade-fixture.ts'
+import { labelsOf } from './run-labels.ts'
 import { loadFixture } from './load-fixture.ts'
 import { readRuns } from './read-runs.ts'
 

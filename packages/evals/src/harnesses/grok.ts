@@ -66,6 +66,8 @@ export const grok: Harness = {
   unrenewableLogin: withoutRefreshToken,
   skillsListing: grokSkillsListing,
   // With no prompt argument, `-p` reads standard input. An untrusted folder loads no AGENTS.md.
+  // `--no-wait-for-background`, which `grok --help` leaves out, ends the run with the agent's turn:
+  // without it, a server the agent left running is waited on for 10 minutes, then fails the run.
   command: ({ model, effort }) => [
     'grok',
     '-p',
@@ -77,6 +79,7 @@ export const grok: Harness = {
     'streaming-messages-json',
     '--trust',
     '--always-approve',
+    '--no-wait-for-background',
     '--disallowed-tools',
     'SwitchMode,UpdateGoal',
   ],

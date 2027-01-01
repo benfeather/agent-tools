@@ -18,7 +18,7 @@ export type ImportPlan = ScriptRecordPlan &
     readonly assets: readonly string[]
     /** The checkout whose cache seeded an empty one, when one did. */
     readonly seededFrom: string | undefined
-    /** The post-import scripts changed since the cache's import, whose sources are among assets. */
+    /** The post-import scripts the cache's record doesn't vouch for, whose sources are among assets. */
     readonly scripts: readonly ScriptChange[]
   }
 
@@ -41,7 +41,7 @@ export function planImport(
   const seededFrom = cold ? seedImportCache(ctx.ws, project) : undefined
   const scriptPlan = planPostImportScripts(ctx.ws, seededFrom ?? ctx.ws.root)
   const { recording } = scriptPlan
-  const inputs = { ...scriptPlan, ...snapshotRecording(project, recording) }
+  const inputs = { ...scriptPlan, ...snapshotRecording(project, scriptPlan.uses) }
   // A cold import imports everything, so no script change adds to it.
   if (cold && seededFrom === undefined) return { assets: [], seededFrom, scripts: [], ...inputs }
   const stale =

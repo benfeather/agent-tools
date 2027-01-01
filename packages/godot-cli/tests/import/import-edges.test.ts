@@ -19,12 +19,12 @@ it('an error whose location is the last line of the log keeps its location', () 
   ])
 })
 
-it('a post-import script that is gone is reimported every time, with no hash planned for it', () => {
+it('a post-import script that is gone is reimported every time, whatever the cache holds', () => {
   const f = setup({
     'art/a.glb': 'glb',
     'art/a.glb.import': '[params]\nimport_script/path="res://tools/missing.gd"\n',
   })
   const plan = planPostImportScripts(f.ws, f.ws.root)
   expect(plan.recording).toEqual([{ script: 'res://tools/missing.gd', sources: ['art/a.glb'] }])
-  expect(plan.planned.size).toBe(0)
+  expect(plan.current.size).toBe(0)
 })

@@ -1,4 +1,4 @@
-// The blender skill's checks, each a blendkit script blender-cli runs as a subcommand, and whether
+// The checks, each a blendkit script blender-cli runs as a subcommand, and whether
 // it draws on the GPU: the sheet renders with EEVEE, and the selftest renders sheets.
 
 import { join } from 'node:path'

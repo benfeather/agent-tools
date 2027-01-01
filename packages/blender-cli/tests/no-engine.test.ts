@@ -4,6 +4,7 @@ import { join } from 'node:path'
 
 import { beforeAll, expect, it, vi } from 'vitest'
 
+import { parseArguments } from '../src/args.ts'
 import { main } from '../src/cli.ts'
 import { scratch, session } from './fake.ts'
 
@@ -50,12 +51,27 @@ const helps = [
   ['audit', '--help'],
   ['sheet', 'model.glb', '-h'],
   ['job', 'start', 'audit', '--help'],
+  ['help', 'gui'],
+  ['run', '--help'],
+  ['gui', '--help'],
+  ['gui', 'stop', '--help'],
+  ['doctor', '--help'],
+  ['job', '--help'],
+  ['job', 'start', '--help'],
+  ['job', 'wait', '--help'],
 ]
 
 it.each(helps.map((argv) => [argv]))('%j prints help and starts no Blender', async (argv) => {
   const { code, printed, started } = await answered(argv)
   expect({ code, started }).toEqual({ code: 0, started: false })
   expect(printed).toMatch(/^usage: blender-cli/u)
+})
+
+it("a --help after run's -- is the script's, in a job too", async () => {
+  expect(await answered(['run', 'make.py', '--', '--help'])).toMatchObject({ started: true })
+  expect(parseArguments(['job', 'start', 'run', 'make.py', '--', '--help']).command.kind).toBe(
+    'job start',
+  )
 })
 
 const mistakes = [

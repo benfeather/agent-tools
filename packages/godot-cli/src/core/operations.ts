@@ -83,6 +83,7 @@ export const resultSchema = z.object({
 export interface Operation {
   readonly name: string
   readonly description: string
+  readonly notes?: string
   readonly schema: z.ZodObject
   readonly positional: readonly string[]
   readonly job: boolean
@@ -118,6 +119,8 @@ export const callContract = `Exit status: 0 when the operation succeeded, 1 when
 export type Definition<S extends z.ZodRawShape, R = unknown> = Readonly<{
   name: string
   description: string
+  /** What only its own --help adds, its lines printed as they are: a table too long for a listing. */
+  notes?: string
   schema: z.ZodObject<S>
   positional?: readonly string[]
   job?: boolean
@@ -155,6 +158,7 @@ export function define<S extends z.ZodRawShape, R>(options: Definition<S, R>): v
   registry.set(options.name, {
     name: options.name,
     description: withMemoryNote(options.description, options.needs),
+    ...(options.notes === undefined ? {} : { notes: options.notes }),
     schema: options.schema,
     positional: options.positional ?? [],
     job: options.job ?? false,

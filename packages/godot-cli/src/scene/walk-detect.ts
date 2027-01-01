@@ -65,6 +65,57 @@ export const defaultTuning = {
   streakBlocks: 6,
 }
 
+/** How to read scene walk's flags, which its own --help ends with. */
+export const walkNotes = `READING THE FLAGS
+A flag is a place to look, not a verdict. report.json lists every --tune key with its default.
+
+  run-flicker
+    finds        blocks that differ between the two runs' same frame: unseeded randomness, async
+                 loading, physics that diverge
+    false flags  anything unseeded that moves more than runSway pixels (4, in the frame shrunk 4x):
+                 a strong wind, fast clouds, GPUParticles without use_fixed_seed
+    misses       flicker that repeats identically each run; a pattern so fine that each run shows
+                 both its shades within runSway pixels, as much of each in both runs
+  blink
+    finds        a block unlike the frames before and after it while those two agree, around it too:
+                 one-frame flashes, popping lights, z-fighting that alternates
+    false flags  specular sparkles (often real); props just past the near distance (below) on a walk
+                 through dense ones; bright lights a few metres off while the camera moves and turns
+    misses       flicker slower than a frame either way; steady shimmer; a pop nearer than the near
+                 distance while the camera moves, or at the frame's edge where neither frame beside
+                 it has it in view
+  still
+    finds        change while the camera holds: flicker, or anything animating
+    false flags  water, foliage in wind, particles, moving NPCs: hold where nothing should move
+    misses       change during camera motion
+  hole
+    finds        pixels at least holeMargin degrees below the horizon where nothing is drawn:
+                 missing floor, culled backfaces, gaps between tiles
+    false flags  the map's own edge, or a cliff drop, closer than about 1.7 m / tan(holeMargin) at
+                 eye height; transparent surfaces drawn with near-zero alpha
+    misses       holes covered by a transparent surface, and anything above the horizon
+  black
+    finds        covered pixels below the horizon drawn near-black (blackLuma), over at least
+                 blackBlocks blocks
+    false flags  night, interiors, deep shadow: raise blackBlocks, or ignore it for dark states
+    misses       errors that are dark but not black
+  stretch
+    finds        blocks of parallel streaks more than streakLevel degrees off horizontal, beside
+                 another streaking the same way: planar-projected cliffs, smeared UVs
+    false flags  vertical stripes by design: fences, blinds, corrugated metal, rain, tree bark close
+    misses       horizontal stretch, which looks like a floor at a grazing angle; streakLevel=0
+                 counts it
+
+  Wind and clouds draw the same in both runs when they run on the engine's time (a shader's TIME,
+  _process's delta) and a fixed seed. Driven by the wall clock (Time.get_ticks_msec()) or an
+  unseeded phase, they differ: freeze or seed them in the hook's prepare. runSway=0 allows no
+  sway at all.
+
+  Near distance: blink skips geometry within about 10 times the metres the camera moves in a frame,
+  at 1280x720 (3 m at 3 m/s and 10 fps; 1 m at 30 fps). A higher --fps shortens it, so blink judges
+  nearer props and has fewer to flag. To check a prop that close, hold beside it: nothing is skipped
+  while the camera stands.`
+
 /** The detectors' thresholds. */
 export type Tuning = { -readonly [key in keyof typeof defaultTuning]: number }
 

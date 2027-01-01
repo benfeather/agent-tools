@@ -9,9 +9,9 @@ export type ArgUsage = Readonly<{
   description?: string
 }>
 
-/** A command: its name and description, its arguments by the name they show under, its subcommands. */
+/** A command: its name, description and notes, its arguments by the name they show under, its subcommands. */
 export type CommandUsage = Readonly<{
-  meta: Readonly<{ name: string; description: string }>
+  meta: Readonly<{ name: string; description: string; notes?: string }>
   args: Readonly<Record<string, ArgUsage>>
   subCommands: Readonly<Record<string, CommandUsage>>
 }>
@@ -70,7 +70,8 @@ const flagName = (name: string, arg: ArgUsage): string =>
   arg.type === 'boolean' ? `--${name}` : `--${name}=<${name.replaceAll('-', '_')}>`
 
 /**
- * A command's help: its description, its command line, then each argument, flag and subcommand.
+ * A command's help: its description, its command line, then each argument and flag, its notes, and each
+ * subcommand.
  * @param command - The command.
  * @returns The help, its lines at most usageWidth long with no trailing spaces.
  */
@@ -98,6 +99,7 @@ export function renderUsage(command: CommandUsage): string {
       'OPTIONS',
       flags.map(([name, arg]) => entry(flagName(name, arg), arg.description)),
     ),
+    ...(meta.notes === undefined ? [] : [meta.notes]),
     ...section(
       'COMMANDS',
       subCommands.map(([name, child]) => entry(name, child.meta.description)),

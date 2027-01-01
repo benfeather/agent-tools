@@ -5,6 +5,7 @@ import { join } from 'node:path'
 import { afterAll, beforeAll, describe, expect, it } from 'vitest'
 
 import { type Exec, spawnExec } from '../src/exec.ts'
+import { sealFor } from '../src/machine.ts'
 import { whyUnsealed } from '../src/why-unsealed.ts'
 import { bubblewrapSeal, type SealRequest } from '../src/seal.ts'
 import { fakeHarness } from './fake-harness.ts'
@@ -98,7 +99,36 @@ describe.skipIf(process.platform !== 'linux')('bubblewrapSeal on Linux', () => {
   })
 })
 
-describe('bubblewrapSeal where it can’t seal', () => {
+describe('a seal on either system', () => {
+  it.each([
+    ['bwrap', sealFor('linux')],
+    ['sandbox-exec', sealFor('darwin')],
+  ])('has %s show the store folders the agent needs, and names its shell', async (name, seal) => {
+    const bin = join(scratch, `${name}-bin`)
+    await mkdir(bin)
+    const programs = ['agent', 'bwrap', 'nix-store'].map((file) => join(bin, file))
+    await Promise.all(programs.map((file) => writeFile(file, '#!/bin/sh\n', { mode: 0o755 })))
+    const ran: Parameters<Exec>[] = []
+    const exec: Exec = (...call) => {
+      ran.push(call)
+      const stdout = call[0][0] === 'nix-store' ? '/nix/store/needed\n' : ''
+      return Promise.resolve({ exitCode: 0, stdout, stderr: '' })
+    }
+    const shell = Bun.which('sh') ?? ''
+    const env = { PATH: `${bin}:/elsewhere:/usr/bin`, SHELL: shell }
+    const sealing = await seal(request({ program: 'agent', env, exec }))
+    if ('refusal' in sealing) throw new Error(sealing.refusal)
+    await sealing.exec(['agent', '--flag'])
+    const [command = [], options] = ran.at(-1) ?? []
+    expect(command[0]).toContain(name)
+    expect(command.join('\n')).toContain('/nix/store/needed')
+    expect(command.slice(-2)).toEqual([join(bin, 'agent'), '--flag'])
+    expect(options?.env).toMatchObject({ SHELL: await realpath(shell) })
+    expect(options?.env?.['PATH']).not.toContain('/elsewhere')
+  })
+})
+
+describe('a seal where it can’t be made', () => {
   let stubbed = ''
 
   /**
@@ -121,9 +151,9 @@ describe('bubblewrapSeal where it can’t seal', () => {
     stubbed = `${bin}:${PATH}`
   })
 
-  it('refuses another system', async () => {
-    const { exec, seal } = { exec: spawnExec, seal: bubblewrapSeal('darwin') }
-    expect(await whyUnsealed(fakeHarness, { exec, seal, parentEnv: { PATH } })).toMatch(/darwin/u)
+  it('refuses a system it has no seal for', async () => {
+    const { exec, seal } = { exec: spawnExec, seal: sealFor('win32') }
+    expect(await whyUnsealed(fakeHarness, { exec, seal, parentEnv: { PATH } })).toMatch(/win32/u)
   })
 
   it('refuses a machine without bwrap', async () => {
@@ -132,17 +162,23 @@ describe('bubblewrapSeal where it can’t seal', () => {
     })
   })
 
-  it('refuses a program that is not there', async () => {
-    const sealing = await bubblewrapSeal('linux')(
-      request({ program: 'no-such-agent', env: { PATH: stubbed } }),
-    )
+  it.each([
+    ['bwrap', sealFor('linux')],
+    ['sandbox-exec', sealFor('darwin')],
+  ])('refuses with %s a program that is not there', async (_, seal) => {
+    const sealing = await seal(request({ program: 'no-such-agent', env: { PATH: stubbed } }))
     expect(sealing).toMatchObject({ refusal: expect.stringContaining('no-such-agent') })
   })
 
-  it.each(['bwrap', 'nix-store'])('refuses when %s fails, saying what it said', async (program) => {
+  it.each([
+    ['bwrap', sealFor('linux')],
+    ['nix-store', sealFor('linux')],
+    ['sandbox-exec', sealFor('darwin')],
+    ['nix-store', sealFor('darwin')],
+  ])('refuses when %s fails, saying what it said', async (program, seal) => {
     // A folder of the store, so that a machine without Nix asks for a closure too
     const env = { PATH: `${stubbed}:/nix/store/x/bin` }
-    expect(await bubblewrapSeal('linux')(request({ env, exec: failing(program) }))).toMatchObject({
+    expect(await seal(request({ env, exec: failing(program) }))).toMatchObject({
       refusal: expect.stringContaining(`${program} fell over`),
     })
   })

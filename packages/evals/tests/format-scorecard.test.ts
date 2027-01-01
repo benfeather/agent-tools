@@ -24,6 +24,7 @@ function summary(condition: string, meanScore: number | null): ConditionSummary 
     checkPassRate: 1,
     checks: [],
     medianTurns: 4,
+    unknownTurns: 0,
     medianTokens: { input: 1000, output: 100 },
     medianCostUsd: 0.1,
     cost: { usd: 0, unknown: 0 },

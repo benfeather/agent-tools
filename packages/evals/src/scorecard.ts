@@ -55,7 +55,9 @@ export interface ConditionSummary {
   readonly checkPassRate: number | null
   /** Each run's check results, so a failed run traces to the checks that failed it. */
   readonly checks: readonly RunChecks[]
-  readonly medianTurns: number
+  /** Median turns of the runs whose count is known, or null when none is. */
+  readonly medianTurns: number | null
+  readonly unknownTurns: number
   /** Median input tokens, cached or not, and median output tokens. */
   readonly medianTokens: { readonly input: number; readonly output: number }
   /** Median cost in dollars, or null when the harness didn't report every run's. */
@@ -221,6 +223,7 @@ export function summarise(
     const records = group.map(({ run }) => run.record)
     const withSkills = group.filter(({ run }) => run.record.skills.length > 0)
     const known = withSkills.filter(({ run }) => run.activated !== null)
+    const turns = records.flatMap((record) => record.turns ?? [])
     return {
       condition,
       runs: group.length,
@@ -234,7 +237,8 @@ export function summarise(
         ({ passed }) => passed,
       ),
       checks: group.map(({ run, checks }) => ({ run: run.id, results: checks })),
-      medianTurns: median(records.map(({ turns }) => turns)),
+      medianTurns: turns.length === 0 ? null : median(turns),
+      unknownTurns: records.length - turns.length,
       medianTokens: {
         input: median(
           records.map(({ tokens }) => tokens.input + tokens.cacheRead + tokens.cacheWrite),

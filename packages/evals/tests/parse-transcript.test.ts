@@ -7,6 +7,7 @@ import { type Activation, activationLog, invokedSkills } from '../src/activation
 import { claude } from '../src/harnesses/claude.ts'
 import { reachedMaxTurns } from '../src/harnesses/claude-transcript.ts'
 import { codex } from '../src/harnesses/codex.ts'
+import { grok } from '../src/harnesses/grok.ts'
 
 const HOME = '/sandbox/home'
 
@@ -163,13 +164,20 @@ describe('codex.parseTranscript', () => {
     const text = [
       '{"type":"item.completed","item":{"id":"item_0","type":"error","message":"401 Unauthorized"}}',
       '{"type":"item.completed","item":{"id":"item_1","type":"reasoning","text":"Thinking."}}',
+      '{"type":"turn.completed","usage":{"input_tokens":1,"cached_input_tokens":0,"cache_write_input_tokens":0,"output_tokens":1}}',
     ].join('\n')
     expect(codex.parseTranscript(text, '')).toMatchObject({ turns: 0, toolCalls: [] })
   })
+})
 
-  it('marks a run without a completed turn as incomplete', async () => {
-    const text = (await transcript('codex.jsonl')).split('\n').slice(0, 5).join('\n')
-    expect(codex.parseTranscript(text, join(HOME, codex.home.skillsDir)).completed).toBe(false)
+describe('a transcript cut off before its end', () => {
+  it.each([
+    ['claude.jsonl', claude],
+    ['codex.jsonl', codex],
+    ['grok.jsonl', grok],
+  ])('is incomplete, with an unknown turn count (%s)', async (name, harness) => {
+    const cut = (await transcript(name)).trimEnd().split('\n').slice(0, -1).join('\n')
+    expect(harness.parseTranscript(cut, '')).toMatchObject({ completed: false, turns: null })
   })
 })
 

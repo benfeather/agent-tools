@@ -17,8 +17,11 @@ export interface Tokens {
 export interface Transcript {
   /** Whether the transcript reached the harness's end-of-run event. */
   readonly completed: boolean
-  /** Model turns: requests to the model, as the harness counts them. */
-  readonly turns: number
+  /**
+   * Model turns: requests to the model, as the harness counts them; null when unknown, the
+   * transcript not having reached the end.
+   */
+  readonly turns: number | null
   readonly tokens: Tokens
   /** The harness's cost estimate in US dollars, or null when it reports none. */
   readonly costUsd: number | null
@@ -32,7 +35,7 @@ export interface Transcript {
 /** A transcript with nothing in it. */
 export const EMPTY_TRANSCRIPT: Transcript = {
   completed: false,
-  turns: 0,
+  turns: null,
   tokens: { input: 0, output: 0, cacheRead: 0, cacheWrite: 0 },
   costUsd: null,
   visibleSkills: null,

@@ -8,7 +8,7 @@ import { afterEach, expect } from 'vitest'
 
 import type { Context } from '../../src/core/operations.ts'
 import { importProject } from '../../src/engine/godot.ts'
-import { changedPostImportScripts } from '../../src/import/post-import-scripts.ts'
+import { changedDependencies } from '../../src/import/import-dependencies.ts'
 import {
   importContext as contextOf,
   postImportCheckout,
@@ -52,7 +52,7 @@ inIsolation(
       "printf 'extends EditorScenePostImport\\n# edited while importing\\n' > legs_import.gd"
     await importProject(engineThat(f, importContext(f), edit))
     expect(readFileSync(join(f.ws.root, 'legs_import.gd'), 'utf8')).toContain('edited while')
-    expect(changedPostImportScripts(f.ws).map((change) => change.script)).toEqual([script])
+    expect(changedDependencies(f.ws).map((change) => change.file)).toEqual([script])
   },
   testLimitMs,
 )
@@ -65,7 +65,7 @@ inIsolation(
     expect(await importProject(engineThat(f, importContext(f), fail))).toMatchObject({
       pendingPostImportScripts: [script],
     })
-    expect(changedPostImportScripts(f.ws).map((change) => change.script)).toEqual([script])
+    expect(changedDependencies(f.ws).map((change) => change.file)).toEqual([script])
   },
   testLimitMs,
 )
@@ -78,7 +78,7 @@ inIsolation(
     expect(await importProject(importContext(f))).toMatchObject({
       pendingPostImportScripts: [script],
     })
-    expect(changedPostImportScripts(f.ws).map((change) => change.script)).toEqual([script])
+    expect(changedDependencies(f.ws).map((change) => change.file)).toEqual([script])
   },
   testLimitMs,
 )

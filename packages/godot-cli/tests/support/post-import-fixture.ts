@@ -36,13 +36,22 @@ const postImportAssets: readonly Asset[] = [
 ]
 
 /**
- * The fixture's files, but project.godot: the script, and each asset with its import.
+ * The fixture's files, but project.godot: the script, each asset with its import, and the record of
+ * imports made with an older version of the script.
  * @returns The fixture's files, but project.godot.
  */
 const postImportFiles = (): Record<string, string> => ({
   'legs_import.gd': 'extends EditorScenePostImport\n',
   'fresh_cache.cfg': cache([]),
   ...importedAssets(postImportAssets),
+  '.tmp/godot-cli/import-dependencies.json': JSON.stringify(
+    Object.fromEntries(
+      ['walk.fbx', 'art/idle.fbx'].map((source) => [
+        source,
+        { files: { [postImportScript]: 'older' }, entry: 'older' },
+      ]),
+    ),
+  ),
 })
 
 /**

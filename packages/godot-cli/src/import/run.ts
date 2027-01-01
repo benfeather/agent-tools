@@ -3,29 +3,30 @@ import { attemptImport, type ImportOutcome } from './attempt.ts'
 import { bringBackImport, snapshotRecording, type RecordingSnapshot } from './import-recording.ts'
 import { restoreInvalidImports } from './invalid-imports.ts'
 import {
-  planPostImportScripts,
+  planDependencies,
   type PendingReport,
+  scriptChanges,
   type ScriptChange,
-  type ScriptRecordPlan,
-} from './post-import-scripts.ts'
+  type DependencyPlan,
+} from './import-dependencies.ts'
 import { emptyImportCache, seedImportCache } from './seed-import-cache.ts'
-import { staleImports, withScriptSources } from './state.ts'
+import { staleImports, withDependents } from './state.ts'
 
 /** What a private import reimports, and the cache it starts from. */
-export type ImportPlan = ScriptRecordPlan &
+export type ImportPlan = DependencyPlan &
   RecordingSnapshot & {
     /** The assets an attempt invalidates first, so Godot reimports them. */
     readonly assets: readonly string[]
     /** The checkout whose cache seeded an empty one, when one did. */
     readonly seededFrom: string | undefined
-    /** The post-import scripts changed since the cache's import, whose sources are among assets. */
+    /** The post-import scripts the cache's record doesn't vouch for, whose sources are among assets. */
     readonly scripts: readonly ScriptChange[]
   }
 
 /**
  * Plans a private import: a checkout with no cache is seeded from a same-commit checkout when it
  * can, and otherwise imports everything. A warm or seeded cache also reimports each source whose
- * post-import script changed since the cache's import.
+ * post-import script or shader include changed since the cache's import.
  *
  * @param ctx - The operation's context, whose checkout is imported.
  * @param project - The private project's directory.
@@ -39,18 +40,18 @@ export function planImport(
 ): ImportPlan {
   const cold = emptyImportCache(ctx.ws.root)
   const seededFrom = cold ? seedImportCache(ctx.ws, project) : undefined
-  const scriptPlan = planPostImportScripts(ctx.ws, seededFrom ?? ctx.ws.root)
-  const { recording } = scriptPlan
-  const inputs = { ...scriptPlan, ...snapshotRecording(project, recording) }
-  // A cold import imports everything, so no script change adds to it.
+  const dependencyPlan = planDependencies(ctx.ws, seededFrom ?? ctx.ws.root)
+  const { recording } = dependencyPlan
+  const inputs = { ...dependencyPlan, ...snapshotRecording(project, dependencyPlan.uses) }
+  // A cold import imports everything, so no changed dependency adds to it.
   if (cold && seededFrom === undefined) return { assets: [], seededFrom, scripts: [], ...inputs }
   const stale =
     (seededFrom === undefined ? staleAssets : undefined) ??
     staleImports(ctx.ws, { cacheRoot: project, vouched: ctx.snapshot?.vouched })
   return {
-    assets: withScriptSources(stale, recording),
+    assets: withDependents(stale, recording),
     seededFrom,
-    scripts: recording,
+    scripts: scriptChanges(recording),
     ...inputs,
   }
 }

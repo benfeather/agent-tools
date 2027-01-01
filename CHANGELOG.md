@@ -1,5 +1,12 @@
 # Changelog
 
+## v0.14.0 (2027-01-01)
+
+- evals: the background test's every command sees its stand-in grok (#28) (9b1e7dc3)
+- godot-cli: the help holds the walk-flag and placement-group tables, and names this package (#29) (2f1e36b7)
+- evals: a Grok run ends with its agent's turn, whatever it left running (#28) (10f859c6)
+- blender-cli: the help stands alone, with a page for every command and no blender-mcp-call (#30) (c2fa879b)
+
 ## v0.13.0 (2027-01-01)
 
 - evals: search all a run left for its credential, not only its diff (#20) (33d8db61)

@@ -78,7 +78,7 @@ const turned = ([x, y, z, w]: Quat, degrees: number): Quat => {
   const c = Math.cos((degrees * Math.PI) / 360)
   return [w * s + x * c, y * c + z * s, z * c - y * s, w * c - x * s]
 }
-const negated = (q: Quat) => q.map((v) => -v) as Quat
+const negated = ([x, y, z, w]: Quat): Quat => [-x, -y, -z, -w]
 
 // Tilted about every axis: the engine's `angle_to` between such a rotation and itself isn't 0.
 const from: Quat = [0.18257419, 0.36514837, 0.54772256, 0.73029674]

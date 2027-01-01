@@ -1,3 +1,5 @@
+import { randomInt } from 'node:crypto'
+
 import { ToolError } from '@agent-tools/engine-runtime'
 
 import type { DisplayServer } from './display-server.ts'
@@ -61,11 +63,18 @@ export function releaseXvfb(stopped: Readonly<{ pid: number; command: readonly s
 /** How many numbers a run tries: each past the first was taken between its claim and its bind. */
 const numbersTried = 5
 
+/**
+ * How far past a taken number the next try may start. Runs that each have a /tmp of their own, as
+ * sealed ones do, see no lock of each other's: started at once, they claim the same number, and
+ * stepping by one would keep them together until their tries ran out.
+ */
+const longestStep = 64
+
 /** What Xvfb says on stderr when another server has its number, and for no other failure. */
 const numberTaken = /server already running/u
 
 /**
- * An Xvfb on the first free number from `from` up, or the next when that one proves taken.
+ * An Xvfb on the first free number from `from` up, or a later one when that proves taken.
  * @param env - The environment it runs under.
  * @param tries - How many numbers it may try.
  * @param from - The lowest number to claim; the lowest of all unless given.
@@ -83,7 +92,9 @@ function xvfbFrom(env: Environment, tries: number, from?: number): DisplayServer
       holder = pid
     },
     next: (stderr) =>
-      tries > 1 && numberTaken.test(stderr) ? xvfbFrom(env, tries - 1, number + 1) : undefined,
+      tries > 1 && numberTaken.test(stderr)
+        ? xvfbFrom(env, tries - 1, number + randomInt(1, longestStep + 1))
+        : undefined,
     client: (ready) => ({ DISPLAY: `:${ready}`, WAYLAND_DISPLAY: undefined }),
     close: () => {
       machineDisplays.release(number, holder)

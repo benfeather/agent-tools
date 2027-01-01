@@ -104,18 +104,17 @@ betweenNetworks(
   },
 )
 
-it('an Xvfb that finds its number taken is started again on another', async () => {
+it('a run draws though others that started with it take the next numbers as it tries them', async () => {
   const env = standIn(
-    'tried="$GODOT_CLI_VULKAN_SOFTWARE.tried"\n' +
-      '[ -e "$tried" ] && echo "${1#:}" && exec sleep 600\n' +
-      'echo "${1#:}" > "$tried"\necho "_XSERVTransMakeAllCOTSServerListeners: server already running" >&2\nexit 1',
+    'first="$GODOT_CLI_VULKAN_SOFTWARE.first"\n' +
+      '[ -e "$first" ] || echo "${1#:}" > "$first"\n' +
+      '[ "${1#:}" -gt $(($(cat "$first") + 5)) ] && echo "${1#:}" && exec sleep 600\n' +
+      'echo "_XSERVTransMakeAllCOTSServerListeners: server already running" >&2\nexit 1',
   )
   const given = await withLinuxDisplay({ render: 'software', env, signal }, (display) =>
     Promise.resolve(display['DISPLAY']),
   )
-  const taken = readFileSync(`${env['GODOT_CLI_VULKAN_SOFTWARE']}.tried`, 'utf8').trim()
   expect(given).toMatch(/^:\d+$/u)
-  expect(given).not.toBe(`:${taken}`)
 })
 
 it('a run that ends leaves alone a number another server has taken over since', async () => {

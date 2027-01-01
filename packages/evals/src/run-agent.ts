@@ -78,6 +78,7 @@ async function runIn(
   })
   const { result, stopped, overshot, progress } = held
   const durationMs = context.now().getTime() - started
+  const holdsSecret = await sandbox.secretTest()
   const { toolCalls, ...transcript } = harness.parseTranscript(result.stdout, sandbox.skillsRoot)
   const activation = activationLog(
     toolCalls,
@@ -98,7 +99,7 @@ async function runIn(
     staged: sandbox.staged,
     interrupted: context.stop?.aborted === true,
     sealRefusal: 'refusal' in sealing ? sealing.refusal : null,
-    holdsSecret: sandbox.holdsSecret,
+    holdsSecret,
     secretError: false,
   }
 }
@@ -114,7 +115,8 @@ async function runIn(
  * @param session - Harness, condition, request and folders.
  * @param context - Commands, clock and parent environment.
  * @returns What happened; a failing agent is an outcome, not an error.
- * @throws EvalsError `no-credential` when the parent has no credential for the harness,
+ * @throws EvalsError `no-credential` when the parent has no credential for the harness or its login
+ * file can't be read as one, before the agent starts or after,
  * `bad-condition` when its settle probe can't isolate the condition, `command-failed` when its
  * settle probe or skills listing fails, or `stray-skills` or `missing-skills`, before the agent
  * starts, when its skills listing shows skills other than the condition's, or `no-turn-limit` or
@@ -142,7 +144,8 @@ export async function runAgent(
   try {
     return await runIn(session, sandbox, { ...context, sealing, command })
   } catch (error) {
-    if (!errorHolds(error, sandbox.holdsSecret)) throw error
+    const holdsSecret = await sandbox.secretTest()
+    if (!errorHolds(error, holdsSecret)) throw error
     return {
       result: { exitCode: 1, stdout: '', stderr: '' },
       durationMs: context.now().getTime() - started,
@@ -153,7 +156,7 @@ export async function runAgent(
       staged: sandbox.staged,
       interrupted: context.stop?.aborted === true,
       sealRefusal: 'refusal' in sealing ? sealing.refusal : null,
-      holdsSecret: sandbox.holdsSecret,
+      holdsSecret,
       secretError: true,
     }
   }

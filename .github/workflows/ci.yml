@@ -50,8 +50,8 @@ jobs:
       - run: bun install --frozen-lockfile
       - run: bun run checks
 
-  # The affected packages' tests, in the flake's dev shell, which holds every program they run, so the few
-  # engine tests that skip on macOS run here. The tests' skip notes name this job.
+  # The affected packages' tests, in the flake's dev shell, which holds every program they run, so
+  # the few engine tests that skip on macOS run here. The tests' skip notes name this job.
   engine-tests:
     name: bun run test (${{ matrix.shard }})
     needs: affected

@@ -57,9 +57,10 @@ bun run fmt:fix   # format in place
 7. `fallow`: dead code, complexity, duplication, and the import boundaries: engine-runtime imports none of this repo's packages, and blender-cli and godot-cli only engine-runtime's entry.
 8. `release`: `scripts/release_test.sh`, which runs the release scripts against throwaway repositories.
 9. `hooks`: `scripts/pre_commit_test.sh`, which runs the pre-commit hook in one.
-10. `tarball`: `scripts/pack-release.sh`, which packs every public package and runs its tarball test on the tarball it packed.
+10. `affected`: `scripts/affected_packages_test.sh`, which runs the selection of packages to test in one.
+11. `tarball`: `scripts/pack-release.sh`, which packs every public package and runs its tarball test on the tarball it packed.
 
-`bun run test` is Vitest in every workspace package. Arguments after it reach each package's Vitest, so CI runs half of every suite with `--shard=1/2`.
+`bun run test` is Vitest in each package the changes since `origin/master` can affect, which `scripts/affected-packages.sh` prints: all of them on `master` itself, or after a change outside `packages/` other than to the docs. Arguments after it reach each package's Vitest, so CI runs half of every suite with `--shard=1/2`.
 
 [docs/agents/landing.md](docs/agents/landing.md) covers CI, the selftests on real engines, and how a change lands.
 

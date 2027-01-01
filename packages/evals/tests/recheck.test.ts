@@ -1,6 +1,6 @@
-import { mkdtemp, readdir, rm, writeFile } from 'node:fs/promises'
+import { mkdir, mkdtemp, readdir, rm, symlink, writeFile } from 'node:fs/promises'
 import { tmpdir } from 'node:os'
-import { join } from 'node:path'
+import { dirname, join } from 'node:path'
 
 import { afterAll, beforeAll, describe, expect, it } from 'vitest'
 
@@ -9,7 +9,7 @@ import { readRuns } from '../src/read-runs.ts'
 import { recheckCommand } from '../src/recheck-command.ts'
 import { recheck } from '../src/recheck.ts'
 import { asksForVerdict, fakeGrader, fakeGradingContext, prefer } from './fake-grader.ts'
-import { GREETS, type KeptFixture, misreadingFixture, READS } from './kept-fixture.ts'
+import { GREETS, type KeptFixture, misreadingFixture, MISREADS, READS } from './kept-fixture.ts'
 
 let work = ''
 
@@ -44,6 +44,30 @@ async function standing(kept: KeptFixture): Promise<{ passes: number; passed: bo
     passes: checks.length,
     passed: (checks.at(-1)?.results ?? []).map(({ passed }) => passed),
   }))
+}
+
+/**
+ * Moves the fixture's check script out of its folder, leaving links that lead to it, and makes its
+ * runs under a version whose commit changed only the script.
+ *
+ * @param kept - The fixture.
+ * @param script - Where the script goes, relative to the fixture.
+ * @param links - Each link's target, by its path relative to the fixture.
+ */
+async function shareScript(
+  kept: KeptFixture,
+  script: string,
+  links: Readonly<Record<string, string>>,
+): Promise<void> {
+  const { dir } = await kept.read()
+  await rm(join(dir, 'checks/greets.sh'))
+  const paths = [script, ...Object.keys(links)].map((path) => dirname(join(dir, path)))
+  await Promise.all(paths.map((path) => mkdir(path, { recursive: true })))
+  await Promise.all(Object.entries(links).map(([path, to]) => symlink(to, join(dir, path))))
+  await kept.edit(script, 'exit 1\n')
+  // Its own text, since the version before the move would otherwise have the same digest.
+  await kept.edit(script, `# Shared.\n${MISREADS}`)
+  await kept.rerun(await kept.read())
 }
 
 beforeAll(async () => {
@@ -89,6 +113,42 @@ describe('recheck', () => {
     ])
     expect(report).toContain('checks/greets.sh')
     expect(report).toContain(was.slice(0, 12))
+  })
+
+  it.each([
+    ['a linked script', '../shared/greets.sh', { 'checks/greets.sh': '../../shared/greets.sh' }],
+    [
+      'a link inside a linked folder',
+      '../parts/reads.sh',
+      {
+        'checks/greets.sh': 'lib/greets.sh',
+        'checks/lib': '../../shared',
+        '../shared/greets.sh': '../parts/reads.sh',
+      },
+    ],
+  ])('amends runs after a fix outside the fixture, to %s', async (name, script, links) => {
+    const kept = await misreadingFixture(work, name.replaceAll(' ', '-'))
+    await shareScript(kept, script, links)
+    await kept.edit(script, READS)
+    const { rechecks } = await recheck(await kept.read(), kept.runsDir, context)
+    expect(rechecks[0]?.amendment?.files).toContain('greets.sh')
+    expect((await standing(kept)).map(({ passed }) => passed)).toEqual([[true], [true]])
+  })
+
+  it('refuses a link out of the repository, which git can’t hold, and says so', async () => {
+    const kept = await misreadingFixture(work, 'leaves')
+    const script = join(work, 'elsewhere.sh')
+    await writeFile(script, MISREADS)
+    const { dir } = await kept.read()
+    await rm(join(dir, 'checks/greets.sh'))
+    await symlink(script, join(dir, 'checks/greets.sh'))
+    await kept.edit('rubric.md', 'Judge by clarity.\n')
+    await kept.rerun(await kept.read())
+    await writeFile(script, READS)
+    await expect(recheck(await kept.read(), kept.runsDir, context)).rejects.toMatchObject({
+      reason: 'not-registered',
+      message: expect.stringContaining('synthetic-greet/checks/greets.sh links to'),
+    })
   })
 
   it('names the checks whose command changed, were added or were dropped', async () => {

@@ -6,7 +6,7 @@ import { join } from 'node:path'
 import { afterEach, expect, it } from 'vitest'
 
 import { importProject } from '../../src/engine/godot.ts'
-import { changedPostImportScripts } from '../../src/import/post-import-scripts.ts'
+import { changedDependencies } from '../../src/import/import-dependencies.ts'
 import { planImport } from '../../src/import/run.ts'
 import { cacheEntry } from '../../src/import/import-output.ts'
 import { rootContext } from '../support/admissions.ts'
@@ -47,9 +47,9 @@ inIsolation(
     })
     expect(await importProject(ctx)).not.toHaveProperty('postImportScripts')
     f.write('legs_import.gd', 'extends EditorScenePostImport\n# keeps the legs\n')
-    expect(changedPostImportScripts(f.ws).map((change) => change.script)).toEqual([script])
+    expect(changedDependencies(f.ws).map((change) => change.file)).toEqual([script])
     expect(await importProject(ctx)).toHaveProperty('postImportScripts')
-    expect(changedPostImportScripts(f.ws)).toEqual([])
+    expect(changedDependencies(f.ws)).toEqual([])
   },
   testLimitMs,
 )
@@ -82,7 +82,9 @@ inIsolation(
     const entry = cacheEntry('walk.fbx')
     const made = readFileSync(join(f.ws.root, entry), 'utf8')
     f.write(entry, made.replace('dest_md5="0"', 'dest_md5="1"'))
-    expect(changedPostImportScripts(f.ws)).toEqual([{ script, sources: ['walk.fbx'] }])
+    expect(changedDependencies(f.ws)).toEqual([
+      { kind: 'script', file: script, sources: ['walk.fbx'] },
+    ])
   },
   testLimitMs,
 )

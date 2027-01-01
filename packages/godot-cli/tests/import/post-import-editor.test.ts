@@ -7,7 +7,7 @@ import { afterEach, expect, it } from 'vitest'
 
 import { importProject } from '../../src/engine/godot.ts'
 import { refreshStaleImports } from '../../src/import/cache-refresh.ts'
-import { changedPostImportScripts } from '../../src/import/post-import-scripts.ts'
+import { changedDependencies } from '../../src/import/import-dependencies.ts'
 
 import { postImportEditor, postImportScript as script } from '../support/post-import-fixture.ts'
 
@@ -46,7 +46,7 @@ it('with an editor open, import leaves a changed post-import script pending, nam
   expect(report).toMatchObject({ skipped: true, pendingPostImportScripts: [script] })
   expect(report).toHaveProperty('next', expect.stringContaining('godot-cli import') as unknown)
   expect(importFiles(root)).toEqual(before)
-  expect(changedPostImportScripts(ws).map((change) => change.script)).toEqual([script])
+  expect(changedDependencies(ws).map((change) => change.file)).toEqual([script])
 })
 
 it('with an unreachable open editor, the gate reports known hook drift before calling MCP', async () => {
@@ -64,5 +64,5 @@ it('with an unreachable open editor, the gate reports known hook drift before ca
   expect(String(error)).toContain('godot-cli import')
   expect(existsSync(f.mcpLog)).toBe(false)
   expect(importFiles(root)).toEqual(before)
-  expect(changedPostImportScripts(ws)).not.toEqual([])
+  expect(changedDependencies(ws)).not.toEqual([])
 })

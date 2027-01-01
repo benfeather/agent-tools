@@ -5,9 +5,9 @@ import type { Context } from '../core/operations.ts'
 import { refreshOrRestartEditor } from '../editor/refresh.ts'
 import { ensureImportCache, type ImportCacheReport } from '../engine/godot.ts'
 import { describeDrift, driftNames } from './class-cache.ts'
-import { firstNames, refuseStalePostImportScripts } from './editor-owned.ts'
-import { stalePostImportScripts } from './post-import-scripts.ts'
-import { importCacheDrift, staleImports, withScriptSources, type ImportDrift } from './state.ts'
+import { firstNames, refuseStaleDependencies } from './editor-owned.ts'
+import { staleDependencies } from './import-dependencies.ts'
+import { importCacheDrift, staleImports, withDependents, type ImportDrift } from './state.ts'
 import { errorMessage } from '../core/error-message.ts'
 
 /** What an open editor's rescan brought up to date: the classes and the assets it was stale for. */
@@ -45,18 +45,18 @@ async function rescan(
 }
 
 /**
- * Fails STALE_IMPORTS, naming them, when assets are still stale after the editor's rescan, a
- * changed post-import script's sources among them, which a rescan never reimports, with that
- * script's fix.
+ * Fails STALE_IMPORTS, naming them, when assets are still stale after the editor's rescan, the
+ * sources of a changed post-import script or shader include among them, which a rescan never
+ * reimports, with their fix.
  * @param ctx - The operation's context.
  */
 function requireImported(ctx: Context): void {
-  const scripts = stalePostImportScripts(ctx.ws)
-  const assets = withScriptSources(
+  const dependencies = staleDependencies(ctx.ws)
+  const assets = withDependents(
     staleImports(ctx.ws, { vouched: ctx.snapshot?.vouched }),
-    scripts,
+    dependencies,
   )
-  refuseStalePostImportScripts({ scripts, assets })
+  refuseStaleDependencies({ dependencies, assets })
   if (assets.length === 0) return
   throw new ToolError(
     'STALE_IMPORTS',
@@ -72,7 +72,8 @@ function requireImported(ctx: Context): void {
  * editor rescans, and every engine step then fails on it ("Could not find type X", "Cannot open
  * file"). This has the editor rescan first. It returns null when the cache is current or no editor
  * is open (the import step rebuilds the cache then), and throws STALE_CLASS_CACHE or STALE_IMPORTS,
- * naming what is stale. A changed post-import script fails STALE_IMPORTS before the rescan.
+ * naming what is stale. A changed post-import script or shader include fails STALE_IMPORTS
+ * before the rescan.
  * @param ctx - The operation's context.
  * @param classWaitMs - The class wait ms.
  * @returns The editor rescan report, or none.
@@ -83,7 +84,7 @@ export async function refreshStaleImports(
 ): Promise<EditorRescanReport | null> {
   if (editorPids(ctx.ws).length === 0) return null
   const drift = importCacheDrift(ctx.ws, ctx.snapshot?.vouched)
-  refuseStalePostImportScripts(drift)
+  refuseStaleDependencies(drift)
   const { classDrift, classes, assets } = drift
   if (classes.length === 0 && assets.length === 0) return null
   const restarted = await rescan(ctx, classDrift, classWaitMs)

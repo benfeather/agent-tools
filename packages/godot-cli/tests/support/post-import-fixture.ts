@@ -44,9 +44,12 @@ const postImportFiles = (): Record<string, string> => ({
   'legs_import.gd': 'extends EditorScenePostImport\n',
   'fresh_cache.cfg': cache([]),
   ...importedAssets(postImportAssets),
-  '.tmp/godot-cli/post-import-scripts.json': JSON.stringify(
+  '.tmp/godot-cli/import-dependencies.json': JSON.stringify(
     Object.fromEntries(
-      ['walk.fbx', 'art/idle.fbx'].map((source) => [source, { script: 'older', entry: 'older' }]),
+      ['walk.fbx', 'art/idle.fbx'].map((source) => [
+        source,
+        { files: { [postImportScript]: 'older' }, entry: 'older' },
+      ]),
     ),
   ),
 })

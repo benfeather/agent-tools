@@ -47,7 +47,7 @@ inIsolation(
     const f = checkout()
     const ctx = importContext(f)
     f.write('import_skips', 'walk.fbx\n')
-    rmSync(join(f.ws.root, '.tmp/godot-cli/post-import-scripts.json'))
+    rmSync(join(f.ws.root, '.tmp/godot-cli/import-dependencies.json'))
     await ensureImportCache(ctx)
     const close = await fakeEditor(f.ws.root)
     cleanup.push(close)

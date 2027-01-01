@@ -2,7 +2,7 @@
 import { expect, it } from 'vitest'
 
 import { readImportLog } from '../../src/import/log.ts'
-import { planPostImportScripts } from '../../src/import/post-import-scripts.ts'
+import { planDependencies } from '../../src/import/import-dependencies.ts'
 import { useFixtures } from '../support/fixtures.ts'
 
 const setup = useFixtures()
@@ -24,6 +24,8 @@ it('a post-import script that is gone is reimported every time', () => {
     'art/a.glb': 'glb',
     'art/a.glb.import': '[params]\nimport_script/path="res://tools/missing.gd"\n',
   })
-  const plan = planPostImportScripts(f.ws, f.ws.root)
-  expect(plan.recording).toEqual([{ script: 'res://tools/missing.gd', sources: ['art/a.glb'] }])
+  const plan = planDependencies(f.ws, f.ws.root)
+  expect(plan.recording).toEqual([
+    { kind: 'script', file: 'res://tools/missing.gd', sources: ['art/a.glb'] },
+  ])
 })

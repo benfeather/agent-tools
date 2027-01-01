@@ -1,5 +1,15 @@
 # Changelog
 
+## v0.13.0 (2027-01-01)
+
+- evals: search all a run left for its credential, not only its diff (#20) (33d8db61)
+- evals: export the types credential and run-labels name (#20) (7c0a5dd8)
+- evals: keep a run's credential out of all it leaves, and Grok apart from Claude (#20) (32d49de0)
+- evals: say a Grok login reports no cost (#20) (54d39580)
+- evals: Grok Build runs sealed on the user's login, which they can't renew (#20) (adc87130)
+- evals: tell fallow the Grok probe is run by hand (#20) (05448a54)
+- evals: a harness for Grok Build (#20) (80ac1205)
+
 ## v0.12.0 (2027-01-01)
 
 - evals: a missing CLI is named, after the credential check (#21) (c2b0ddda)

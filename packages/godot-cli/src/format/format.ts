@@ -105,12 +105,21 @@ export async function formatPaths(
   const overLong = gd.length > 0 ? await formatGdscript(ctx, gd, check) : []
   if (text.length > 0)
     requireSuccess(
-      await run([toolBin('oxfmt'), ...(check ? ['--check'] : []), ...text], {
-        cwd: ctx.ws.root,
-        env: ctx.env,
-        signal: ctx.signal,
-        ...(ctx.job ? { log: ctx.job.log('oxfmt') } : {}),
-      }),
+      await run(
+        [
+          toolBin('oxfmt'),
+          // A commit's files can all be on the project's ignore list, which is nothing to format.
+          '--no-error-on-unmatched-pattern',
+          ...(check ? ['--check'] : []),
+          ...text,
+        ],
+        {
+          cwd: ctx.ws.root,
+          env: ctx.env,
+          signal: ctx.signal,
+          ...(ctx.job ? { log: ctx.job.log('oxfmt') } : {}),
+        },
+      ),
     )
   return { files: paths.length, check, ...(overLong.length > 0 ? { overLong } : {}) }
 }

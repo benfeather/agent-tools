@@ -52,7 +52,7 @@ godot-cli selftest        # godot-cli's own commands against this machine's Godo
 | Xvfb             | not used                    | `sudo apt install xvfb` or `nix profile add nixpkgs#xvfb`                |
 | sway             | not used                    | `sudo apt install sway` or `nix profile add nixpkgs#sway-unwrapped`      |
 
-The nix names are the ones the repository's dev shell uses. Godot is a Homebrew cask. apt's `godot` is 4.5 or newer only from Debian forky and Ubuntu 26.10 on (3.6 in Debian trixie); elsewhere it installs a Godot that doctor reports below `engine.minimumVersion`. No Debian or Ubuntu package ships gdtoolkit, so Linux installs it with pipx. Debian trixie's and Ubuntu 25.04's `imagemagick` and later are ImageMagick 7, which has `magick`.
+The nix names are the ones the repository's dev shell uses, except Godot's: the shell has `godot_4_8`, which older nixpkgs lack. Godot is a Homebrew cask. apt's `godot` is 4.5 or newer only from Debian forky and Ubuntu 26.10 on (3.6 in Debian trixie); elsewhere it installs a Godot that doctor reports below `engine.minimumVersion`. No Debian or Ubuntu package ships gdtoolkit, so Linux installs it with pipx. Debian trixie's and Ubuntu 25.04's `imagemagick` and later are ImageMagick 7, which has `magick`.
 
 ## The editor
 

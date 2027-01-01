@@ -13,12 +13,24 @@ import { run } from '@agent-tools/engine-runtime'
 
 import { execute } from '../../src/core/operations.ts'
 import { loadOperations } from '../../src/registry.ts'
-import { drawnRender, isolation, onLinux, useFixtures, withDrawing } from '../support/fixtures.ts'
+import {
+  drawing,
+  drawnRender,
+  isolation,
+  onLinux,
+  useFixtures,
+  withDrawing,
+} from '../support/fixtures.ts'
 
 await loadOperations()
 
 const fixtures = useFixtures()
 const withSway = onLinux(isolation && Bun.which('sway') !== null, 'sway')
+// From 4.8, Godot's embedded mode on macOS never lets a game set its window's size (#6)
+const withResizing = onLinux(
+  drawing && process.platform !== 'darwin',
+  'a window the game can resize, which Godot 4.8 on macOS lacks',
+)
 
 const width = 640
 const height = 360
@@ -118,7 +130,7 @@ withSway(
   180_000,
 )
 
-withDrawing(
+withResizing(
   'scene shot keeps the window small when the game resizes it, and shoots the size the game set',
   async () => {
     const { sizes, picture } = await shoot('resizes.tscn')

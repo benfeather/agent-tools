@@ -101,7 +101,8 @@ export async function askGrader<T>(
     )
     const text = await readFile(join(cwd, VERDICT_FILE), 'utf8').catch(() => undefined)
     const { stdout, stderr } = outcome.result
-    if ([text ?? '', stdout, stderr].some((each) => outcome.holdsSecret(each))) {
+    const texts = [text ?? '', stdout, stderr]
+    if (outcome.secretError || texts.some((each) => outcome.holdsSecret(each))) {
       const reason = 'the grader’s answer or output held its credential, so it is withheld'
       return { ...usageOf(outcome.transcript), value: null, unreadable: 'failed', reason }
     }

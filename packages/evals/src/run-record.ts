@@ -128,8 +128,8 @@ export interface RunRecord {
   /** Present on a run a signal cut off. Like a trigger run it is never graded, but it did cost something. */
   readonly interrupted?: true
   /**
-   * Present on a run one of whose files would have held a credential: the files. They were written
-   * empty, and the run failed, whatever its agent did.
+   * Present on a run that left a credential somewhere: the run's files that would have held it, files
+   * of its worktree, or an error. Its files were written empty, and it failed, whatever its agent did.
    */
   readonly withheld?: readonly string[]
 }

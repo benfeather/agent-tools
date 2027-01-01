@@ -1,8 +1,10 @@
 import { checkOnce, type Checking } from './check-run.ts'
 import { recordOf, type RunRequest, type Session } from './describe-run.ts'
+import { EvalsError } from './evals-error.ts'
 import { assertSawCondition } from './load-condition.ts'
 import { type Ending, endingOf, type Run, writeRun } from './run-record.ts'
-import { withoutSecret } from './secrets.ts'
+import { secretFileIn } from './scan-worktree.ts'
+import { errorHolds } from './secrets.ts'
 import { withheldIfSecret } from './withhold-run.ts'
 import { diffSince } from './worktree.ts'
 
@@ -16,61 +18,86 @@ export interface RecordedRun {
   readonly ending: Ending
 }
 
-/**
- * Writes a run's folder, and runs the fixture's checks and counts on a full run that left its work.
- *
- * @param request - What was run.
- * @param session - What its session showed.
- * @param context - What the checks reach, and the run's clone.
- * @returns The run folder, what it holds and how the run ended.
- * @throws EvalsError as {@link keepRun} does.
- */
-async function writeChecked(
-  request: RunRequest,
-  session: Session,
-  context: KeepContext & { readonly cwd: string },
-): Promise<RecordedRun> {
-  const { fixture, condition, runsDir, maxTurns } = request
-  const { transcript, activation, result, holdsSecret } = session.outcome
-  assertSawCondition(condition, transcript.visibleSkills)
-  const made: Run = {
-    record: recordOf(request, session),
-    activation,
-    transcript: result.stdout,
-    stderr: result.stderr,
-    diff: await diffSince(context.cwd, fixture.commit, context.exec),
-  }
-  const run = withheldIfSecret(made, holdsSecret)
-  const { record, diff } = run
-  const { registration, interrupted, withheld } = record
-  const dir = await writeRun(runsDir, run)
-  if (maxTurns === undefined && interrupted !== true && withheld === undefined) {
-    const change = { dir, diff, record, activation, checks: [] }
-    await checkOnce(fixture, change, { registration, context })
-  }
-  return { dir, run, ending: endingOf(record) }
+/** What a run is withheld for when an error held its credential. */
+const ERROR = 'an error'
+
+/** What a run left, and where it left a credential besides its own files. */
+interface Left {
+  readonly run: Run
+  readonly secretsIn: readonly string[]
 }
 
 /**
- * Keeps a run once its agent has ended: its folder, and what the fixture's checks find. Nothing
- * that holds a credential the agent was given is kept or thrown.
+ * Gathers what a run left.
+ *
+ * @param request - What was run.
+ * @param session - What its session showed.
+ * @param context - Commands, and the run's clone.
+ * @returns It, with an error that held a credential named in place of what couldn't be gathered.
+ * @throws EvalsError as {@link keepRun} does, and any other error that holds no credential.
+ */
+async function gather(
+  request: RunRequest,
+  session: Session,
+  context: KeepContext & { readonly cwd: string },
+): Promise<Left> {
+  const { fixture, condition } = request
+  const { transcript, activation, result, holdsSecret, secretError } = session.outcome
+  const record = recordOf(request, session)
+  const failed = {
+    run: { record, activation: [], transcript: '', stderr: '', diff: '' },
+    secretsIn: [ERROR],
+  }
+  if (secretError) return failed
+  try {
+    assertSawCondition(condition, transcript.visibleSkills)
+    const file = await secretFileIn(context.cwd, holdsSecret)
+    const diff = await diffSince(context.cwd, fixture.commit, context.exec)
+    return {
+      run: { record, activation, transcript: result.stdout, stderr: result.stderr, diff },
+      secretsIn: file === undefined ? [] : [file],
+    }
+  } catch (error) {
+    if (errorHolds(error, holdsSecret)) return failed
+    throw error
+  }
+}
+
+/**
+ * Keeps a run once its agent has ended: its folder, and what the fixture's checks and counts find on
+ * a full run that left its work. A run that left a credential anywhere is kept as a failed one,
+ * without what it left.
  *
  * @param request - What was run.
  * @param session - What its session showed.
  * @param context - What the checks reach, and the run's clone.
  * @returns The run folder, what it holds and how the run ended.
  * @throws EvalsError `stray-skills` or `missing-skills` when the agent saw others than its
- *   condition's, as git and `checkOnce` do, and `secret-found` in place of an error that holds a
- *   credential.
+ *   condition's, and as git and, once the run is recorded, `checkOnce` do.
  */
 export async function keepRun(
   request: RunRequest,
   session: Session,
   context: KeepContext & { readonly cwd: string },
 ): Promise<RecordedRun> {
-  try {
-    return await writeChecked(request, session, context)
-  } catch (error) {
-    throw withoutSecret(error, session.outcome.holdsSecret)
+  const { fixture, runsDir, maxTurns } = request
+  const left = await gather(request, session, context)
+  const { holdsSecret } = session.outcome
+  const run = withheldIfSecret(left.run, holdsSecret, left.secretsIn)
+  const { record, diff, activation } = run
+  const { registration, interrupted, withheld } = record
+  const dir = await writeRun(runsDir, run)
+  if (maxTurns === undefined && interrupted !== true && withheld === undefined) {
+    const change = { dir, diff, record, activation, checks: [] }
+    try {
+      await checkOnce(fixture, change, { registration, context })
+    } catch (error) {
+      if (!errorHolds(error, holdsSecret)) throw error
+      throw new EvalsError(
+        'secret-found',
+        'checking a run failed, and the error held its credential',
+      )
+    }
   }
+  return { dir, run, ending: endingOf(record) }
 }

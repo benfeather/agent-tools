@@ -1,7 +1,5 @@
 import { inspect } from 'node:util'
 
-import { EvalsError } from './evals-error.ts'
-
 /**
  * Tells whether a text holds one of a session's credentials. It is a function so that the values
  * stay in memory: nothing that prints or serialises one shows them.
@@ -23,8 +21,14 @@ function formsOf(value: string): string[] {
 }
 
 /**
- * Makes the test for a session's credentials. One that the agent encoded in some other way, or
- * printed in part, isn't found.
+ * White space, as it is or escaped inside JSON, however deep. An escape is only looked for from its
+ * first backslash, or a long run of them would take the square of its length.
+ */
+const SPACE = /\s+|(?<!\\)\\+[nrt]/gu
+
+/**
+ * Makes the test for a session's credentials, which finds one split by white space too. One that the
+ * agent encoded in some other way, split by anything else or printed in part isn't found.
  *
  * @param values - The credentials' values.
  * @returns The test.
@@ -33,21 +37,22 @@ export function secretTest(values: readonly string[]): HoldsSecret {
   const forms = values
     .filter((value) => value.length >= MIN_SECRET_CHARS)
     .flatMap((value) => formsOf(value))
-  return (text) => forms.some((form) => text.includes(form))
+  const joined = forms.map((form) => form.replaceAll(SPACE, ''))
+  return (text) => {
+    if (forms.length === 0) return false
+    if (forms.some((form) => text.includes(form))) return true
+    const unspaced = text.replaceAll(SPACE, '')
+    return joined.some((form) => unspaced.includes(form))
+  }
 }
 
 /**
- * Takes an error out of reach when it holds a credential, as one that quotes a CLI's output can.
+ * Tells whether an error holds a credential, as one that quotes a CLI's output can.
  *
  * @param error - What was thrown.
  * @param holdsSecret - The test for the session's credentials.
- * @returns The error, or one in its place that says only that it was withheld.
+ * @returns True when its message, its causes or its fields do.
  */
-export function withoutSecret(error: unknown, holdsSecret: HoldsSecret): unknown {
-  const shown = inspect(error, { depth: null, maxStringLength: null, maxArrayLength: null })
-  if (!holdsSecret(shown)) return error
-  return new EvalsError(
-    'secret-found',
-    'the run failed with an error that held its credential, so the error is withheld',
-  )
+export function errorHolds(error: unknown, holdsSecret: HoldsSecret): boolean {
+  return holdsSecret(inspect(error, { depth: null, maxStringLength: null, maxArrayLength: null }))
 }

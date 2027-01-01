@@ -57,6 +57,24 @@ describe('judge', () => {
     expect(verdict.reason).not.toContain(token)
   })
 
+  it('takes no verdict from a grader that fails with an error holding its credential', async () => {
+    const token = 'made-up-token-0123456789'
+    const grader: Harness = {
+      ...running('echo "$FAKE_TOKEN"'),
+      parseTranscript: (text) => {
+        throw new Error(text)
+      },
+    }
+    const parentEnv = { ...context.parentEnv, FAKE_TOKEN: token }
+    const verdict = await judge('input', grader, { ...context, parentEnv })
+    expect(verdict).toMatchObject({
+      better: null,
+      unreadable: 'failed',
+      reason: expect.stringContaining('held its credential') as unknown,
+    })
+    expect(verdict.reason).not.toContain(token)
+  })
+
   it('reads a verdict that ends the file after a stray prefix', async () => {
     const grader = fakeGrader(() => ({
       writes: '%s\n {"better": "A", "reason": "kept {braces}"}\n',

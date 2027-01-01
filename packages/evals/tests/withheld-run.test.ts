@@ -78,6 +78,23 @@ describe('a run whose agent reads its login', () => {
     ],
     ['logs it', 'echo "$token" >&2', 'stderr.log'],
     ['commits it', 'echo "$token" > notes; git add notes; git commit -qm notes', 'diff.patch'],
+    ['leaves it in a binary file', `printf '\\0%s' "$token" > notes`, 'worktree/notes'],
+    [
+      'leaves it in a file git ignores',
+      'mkdir out; echo out > .gitignore; echo "$token" > out/notes',
+      'worktree/out/notes',
+    ],
+    [
+      'leaves it in an ignored file nobody may read',
+      'echo notes > .gitignore; echo "$token" > notes; chmod 000 notes',
+      'worktree/notes',
+    ],
+    ['splits it across lines', 'echo "$token" | fold -w 15', 'transcript.jsonl'],
+    [
+      'splits it across the lines of a string in its transcript',
+      `printf '"%s"' "$(echo "$token" | fold -w 15 | sed 's/$/\\\\n/' | tr -d '\\n')"`,
+      'transcript.jsonl',
+    ],
   ])('is recorded as failed, without the token, when it %s', async (_, script, file) => {
     const fixture = await greetWith(work, {})
     const runsDir = join(work, 'runs')
@@ -87,7 +104,7 @@ describe('a run whose agent reads its login', () => {
       { harness: onLogin(script) },
       context(),
     )
-    expect(run.record.withheld).toEqual([file])
+    expect(run.record.withheld).toContain(file)
     expect(ending).toMatchObject({ ok: false, text: expect.stringContaining(file) as unknown })
     const text = await kept()
     expect(text).toContain(`"${file}"`)
@@ -128,14 +145,47 @@ describe('a run whose agent reads its login', () => {
     expect(ending.ok).toBe(true)
   })
 
-  it('throws no error that quotes it', async () => {
+  it('is recorded as failed when an error quotes it, without the error', async () => {
     const harness: Harness = {
       ...onLogin('echo "$token"'),
       parseTranscript: (text) => {
         throw new Error('unreadable', { cause: new Error(text) })
       },
     }
-    const run = runGreet(await greetWith(work, {}), join(work, 'runs'), { harness }, context())
+    const fixture = await greetWith(work, {})
+    const { run, ending } = await runGreet(fixture, join(work, 'runs'), { harness }, context())
+    expect(run.record.withheld).toEqual(['an error'])
+    expect(ending.ok).toBe(false)
+    expect(await kept()).not.toContain(TOKEN)
+  })
+
+  it('is recorded as failed when a skill it reports is named for it', async () => {
+    const script = onLogin('echo "$token"')
+    const harness: Harness = {
+      ...script,
+      parseTranscript: (text, root) => ({
+        ...script.parseTranscript(text, root),
+        visibleSkills: [text.trim()],
+      }),
+    }
+    const fixture = await greetWith(work, {})
+    const { run } = await runGreet(fixture, join(work, 'runs'), { harness }, context())
+    expect(run.record.withheld).toContain('an error')
+    expect(await kept()).not.toContain(TOKEN)
+  })
+
+  it('keeps its token out of the error when its checks fail with it', async () => {
+    const exec: typeof greetContext.exec = (command, options) => {
+      if (command.join(' ').includes('greet.sh Ada')) throw new Error(`no shell ${TOKEN}`)
+      return greetContext.exec(command, options)
+    }
+    const fixture = await greetWith(work, {})
+    const run = runGreet(
+      fixture,
+      join(work, 'runs'),
+      { harness: onLogin('true') },
+      { ...context(), exec },
+    )
     const error: unknown = await run.catch((thrown: unknown) => thrown)
     expect(error).toMatchObject({ reason: 'secret-found' })
     expect(Bun.inspect(error)).not.toContain(TOKEN)

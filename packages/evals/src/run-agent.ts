@@ -3,8 +3,8 @@ import { buildSandbox, type Sandbox, settleFiles } from './build-sandbox.ts'
 import { EVALS_VARS } from './evals-vars.ts'
 import type { ExecResult } from './exec.ts'
 import { skillsToLoad } from './list-skills.ts'
-import type { Seal } from './seal.ts'
-import { type HoldsSecret, withoutSecret } from './secrets.ts'
+import type { Seal, Sealing } from './seal.ts'
+import { errorHolds, type HoldsSecret } from './secrets.ts'
 import { sealAgent } from './seal-agent.ts'
 import {
   type AgentContext,
@@ -13,10 +13,16 @@ import {
   sessionFiles,
   startAgent,
 } from './start-agent.ts'
-import type { Transcript } from './transcript.ts'
+import { EMPTY_TRANSCRIPT, type Transcript } from './transcript.ts'
 
 /** How long an agent may run before it is killed and the run recorded as it stands. */
 export const AGENT_TIMEOUT_MS = 30 * 60 * 1000
+
+/** What a session showed that nothing is known of. */
+const { toolCalls: _, ...UNKNOWN } = EMPTY_TRANSCRIPT
+
+/** A command line. */
+type Command = Parameters<typeof startAgent>[1]
 
 /** What a session's process and transcript showed. */
 export interface AgentOutcome {
@@ -36,6 +42,8 @@ export interface AgentOutcome {
   readonly sealRefusal: string | null
   /** Tells whether a text holds a credential the agent was given. */
   readonly holdsSecret: HoldsSecret
+  /** Whether the session failed with an error that held a credential, so that the rest here is blank. */
+  readonly secretError: boolean
 }
 
 /** What a run reaches outside itself. */
@@ -49,18 +57,17 @@ export interface RunContext extends AgentContext {
  *
  * @param session - The session.
  * @param sandbox - Its HOME and environment.
- * @param context - Commands, clock and parent environment.
+ * @param context - Commands, clock and parent environment, and how the agent is sealed.
  * @returns What happened.
  * @throws EvalsError as {@link runAgent} does once the sandbox is built.
  */
 async function runIn(
   session: AgentSession,
   sandbox: Sandbox,
-  context: AgentContext,
+  context: AgentContext & { readonly sealing: Sealing; readonly command: Command },
 ): Promise<AgentOutcome> {
   const { harness, condition, request } = session
-  const command = harness.command(request)
-  const sealing = await sealAgent(session, sandbox, command[0], context.exec)
+  const { sealing, command } = context
   const exec = 'exec' in sealing ? sealing.exec : context.exec
   const listed = await skillsToLoad(session, sandbox.env, exec)
   const started = context.now().getTime()
@@ -92,6 +99,7 @@ async function runIn(
     interrupted: context.stop?.aborted === true,
     sealRefusal: 'refusal' in sealing ? sealing.refusal : null,
     holdsSecret: sandbox.holdsSecret,
+    secretError: false,
   }
 }
 
@@ -111,7 +119,7 @@ async function runIn(
  * settle probe or skills listing fails, or `stray-skills` or `missing-skills`, before the agent
  * starts, when its skills listing shows skills other than the condition's, or `no-turn-limit` or
  * `no-replay` when the session has a limit or a thread its harness can't take, or `not-sealed` when
- * it must be sealed and can't be, or `secret-found` in place of an error that holds its credential.
+ * it must be sealed and can't be. An error that holds the credential is an outcome too, without it.
  */
 export async function runAgent(
   session: AgentSession,
@@ -128,9 +136,25 @@ export async function runAgent(
     parentEnv: context.parentEnv,
     shell: { bin, vars: { [EVALS_VARS.worktree]: cwd } },
   })
+  const command = harness.command(session.request)
+  const sealing = await sealAgent(session, sandbox, command[0], context.exec)
+  const started = context.now().getTime()
   try {
-    return await runIn(session, sandbox, context)
+    return await runIn(session, sandbox, { ...context, sealing, command })
   } catch (error) {
-    throw withoutSecret(error, sandbox.holdsSecret)
+    if (!errorHolds(error, sandbox.holdsSecret)) throw error
+    return {
+      result: { exitCode: 1, stdout: '', stderr: '' },
+      durationMs: context.now().getTime() - started,
+      transcript: UNKNOWN,
+      activation: [],
+      stoppedAtLimit: false,
+      overshot: 0,
+      staged: sandbox.staged,
+      interrupted: context.stop?.aborted === true,
+      sealRefusal: 'refusal' in sealing ? sealing.refusal : null,
+      holdsSecret: sandbox.holdsSecret,
+      secretError: true,
+    }
   }
 }

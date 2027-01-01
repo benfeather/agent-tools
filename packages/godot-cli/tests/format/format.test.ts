@@ -204,6 +204,18 @@ it('format refuses a file holding conflict markers, leaving every file as it was
   expect(readFileSync(join(f.ws.root, 'b.md'), 'utf8')).toBe('# B\n\ntext   *x*\n')
 })
 
+it('format passes files oxfmt ignores, and still fails an unformatted one beside them', async () => {
+  const f = setup({
+    '.oxfmtrc.json': '{"ignorePatterns":["replay.json"]}',
+    'replay.json': '{"a":   1}\n',
+    'b.json': '{"b":   1}\n',
+  })
+  const ignored = await execute('format', { files: ['replay.json'], check: true }, f.ws.root)
+  expect(ignored.error).toBeNull()
+  const both = { files: ['replay.json', 'b.json'], check: true }
+  expect((await execute('format', both, f.ws.root)).error?.code).toBe('PROCESS_FAILED')
+})
+
 /**
  * A fixture whose GDScript formatter marks each file it formats, and whose check wants the mark.
  * @param files - The files.

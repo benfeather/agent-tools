@@ -60,9 +60,69 @@ withGodot(
           onlyTheirs: [],
           largest: [
             { track: expect.stringContaining('Hips') as unknown, max: 3, at: 1 },
-            // The two that match, but for the rounding of an angle between rotations.
-            { track: expect.stringContaining('LeftFoot') as unknown },
-            { track: expect.stringContaining('RightFoot') as unknown },
+            { track: expect.stringContaining('LeftFoot') as unknown, max: 0 },
+            { track: expect.stringContaining('RightFoot') as unknown, max: 0 },
+          ],
+        },
+      ],
+    })
+  },
+  testLimitMs,
+)
+
+type Quat = [number, number, number, number]
+
+// `q` turned on by `degrees` about its own X axis.
+const turned = ([x, y, z, w]: Quat, degrees: number): Quat => {
+  const s = Math.sin((degrees * Math.PI) / 360)
+  const c = Math.cos((degrees * Math.PI) / 360)
+  return [w * s + x * c, y * c + z * s, z * c - y * s, w * c - x * s]
+}
+const negated = (q: Quat) => q.map((v) => -v) as Quat
+
+// Tilted about every axis: the engine's `angle_to` between such a rotation and itself isn't 0.
+const from: Quat = [0.18257419, 0.36514837, 0.54772256, 0.73029674]
+const to: Quat = [-0.63960215, 0.21320072, -0.42640143, 0.60302269]
+
+const rotations = (tracks: Record<string, [Quat, Quat]>) =>
+  `[gd_resource type="Animation" format=3]\n\n[resource]\nlength = 1.0\n` +
+  Object.entries(tracks)
+    .map(
+      ([bone, [first, last]], i) =>
+        `tracks/${i}/type = "rotation_3d"\ntracks/${i}/path = NodePath("Skeleton3D:${bone}")\n` +
+        `tracks/${i}/keys = PackedFloat32Array(${[0, 1, ...first, 1, 1, ...last].join(', ')})\n`,
+    )
+    .join('')
+
+withGodot(
+  'scene clips --diff reports only real rotation changes, whatever the sign of the keys',
+  async () => {
+    const f = fixtures({
+      'project.godot': 'config_version=5\n',
+      'ours.tres': rotations({
+        Same: [from, to],
+        Flipped: [from, to],
+        Small: [from, to],
+        Half: [from, to],
+      }),
+      'theirs.tres': rotations({
+        Same: [from, to],
+        Flipped: [negated(from), negated(to)],
+        Small: [turned(from, 0.01), turned(to, 0.01)],
+        Half: [negated(turned(from, 180)), negated(turned(to, 180))],
+      }),
+    })
+    const input = { scene: 'ours.tres', diff: 'theirs.tres' }
+    const result = await execute('scene clips', input, f.ws.root)
+    expect(result.error).toBeNull()
+    expect(result.data).toMatchObject({
+      diff: [
+        {
+          largest: [
+            { track: expect.stringContaining('Half') as unknown, max: expect.closeTo(180, 2) },
+            { track: expect.stringContaining('Small') as unknown, max: expect.closeTo(0.01, 3) },
+            { max: 0 },
+            { max: 0 },
           ],
         },
       ],

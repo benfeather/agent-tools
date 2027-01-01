@@ -95,7 +95,8 @@ static func _largest(a: Animation, track: int, b: Animation, other: int) -> Dict
 				)
 			Animation.TYPE_ROTATION_3D:
 				change = rad_to_deg(
-					a.rotation_track_interpolate(track, time).angle_to(
+					_angle_between(
+						a.rotation_track_interpolate(track, time),
 						b.rotation_track_interpolate(other, time)
 					)
 				)
@@ -112,3 +113,11 @@ static func _largest(a: Animation, track: int, b: Animation, other: int) -> Dict
 		"at": snappedf(at, 0.001),
 		"keys": [a.track_get_key_count(track), b.track_get_key_count(other)],
 	}
+
+
+## The radians between two rotations. `Quaternion.angle_to` takes the arc cosine of a value near 1,
+## which single precision rounds to as much as 0.07 degrees between a rotation and itself.
+static func _angle_between(a: Quaternion, b: Quaternion) -> float:
+	# q and -q are one rotation: measure to whichever is nearer.
+	var apart := (a - (b if a.dot(b) >= 0.0 else -b)).length()
+	return 4.0 * asin(minf(apart / 2.0, 1.0))

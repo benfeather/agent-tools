@@ -62,7 +62,7 @@ export interface Fixture {
   /** The fixture's stub tools folder, or undefined when it ships none. */
   readonly bin: string | undefined
   readonly checks: readonly Check[]
-  /** A digest of each file in the checks folder that git doesn't ignore, by path relative to it. */
+  /** A digest of each file in the checks folder or behind its links that git doesn't ignore, by path relative to it. */
   readonly checkFiles: Readonly<Record<string, string>>
   /** The behaviours counted in each run, apart from its score; often none. */
   readonly counts: readonly BehaviourCount[]
@@ -107,7 +107,7 @@ const SCHEMA = z
   })
 
 /**
- * Digests a fixture's check scripts: with links and executable bits where its keep rule says who
+ * Digests a fixture's check scripts: with their executable bits where its keep rule says who
  * decides, and without in an older fixture, whose registration they would change.
  *
  * @param root - The fixture folder.

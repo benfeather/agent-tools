@@ -1,10 +1,10 @@
-import { mkdtemp, rm } from 'node:fs/promises'
+import { mkdir, mkdtemp, rm, symlink } from 'node:fs/promises'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 
 import { afterAll, beforeAll, describe, expect, it } from 'vitest'
 
-import { digestFiles } from '../src/check-files.ts'
+import { digestFiles, digestScripts } from '../src/check-files.ts'
 import { type Exec, spawnExec } from '../src/exec.ts'
 import { makeRepo, writeFiles } from './git-repo.ts'
 
@@ -66,5 +66,26 @@ describe('digestFiles', () => {
     const before = await digestFiles(checks, spawnExec)
     await writeFiles(join(checks, '..'), CACHE)
     expect(await digestFiles(checks, spawnExec)).not.toEqual(before)
+  })
+})
+
+describe.each([
+  ['digestFiles', digestFiles],
+  ['digestScripts', digestScripts],
+])('%s, through a link to a folder outside the fixture', (name, digest) => {
+  it('counts each script there, and not the cache running one leaves', async () => {
+    const root = join(work, `shared-${name}`)
+    await makeRepo(root, { '.gitignore': '__pycache__/\n', 'shared/run.py': 'import rules\n' })
+    const checks = join(root, 'fixture', 'checks')
+    await mkdir(checks, { recursive: true })
+    await symlink('../../shared', join(checks, 'shared'))
+    const before = await digest(checks, spawnExec)
+    await writeFiles(root, { 'shared/__pycache__/rules.cpython-313.pyc': 'bytecode' })
+    expect(await digest(checks, spawnExec)).toEqual(before)
+    await writeFiles(root, { 'shared/rules.py': 'LIMIT = 2\n' })
+    expect(Object.keys(await digest(checks, spawnExec))).toEqual([
+      'shared/rules.py',
+      'shared/run.py',
+    ])
   })
 })

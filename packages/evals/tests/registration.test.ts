@@ -1,4 +1,4 @@
-import { cp, mkdir, mkdtemp, rm, writeFile } from 'node:fs/promises'
+import { cp, mkdir, mkdtemp, rm, symlink, writeFile } from 'node:fs/promises'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 
@@ -27,6 +27,8 @@ async function registeredCopy(): Promise<{ fixtureDir: string; runsDir: string }
   await cp(join(TASKS, 'synthetic-greet'), fixtureDir, { recursive: true })
   await mkdir(join(fixtureDir, 'checks'))
   await writeFile(join(fixtureDir, 'checks', 'greets.sh'), 'sh greet.sh | grep -q Hello\n')
+  await writeFile(join(fixtureDir, '..', 'shared.sh'), 'sh greet.sh | grep -q Ada\n')
+  await symlink('../../shared.sh', join(fixtureDir, 'checks', 'shared.sh'))
   const { condition } = await loadGreet()
   const fixture = await loadFixture(fixtureDir, context.exec)
   await runFixture(
@@ -61,10 +63,15 @@ describe('pre-registration', () => {
     ['its prompt changed', 'prompt.md'],
     ['a script in its checks folder changed', 'checks/greets.sh'],
     ['a script was added to its checks folder', 'checks/nested/new.sh'],
+    ['a script outside it that its checks folder links changed', '../shared.sh'],
   ])('refuses a fixture when %s after its first run', async (_, file) => {
     const { runsDir } = registered!
-    const fixtureDir = join(work, file.replaceAll('/', '-'), 'synthetic-greet')
-    await cp(registered!.fixtureDir, fixtureDir, { recursive: true })
+    const parent = join(work, file.replaceAll('/', '-'))
+    const fixtureDir = join(parent, 'synthetic-greet')
+    await cp(join(registered!.fixtureDir, '..'), parent, {
+      recursive: true,
+      verbatimSymlinks: true,
+    })
     await mkdir(join(fixtureDir, file, '..'), { recursive: true })
     await writeFile(join(fixtureDir, file), 'exit 0\n')
     await expect(

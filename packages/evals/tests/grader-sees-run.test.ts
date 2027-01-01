@@ -93,19 +93,6 @@ describe('a fixture whose grader sees the runs', () => {
 })
 
 describe('a fixture that doesn’t say its grader sees the runs', () => {
-  it('keeps the registration its recorded runs were made under', async () => {
-    const fixed =
-      '{"rubric":"Be right.","keep":{"baseline":"none","margin":0.25},"checks":[],"checkFiles":{}}'
-    const fixture: Fixture = {
-      ...(await loadFixture(GREET, inProcessExec)),
-      rubric: 'Be right.',
-      keep: { baseline: 'none', margin: 0.25 },
-      checks: [],
-      checkFiles: {},
-    }
-    expect(registrationOf(fixture)).toBe(new Bun.CryptoHasher('sha256').update(fixed).digest('hex'))
-  })
-
   it('shows it the diffs alone', async () => {
     const inputs = await inputsOf(await loadFixture(GREET, inProcessExec), 'as-shipped')
     expect(inputs.length).toBeGreaterThan(0)

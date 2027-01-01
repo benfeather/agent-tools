@@ -1,6 +1,6 @@
-import { mkdir, mkdtemp, readFile, rm, stat, writeFile } from 'node:fs/promises'
+import { mkdir, mkdtemp, readdir, rm, writeFile } from 'node:fs/promises'
 import { tmpdir } from 'node:os'
-import { dirname, join } from 'node:path'
+import { join } from 'node:path'
 
 import { afterEach, describe, expect, it } from 'vitest'
 
@@ -16,7 +16,7 @@ describe('buildSandbox for grok on a login', () => {
     await rm(root, { recursive: true, force: true })
   })
 
-  it('gives a login of its own that Grok can’t renew, and leaves the parent’s as it was', async () => {
+  it('gives a login Grok can’t renew, in no file', async () => {
     root = await mkdtemp(join(tmpdir(), 'evals-grok-'))
     const parentFile = join(root, 'parent', 'auth.json')
     const login = { key: 'access', expires_at: '2027-03-01', coding_data_retention_opt_out: true }
@@ -31,13 +31,8 @@ describe('buildSandbox for grok on a login', () => {
       parentEnv: { PATH: '/usr/bin', GROK_HOME: join(root, 'parent') },
       shell: { bin: undefined, vars: {} },
     })
-    const ownFile = join(env['GROK_HOME'] ?? '', 'auth.json')
-    expect(JSON.parse(await readFile(ownFile, 'utf8'))).toEqual({ server: login })
-    expect((await stat(ownFile)).mode & 0o777).toBe(0o600)
-    expect((await stat(dirname(ownFile))).mode & 0o777).toBe(0o700)
-    expect((await stat(join(root, 'home'))).mode & 0o777).toBe(0o700)
-    await writeFile(ownFile, 'rewritten')
-    expect(await readFile(parentFile, 'utf8')).toBe(parentLogin)
+    expect(JSON.parse(env['GROK_AUTH'] ?? '')).toEqual(login)
+    expect(await readdir(env['GROK_HOME'] ?? '')).not.toContain('auth.json')
     expect(usesLogin).toBe(false)
   })
 
@@ -45,5 +40,10 @@ describe('buildSandbox for grok on a login', () => {
     const read = (): unknown => withoutRefreshToken('{"server": made-up-access-token}')
     expect(read).toThrow(expect.objectContaining({ reason: 'no-credential' }))
     expect(read).not.toThrow(/made-up/u)
+  })
+
+  it('refuses a file of two logins, which one variable can’t hold', () => {
+    const read = (): unknown => withoutRefreshToken('{"one": {"key": "a"}, "two": {"key": "b"}}')
+    expect(read).toThrow(expect.objectContaining({ reason: 'no-credential' }))
   })
 })

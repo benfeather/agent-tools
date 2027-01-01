@@ -1,8 +1,7 @@
-import type { Dirent } from 'node:fs'
 import { readdir, stat } from 'node:fs/promises'
-import { join, relative } from 'node:path'
+import { join } from 'node:path'
 
-import { digestFile, digestTree } from './digest-tree.ts'
+import { digestFile } from './digest-tree.ts'
 import { EvalsError } from './evals-error.ts'
 import type { Exec } from './exec.ts'
 
@@ -63,65 +62,98 @@ async function gitIgnored(
 }
 
 /**
- * Lists what a folder holds at any depth, less what git ignores.
+ * Lists the files and links under a folder, at any depth, without following a link. Bun's recursive
+ * `readdir` does follow one to a folder, and git refuses a path beyond a link.
  *
  * @param dir - The folder.
- * @param exec - Runs git.
- * @param counts - Says which entries count.
- * @returns Their paths relative to the folder, in order.
+ * @returns Their paths relative to the folder.
  */
-async function pathsIn(
-  dir: string,
-  exec: Exec,
-  counts: (entry: Dirent) => boolean,
-): Promise<string[]> {
-  const entries = await readdir(dir, { recursive: true, withFileTypes: true })
-  const found = entries
-    .filter((entry) => counts(entry))
-    .map((entry) => relative(dir, join(entry.parentPath, entry.name)))
-  const ignored = await gitIgnored(dir, found, exec)
-  return found.filter((path) => !ignored.has(path)).toSorted()
+async function entriesIn(dir: string): Promise<string[]> {
+  const entries = await readdir(dir, { withFileTypes: true })
+  const found = await Promise.all(
+    entries.map(async (entry) => {
+      if (entry.isDirectory()) {
+        return (await entriesIn(join(dir, entry.name))).map((path) => join(entry.name, path))
+      }
+      return entry.isFile() || entry.isSymbolicLink() ? [entry.name] : []
+    }),
+  )
+  return found.flat()
 }
 
 /**
- * Digests every file under a folder, at any depth, but links and those git ignores. Fixtures without
- * a `by` in their keep rule are registered under this one.
+ * Lists the files a folder's scripts can run: those under it, and those its links lead to wherever
+ * they are, less what git ignores. A linked folder's own repo says what is ignored in it.
+ *
+ * @param dir - The folder.
+ * @param exec - Runs git.
+ * @returns Their paths relative to the folder, through its links.
+ * @throws EvalsError `command-failed` when git can't tell which files it ignores.
+ */
+async function filesIn(dir: string, exec: Exec): Promise<string[]> {
+  const entries = await entriesIn(dir)
+  const ignored = await gitIgnored(dir, entries, exec)
+  const found = await Promise.all(
+    entries
+      .filter((path) => !ignored.has(path))
+      .map(async (path) => {
+        const from = join(dir, path)
+        if (!(await isDir(from))) return [path]
+        return (await filesIn(from, exec)).map((inner) => join(path, inner))
+      }),
+  )
+  return found.flat()
+}
+
+/**
+ * Digests each file a folder's scripts can run.
+ *
+ * @param dir - The folder; a missing one holds no files.
+ * @param exec - Runs git.
+ * @param digest - Digests one file, by its full path.
+ * @returns The digests, by path relative to the folder, in path order.
+ * @throws EvalsError `command-failed` when git can't tell which files it ignores.
+ */
+async function digestEach(
+  dir: string,
+  exec: Exec,
+  digest: (file: string) => Promise<string>,
+): Promise<Record<string, string>> {
+  if (!(await isDir(dir))) return {}
+  const files = (await filesIn(dir, exec)).toSorted()
+  const digests = await Promise.all(
+    files.map(async (file) => [file, await digest(join(dir, file))] as const),
+  )
+  return Object.fromEntries(digests)
+}
+
+/**
+ * Digests what a fixture's checks can run: every file under a folder or behind its links, but those
+ * git ignores. Fixtures without a `by` in their keep rule are registered under this one.
  *
  * @param dir - The folder; a missing one holds no files.
  * @param exec - Runs git.
  * @returns Each file's SHA-256 hex digest, by path relative to the folder, in path order.
  * @throws EvalsError `command-failed` when git can't tell which files it ignores.
  */
-export async function digestFiles(dir: string, exec: Exec): Promise<Record<string, string>> {
-  if (!(await isDir(dir))) return {}
-  const files = await pathsIn(dir, exec, (entry) => entry.isFile())
-  const digests = await Promise.all(
-    files.map(async (file) => [file, await digestFile(join(dir, file))] as const),
-  )
-  return Object.fromEntries(digests)
+export function digestFiles(dir: string, exec: Exec): Promise<Record<string, string>> {
+  return digestEach(dir, exec, digestFile)
 }
 
 /**
- * Digests what a case's checks can run: every file under a folder but those git ignores, with
- * whether it is executable, and what each link leads to.
+ * Digests what a case's checks can run: the files `digestFiles` does, each with whether it is
+ * executable.
  *
  * @param dir - The folder; a missing one holds no files.
  * @param exec - Runs git.
- * @returns Each file's digest, by path relative to the folder.
+ * @returns Each file's digest, by path relative to the folder, in path order.
  * @throws EvalsError `command-failed` when git can't tell which files it ignores.
  */
-export async function digestScripts(dir: string, exec: Exec): Promise<Record<string, string>> {
-  if (!(await isDir(dir))) return {}
-  const paths = await pathsIn(dir, exec, (entry) => entry.isFile() || entry.isSymbolicLink())
-  const digests = await Promise.all(
-    paths.map(async (path): Promise<[path: string, digest: string][]> => {
-      const from = join(dir, path)
-      if (await isDir(from)) return digestTree(from, path)
-      const { mode } = await stat(from)
-      // Only whether it runs, as git keeps it: the rest of a mode is the machine's.
-      const runs = (mode & 0o100) === 0 ? 'file' : 'executable'
-      return [[path, `${runs} ${await digestFile(from)}`]]
-    }),
-  )
-  return Object.fromEntries(digests.flat())
+export function digestScripts(dir: string, exec: Exec): Promise<Record<string, string>> {
+  return digestEach(dir, exec, async (file) => {
+    const { mode } = await stat(file)
+    // Only whether it runs, as git keeps it: the rest of a mode is the machine's.
+    const runs = (mode & 0o100) === 0 ? 'file' : 'executable'
+    return `${runs} ${await digestFile(file)}`
+  })
 }

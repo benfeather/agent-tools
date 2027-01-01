@@ -1,4 +1,5 @@
 // The numbers private X displays are claimed by, in a folder of the test's own.
+import { once } from 'node:events'
 import {
   chmodSync,
   existsSync,
@@ -8,12 +9,13 @@ import {
   rmSync,
   writeFileSync,
 } from 'node:fs'
+import { createServer } from 'node:net'
 import { join } from 'node:path'
 
 import { afterEach, expect, it } from 'vitest'
 
 import { displayNumbers } from '../../src/engine/x-display.ts'
-import { scratch } from '../support/fixtures.ts'
+import { scratch, withProcfs } from '../support/fixtures.ts'
 
 const cleanup: string[] = []
 afterEach(() => {
@@ -41,17 +43,34 @@ it('claims a number nobody has, and takes it again once it is released', () => {
   const second = numbers.claim()
   expect(second).not.toBe(first)
   writeFileSync(join(sockets, `X${first}`), '')
-  numbers.release(first)
+  numbers.release(first, process.pid)
   expect(numbers.claim()).toBe(first)
 })
 
 it('passes over a display whose server took no lock, as Xvfb -displayfd takes none', () => {
   const { sockets, numbers } = machine()
   const free = numbers.claim()
-  numbers.release(free)
+  numbers.release(free, process.pid)
   writeFileSync(join(sockets, `X${free}`), '')
   expect(numbers.claim()).not.toBe(free)
 })
+
+withProcfs(
+  'passes over a number whose server has neither file here, as one with a /tmp of its own',
+  async () => {
+    const { sockets, numbers } = machine()
+    const free = numbers.claim()
+    numbers.release(free, process.pid)
+    const server = createServer()
+    server.listen(`\0${join(sockets, `X${free}`)}`)
+    await once(server, 'listening')
+    try {
+      expect(numbers.claim()).not.toBe(free)
+    } finally {
+      server.close()
+    }
+  },
+)
 
 it("a claim's lock names its server as X's other servers read it, until it is released", () => {
   const { tmp, numbers } = machine()
@@ -62,7 +81,7 @@ it("a claim's lock names its server as X's other servers read it, until it is re
   expect(readFileSync(lock, 'utf8')).toBe('      4321\n')
   expect(numbers.holds(number, 4321)).toBe(true)
   expect(numbers.holds(number, 1234)).toBe(false)
-  numbers.release(number)
+  numbers.release(number, 4321)
   expect(numbers.holds(number, 4321)).toBe(false)
   expect(existsSync(lock)).toBe(false)
 })

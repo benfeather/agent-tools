@@ -37,11 +37,10 @@ async function plainEnv(
   return { ...keptVars(parentEnv, []), HOME: home }
 }
 
-/** What a case's checks may read of a run: not `run.json` or `activation.json`, which name its condition. */
-const UNNAMED_FILES = [RUN_FILES.transcript, RUN_FILES.stderr, RUN_FILES.diff]
-
 /**
- * Copies what a run left into a folder whose path doesn't say which condition it was.
+ * Copies a run's diff into a folder whose path doesn't say which condition it was. The rest of the
+ * run folder stays out: its records name the condition, and its transcript and stderr differ by
+ * harness, where a case's checks read the account instead.
  *
  * @param dir - The run folder.
  * @param work - Where the copy goes.
@@ -50,19 +49,16 @@ const UNNAMED_FILES = [RUN_FILES.transcript, RUN_FILES.stderr, RUN_FILES.diff]
 async function unnamedRun(dir: string, work: string): Promise<string> {
   const copy = join(work, 'run')
   await mkdir(copy)
-  await Promise.all(
-    UNNAMED_FILES.map((file) =>
-      copyFile(join(dir, file), join(copy, file)).catch((error: unknown) => {
-        passOver(error, 'ENOENT')
-      }),
-    ),
-  )
+  await copyFile(join(dir, RUN_FILES.diff), join(copy, RUN_FILES.diff)).catch((error: unknown) => {
+    passOver(error, 'ENOENT')
+  })
   return copy
 }
 
 /**
  * Builds what a fixture's checks inherit, and where they find the run. A case, whose keep rule says
- * who decides, shows them neither the parent's credentials nor a path that names the condition.
+ * who decides, shows them neither the parent's credentials nor anything that names the condition or
+ * differs by harness.
  *
  * @param fixture - The fixture.
  * @param dir - The run folder.

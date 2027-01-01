@@ -627,6 +627,55 @@ def test_bake(out):
     )
 
 
+def test_bake_ao(out):
+    """Bakes AO from a high left renderable, which must not darken it; then inside an open shell,
+    which must be named in a warning, and a closed one, whose error must name it."""
+    import bmesh
+    from blendkit import bake, materials, scene, uv
+
+    scene.reset()
+    paint = materials.principled("paint", "#888888")
+    high = sphere("high", 64, 32, paint)
+    low = sphere("ball", 12, 6, paint)
+    uv.unwrap(low, 128)
+
+    def bake_ao():
+        report = bake.bake(
+            high, low, out, "ao_ball", 128, ("ao",), cage=0.05, orm=False, ao_samples=8
+        )
+        return report["stats"]["ao"]["mean"][0], report["warnings"]
+
+    clean, warnings = bake_ao()
+    assert clean > 0.9, "a renderable high darkened its own bake: mean %s" % clean
+    assert not warnings, "a clean bake warned: %s" % warnings
+    assert not high.hide_render, "the bake left the high hidden"
+
+    shell = sphere("shell", 32, 16, paint)
+    shell.scale = (1.2,) * 3
+    shell.location.z = -0.1
+    hidden = scene.working_copy(shell, "hidden_shell")
+    hidden.hide_render = True
+    sphere("neighbour", 12, 6, paint).location.x = 3.0
+    try:
+        bake_ao()
+    except RuntimeError as error:
+        assert "overlapping it: shell." in str(error), "the error says: %s" % error
+    else:
+        raise AssertionError("a bake inside a closed shell passed")
+    assert not high.hide_render, "the failed bake left the high hidden"
+
+    def open_top(bm):
+        top = [f for f in bm.faces if f.calc_center_median().z > 0.9]
+        bmesh.ops.delete(bm, geom=top, context="FACES")
+
+    _edit(shell, open_top)
+    covered, warnings = bake_ao()
+    assert len(warnings) == 1 and "overlapping it: shell." in warnings[0], (
+        "covered to a mean of %s, it warned: %s" % (covered, warnings)
+    )
+    return "mean %s beside its high, %s in a shell" % (clean, covered)
+
+
 def _gltf_groups():
     """The open file's node groups by name, and the glTF Material Output group's socket names."""
     import bpy
@@ -1278,6 +1327,7 @@ def main():
     tests += [("break: " + b[0], make_break(*b)) for b in breaks()]
     tests += [("defect: " + d[0], make_defect(*d)) for d in defect_breaks()]
     tests += [
+        ("bake ao", lambda: test_bake_ao(out)),
         ("bake", lambda: test_bake(out)),
         ("export + re-import", lambda: test_export(out)),
         ("export over an imported model", lambda: test_rebuild(out)),

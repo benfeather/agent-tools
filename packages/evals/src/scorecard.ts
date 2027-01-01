@@ -58,8 +58,12 @@ export interface ConditionSummary {
   /** Median turns of the runs whose count is known, or null when none is. */
   readonly medianTurns: number | null
   readonly unknownTurns: number
-  /** Median input tokens, cached or not, and median output tokens. */
-  readonly medianTokens: { readonly input: number; readonly output: number }
+  /**
+   * Median input tokens, cached or not, and median output tokens, of the runs whose counts are
+   * known, or null when none is.
+   */
+  readonly medianTokens: { readonly input: number; readonly output: number } | null
+  readonly unknownTokens: number
   /** Median cost in dollars, or null when the harness didn't report every run's. */
   readonly medianCostUsd: number | null
   /** What its runs and their asked checks cost together. */
@@ -224,6 +228,7 @@ export function summarise(
     const withSkills = group.filter(({ run }) => run.record.skills.length > 0)
     const known = withSkills.filter(({ run }) => run.activated !== null)
     const turns = records.flatMap((record) => record.turns ?? [])
+    const tokens = records.flatMap((record) => record.tokens ?? [])
     return {
       condition,
       runs: group.length,
@@ -239,12 +244,16 @@ export function summarise(
       checks: group.map(({ run, checks }) => ({ run: run.id, results: checks })),
       medianTurns: turns.length === 0 ? null : median(turns),
       unknownTurns: records.length - turns.length,
-      medianTokens: {
-        input: median(
-          records.map(({ tokens }) => tokens.input + tokens.cacheRead + tokens.cacheWrite),
-        ),
-        output: median(records.map(({ tokens }) => tokens.output)),
-      },
+      medianTokens:
+        tokens.length === 0
+          ? null
+          : {
+              input: median(
+                tokens.map(({ input, cacheRead, cacheWrite }) => input + cacheRead + cacheWrite),
+              ),
+              output: median(tokens.map(({ output }) => output)),
+            },
+      unknownTokens: records.length - tokens.length,
       medianCostUsd: medianCost(records.map(({ costUsd }) => costUsd)),
       cost: costOf(group),
       medianProductWords: medianProductWords(group.map(({ run }) => run.diff)),

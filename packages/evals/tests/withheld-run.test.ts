@@ -30,10 +30,10 @@ afterEach(async () => {
 })
 
 /** Reads the token from the login the agent was given, as `$token`. */
-const READS = 'token=$(grep -o "made-up.access[^\\"]*" "$FAKE_HOME/auth.json")'
+const READS = 'token=$(printf %s "$GROK_AUTH" | grep -o "made-up.access[^\\"]*")'
 
 /**
- * A harness on a copy of a Grok login, whose agent is a script.
+ * A harness that gives a Grok login in a variable, as Grok's does, but doesn't hide it, whose agent is a script.
  *
  * @param script - What the agent does once it has read the token.
  * @returns The harness.

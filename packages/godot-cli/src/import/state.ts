@@ -18,10 +18,14 @@ import { lfsPointers } from '../setup/state.ts'
 import { classCacheDrift, driftNames, type ClassDrift } from './class-cache.ts'
 import { cacheEntry, destinations, md5 } from './import-output.ts'
 import {
-  changedPostImportScripts,
-  editorPostImportFix,
+  editorDependencyFix,
+  namedChanges,
+  scriptChanges,
+  staleDependencies,
+  type DependencyChange,
+  type NamedChanges,
   type ScriptChange,
-} from './post-import-scripts.ts'
+} from './import-dependencies.ts'
 
 /** Godot's file index, including the version of its format. */
 export const fileIndexPath = '.godot/editor/filesystem_cache10'
@@ -233,31 +237,32 @@ export function staleImports(
 }
 
 /**
- * What the import cache is out of step with: its class cache drift, by class, the post-import
- * scripts changed since its import, and the stale assets, each changed script's sources among
- * them.
+ * What the import cache is out of step with: its class cache drift, by class, the files its
+ * imports depend on that changed since (the post-import scripts again in `scripts`), and the stale
+ * assets, each changed file's sources among them.
  */
 export interface ImportDrift {
   readonly classDrift: ClassDrift | null
   readonly classes: readonly string[]
+  readonly dependencies: readonly DependencyChange[]
   readonly scripts: readonly ScriptChange[]
   readonly assets: readonly string[]
 }
 
 /**
- * The stale assets with every source of a changed post-import script added, once each.
+ * The stale assets with every source of a changed dependency added, once each.
  * @param stale - The stale.
- * @param scripts - The scripts.
- * @returns The stale assets with every source of a changed post-import script added, once each.
+ * @param changes - The changed files.
+ * @returns The stale assets with every source of a changed dependency added, once each.
  */
-export const withScriptSources = (
+export const withDependents = (
   stale: readonly string[],
-  scripts: readonly ScriptChange[],
-): string[] => [...new Set([...stale, ...scripts.flatMap(({ sources }) => sources)])]
+  changes: readonly DependencyChange[],
+): string[] => [...new Set([...stale, ...changes.flatMap(({ sources }) => sources)])]
 
 /**
- * The class cache's drift (classCacheDrift), the changed post-import scripts
- * (changedPostImportScripts) and the stale assets (staleImports, given a staged tree's `vouched`)
+ * The class cache's drift (classCacheDrift), the changed files imports depend on
+ * (staleDependencies) and the stale assets (staleImports, given a staged tree's `vouched`)
  * in one scan.
  * @param ws - The checkout.
  * @param vouched - The vouched.
@@ -269,12 +274,13 @@ export function importCacheDrift(
 ): ImportDrift {
   const paths = files(ws)
   const classDrift = classCacheDrift(ws, paths)
-  const scripts = changedPostImportScripts(ws, paths)
+  const dependencies = staleDependencies(ws, paths)
   return {
     classDrift,
     classes: classDrift ? driftNames(classDrift) : [],
-    scripts,
-    assets: withScriptSources(staleImports(ws, { vouched, paths }), scripts),
+    dependencies,
+    scripts: scriptChanges(dependencies),
+    assets: withDependents(staleImports(ws, { vouched, paths }), dependencies),
   }
 }
 
@@ -284,18 +290,17 @@ const pathsInReport = 20
 /** Whether Godot can load the checkout as it stands, and if not, what it lacks and the fix. */
 export type ImportReadiness =
   | { readonly ready: true }
-  | {
+  | (NamedChanges & {
       readonly ready: false
       readonly lfsPointers?: readonly string[]
       readonly staleAssets?: readonly string[]
-      readonly postImportScripts?: readonly string[]
       readonly next: string
-    }
+    })
 
 /**
  * What doctor reports of the import cache: the LFS files still pointers, no cache at all, or the
- * assets changed since their import (staleImports) or whose post-import script changed since
- * (changedPostImportScripts), each with the command that readies it.
+ * assets changed since their import (staleImports) or whose post-import script or shader include
+ * changed since (staleDependencies), each with the command that readies it.
  * @param ws - The checkout.
  * @returns What doctor reports of the import cache.
  */
@@ -310,16 +315,16 @@ export function importReadiness(ws: Workspace): ImportReadiness {
   if (!existsSync(join(ws.root, '.godot')))
     return { ready: false, next: 'Run godot-cli setup: the checkout has no import cache.' }
   const paths = files(ws)
-  const scripts = changedPostImportScripts(ws, paths)
-  const stale = withScriptSources(staleImports(ws, { paths }), scripts)
+  const dependencies = staleDependencies(ws, paths)
+  const stale = withDependents(staleImports(ws, { paths }), dependencies)
   if (stale.length === 0) return { ready: true }
   return {
     ready: false,
     staleAssets: stale.slice(0, pathsInReport),
-    ...(scripts.length > 0 ? { postImportScripts: scripts.map(({ script }) => script) } : {}),
+    ...namedChanges(dependencies),
     next:
-      scripts.length > 0
-        ? `Run godot-cli import; scenario run, test and engine run import them first. With an editor open: ${editorPostImportFix}`
+      dependencies.length > 0
+        ? `Run godot-cli import; scenario run, test and engine run import them first. With an editor open: ${editorDependencyFix}`
         : 'Run godot-cli import (godot-cli editor refresh with an editor open); scenario run, test and engine run import them first.',
   }
 }

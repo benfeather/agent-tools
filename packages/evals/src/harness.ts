@@ -83,7 +83,8 @@ export interface SessionProgress {
   readonly calls: number
   /** Whether the last answer asked for tools and each has returned, so another call comes next. */
   readonly callsAgain: boolean
-  readonly tokens: Tokens
+  /** Null when no call's usage is logged. */
+  readonly tokens: Tokens | null
 }
 
 /** What makes a CLI refuse every tool of a model call past the last it may make. */
@@ -151,8 +152,8 @@ export interface ThreadReplay {
 
 /** A login a CLI can use but never renew. */
 export interface UnrenewableLogin {
-  /** What its file holds. */
-  readonly text: string
+  /** The variables that sign the CLI in, with no login file. */
+  readonly env: Readonly<Record<string, string>>
   /** The values in the parent's login that nothing kept may hold: whoever reads one could use it. */
   readonly secrets: readonly string[]
 }
@@ -178,8 +179,9 @@ export interface Harness {
    */
   readonly loginFile?: string
   /**
-   * Turns the login file into one a CLI can use but never renew. A harness with it gets that as a
-   * file of its own rather than the link, so its runs can be sealed. The agent can still read it.
+   * Turns the login file into variables that sign the CLI in but can't renew the login. A harness
+   * with it gets those rather than the link, so its runs can be sealed. Its CLI must keep them from
+   * the agent: out of what commands inherit, and out of reach through `/proc`.
    *
    * @param text - What the parent's login file holds.
    */

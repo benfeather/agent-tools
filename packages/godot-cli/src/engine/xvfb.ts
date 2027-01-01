@@ -1,3 +1,5 @@
+import { randomInt } from 'node:crypto'
+
 import { ToolError } from '@agent-tools/engine-runtime'
 
 import type { DisplayServer } from './display-server.ts'
@@ -55,8 +57,49 @@ export function startXvfb<T extends Readonly<{ pid: number }>>(
  * @param stopped - Its process and command, as startXvfb's `start` had them.
  */
 export function releaseXvfb(stopped: Readonly<{ pid: number; command: readonly string[] }>): void {
-  const number = Number(stopped.command[1]?.slice(1))
-  if (machineDisplays.holds(number, stopped.pid)) machineDisplays.release(number)
+  machineDisplays.release(Number(stopped.command[1]?.slice(1)), stopped.pid)
+}
+
+/** How many numbers a run tries: each past the first was taken between its claim and its bind. */
+const numbersTried = 5
+
+/**
+ * How far past a taken number the next try may start. Runs that each have a /tmp of their own, as
+ * sealed ones do, see no lock of each other's: started at once, they claim the same number, and
+ * stepping by one would keep them together until their tries ran out.
+ */
+const longestStep = 64
+
+/** What Xvfb says on stderr when another server has its number, and for no other failure. */
+const numberTaken = /server already running/u
+
+/**
+ * An Xvfb on the first free number from `from` up, or a later one when that proves taken.
+ * @param env - The environment it runs under.
+ * @param tries - How many numbers it may try.
+ * @param from - The lowest number to claim; the lowest of all unless given.
+ * @returns A private X11 display.
+ */
+function xvfbFrom(env: Environment, tries: number, from?: number): DisplayServer {
+  const number = machineDisplays.claim(from)
+  let holder = process.pid
+  return {
+    name: 'Xvfb',
+    command: xvfbCommand(number),
+    env,
+    started: (pid) => {
+      machineDisplays.hold(number, pid)
+      holder = pid
+    },
+    next: (stderr) =>
+      tries > 1 && numberTaken.test(stderr)
+        ? xvfbFrom(env, tries - 1, number + randomInt(1, longestStep + 1))
+        : undefined,
+    client: (ready) => ({ DISPLAY: `:${ready}`, WAYLAND_DISPLAY: undefined }),
+    close: () => {
+      machineDisplays.release(number, holder)
+    },
+  }
 }
 
 /**
@@ -66,17 +109,5 @@ export function releaseXvfb(stopped: Readonly<{ pid: number; command: readonly s
  */
 export function xvfbServer(env: Environment): DisplayServer {
   requireXvfb(env)
-  const number = machineDisplays.claim()
-  return {
-    name: 'Xvfb',
-    command: xvfbCommand(number),
-    env,
-    started: (pid) => {
-      machineDisplays.hold(number, pid)
-    },
-    client: (ready) => ({ DISPLAY: `:${ready}`, WAYLAND_DISPLAY: undefined }),
-    close: () => {
-      machineDisplays.release(number)
-    },
-  }
+  return xvfbFrom(env, numbersTried)
 }

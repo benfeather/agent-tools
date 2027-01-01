@@ -11,10 +11,11 @@ import { editorPids } from '../core/editors.ts'
 import type { Context } from '../core/operations.ts'
 import { destinations } from './import-output.ts'
 import {
-  changedPostImportScripts,
-  editorPostImportFix,
+  changedDependencies,
+  editorDependencyFix,
+  namedChanges,
   pendingReport,
-} from './post-import-scripts.ts'
+} from './import-dependencies.ts'
 import type { ImportDrift } from './state.ts'
 
 /**
@@ -39,21 +40,21 @@ function assertEditorImports(ctx: Context): void {
 }
 
 /**
- * The import with an editor open: it reports each changed post-import script as pending, its hash
- * unrecorded, with the fix (editorPostImportFix), and fails EDITOR_IMPORT_PENDING for assets the
- * editor hasn't imported yet. Null when no editor is open.
+ * The import with an editor open: it reports each changed post-import script and shader include as
+ * pending, its hash unrecorded, with the fix (editorDependencyFix), and fails EDITOR_IMPORT_PENDING
+ * for assets the editor hasn't imported yet. Null when no editor is open.
  *
  * @param ctx - The import's context.
  * @returns The import with an editor open.
  */
 export function importInEditor(ctx: Context): object | null {
   if (editorPids(ctx.ws).length === 0) return null
-  const pending = changedPostImportScripts(ctx.ws)
+  const pending = changedDependencies(ctx.ws)
   assertEditorImports(ctx)
   return {
     skipped: true,
     reason: 'The open editor owns the import cache.',
-    ...pendingReport(pending, editorPostImportFix),
+    ...pendingReport(pending, editorDependencyFix),
   }
 }
 
@@ -70,21 +71,21 @@ export function firstNames(names: readonly string[]): string {
 }
 
 /**
- * Fails STALE_IMPORTS for known post-import script drift while the editor owns the cache.
+ * Fails STALE_IMPORTS for known drift in the files imports depend on, while the editor owns the
+ * cache.
  * @param importDrift - The import drift.
  * @param importDrift.assets - The assets.
- * @param importDrift.scripts - The scripts.
+ * @param importDrift.dependencies - The changed files.
  */
-export function refuseStalePostImportScripts({
+export function refuseStaleDependencies({
   assets,
-  scripts,
-}: Pick<ImportDrift, 'assets' | 'scripts'>): void {
-  if (scripts.length === 0) return
-  const postImportScripts = scripts.map(({ script }) => script)
+  dependencies,
+}: Pick<ImportDrift, 'assets' | 'dependencies'>): void {
+  if (dependencies.length === 0) return
   throw new ToolError(
     'STALE_IMPORTS',
-    `The open editor owns the import cache, and assets are stale through changed post-import scripts (${firstNames(postImportScripts)}). ${editorPostImportFix}`,
-    { assets, postImportScripts },
+    `The open editor owns the import cache, and assets are stale through changed files their imports depend on (${firstNames(dependencies.map(({ file }) => file))}). ${editorDependencyFix}`,
+    { assets, ...namedChanges(dependencies) },
     { retryable: true },
   )
 }
@@ -97,7 +98,7 @@ export function refuseStalePostImportScripts({
  */
 export function refuseEditorOwnedCache(ws: Workspace, drift: ImportDrift): void {
   if (editorPids(ws).length === 0) return
-  refuseStalePostImportScripts(drift)
+  refuseStaleDependencies(drift)
   const { classDrift, classes, assets } = drift
   if (classes.length > 0)
     throw new ToolError(

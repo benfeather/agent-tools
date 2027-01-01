@@ -74,10 +74,10 @@ function identity(path: string): string | undefined {
 export function snapshotImports(project: string, sources: readonly string[]): ImportSnapshot {
   const folder = join(project, importedFolder)
   const names = existsSync(folder) ? readdirSync(folder) : []
-  const bases = sources.map((source) => `${basename(importBase(source))}.`)
+  const bases = new Set(sources.map((source) => basename(importBase(source))))
   // Each name was listed just now, so it is there to stat.
   const files = names
-    .filter((name) => bases.some((base) => name.startsWith(base)))
+    .filter((name) => bases.has(/^.*-[0-9a-f]{32}(?=\.)/u.exec(name)?.[0] ?? ''))
     .map(
       (name) => [`${importedFolder}/${name}`, present(identity(join(folder, name)), name)] as const,
     )

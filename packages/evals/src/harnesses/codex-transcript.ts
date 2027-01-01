@@ -46,9 +46,10 @@ function toToolCall(item: z.infer<typeof ITEM>): ToolCall {
  * Adds up token counts, splitting cached input out.
  *
  * @param usages - The counts.
- * @returns Their sum.
+ * @returns Their sum, or null when there are none to say what was used.
  */
-export function sumTokens(usages: readonly z.infer<typeof CODEX_USAGE>[]): Tokens {
+export function sumTokens(usages: readonly z.infer<typeof CODEX_USAGE>[]): Tokens | null {
+  if (usages.length === 0) return null
   return usages.reduce<Tokens>(
     (sum, usage) => ({
       input: sum.input + usage.input_tokens - usage.cached_input_tokens,
@@ -56,7 +57,7 @@ export function sumTokens(usages: readonly z.infer<typeof CODEX_USAGE>[]): Token
       cacheRead: sum.cacheRead + usage.cached_input_tokens,
       cacheWrite: sum.cacheWrite + usage.cache_write_input_tokens,
     }),
-    EMPTY_TRANSCRIPT.tokens,
+    { input: 0, output: 0, cacheRead: 0, cacheWrite: 0 },
   )
 }
 

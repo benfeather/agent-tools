@@ -1,6 +1,9 @@
 // A post-import script changed since the cache's import is stale like a changed asset: the
 // runs before Godot starts name it, and with an editor open, which owns the cache, godot-cli
 // edits none of its files and leaves the script pending, naming the fix.
+import { rmSync } from 'node:fs'
+import { join } from 'node:path'
+
 import { ownEnv } from '@agent-tools/engine-runtime'
 import { afterEach, expect, it } from 'vitest'
 
@@ -37,6 +40,26 @@ it('with an editor open, STALE_IMPORTS names a changed post-import script and th
     details: { assets: expect.arrayContaining(['walk.fbx', 'art/idle.fbx']) as unknown },
   })
 })
+
+inIsolation(
+  "with an editor open, a new source the editor imported doesn't stop a run, and a changed script does",
+  async () => {
+    const f = checkout()
+    const ctx = importContext(f)
+    f.write('import_skips', 'walk.fbx\n')
+    rmSync(join(f.ws.root, '.tmp/godot-cli/import-dependencies.json'))
+    await ensureImportCache(ctx)
+    const close = await fakeEditor(f.ws.root)
+    cleanup.push(close)
+    expect(await ensureImportCache(ctx)).toBeNull()
+    f.write('legs_import.gd', 'extends EditorScenePostImport\n# keeps the legs\n')
+    expect(await ensureImportCache(ctx).catch((e: unknown) => e)).toMatchObject({
+      code: 'STALE_IMPORTS',
+      details: { assets: ['art/idle.fbx'] },
+    })
+  },
+  testLimitMs,
+)
 
 inIsolation(
   'a run imports the sources of a changed post-import script first, though no asset is stale',

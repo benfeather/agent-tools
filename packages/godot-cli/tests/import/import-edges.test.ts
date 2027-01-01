@@ -2,7 +2,7 @@
 import { expect, it } from 'vitest'
 
 import { readImportLog } from '../../src/import/log.ts'
-import { planPostImportScripts } from '../../src/import/post-import-scripts.ts'
+import { planDependencies } from '../../src/import/import-dependencies.ts'
 import { useFixtures } from '../support/fixtures.ts'
 
 const setup = useFixtures()
@@ -19,12 +19,13 @@ it('an error whose location is the last line of the log keeps its location', () 
   ])
 })
 
-it('a post-import script that is gone is reimported every time, with no hash planned for it', () => {
+it('a post-import script that is gone is reimported every time', () => {
   const f = setup({
     'art/a.glb': 'glb',
     'art/a.glb.import': '[params]\nimport_script/path="res://tools/missing.gd"\n',
   })
-  const plan = planPostImportScripts(f.ws, f.ws.root)
-  expect(plan.recording).toEqual([{ script: 'res://tools/missing.gd', sources: ['art/a.glb'] }])
-  expect(plan.planned.size).toBe(0)
+  const plan = planDependencies(f.ws, f.ws.root)
+  expect(plan.recording).toEqual([
+    { kind: 'script', file: 'res://tools/missing.gd', sources: ['art/a.glb'] },
+  ])
 })

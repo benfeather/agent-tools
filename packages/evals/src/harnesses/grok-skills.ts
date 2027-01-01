@@ -10,15 +10,13 @@ import type { SkillsListing } from '../harness.ts'
  * Prints `grok inspect --json` as a session sees it. Grok unpacks its bundled skills when a session
  * first starts, and `inspect` names only what is on disk, so a session starts first: `/session-info`
  * is answered without a model, on a made-up one that needs no login. It all happens in a copy of the
- * config folder less its login, so the agent's own holds no trace of that session.
+ * config folder, and without the login, so the agent's own holds no trace of that session.
  */
 const SCRIPT = `set -eu
 dir=$(mktemp -d)
 trap 'rm -rf "$dir"' EXIT
-mkdir "$dir/.grok"
-for file in "$GROK_HOME"/*; do
-  [ "\${file##*/}" = auth.json ] || cp -R "$file" "$dir/.grok/"
-done
+cp -R "$GROK_HOME" "$dir/.grok"
+unset GROK_AUTH
 export HOME="$dir" GROK_HOME="$dir/.grok"
 cat >>"$GROK_HOME/config.toml" <<'TOML'
 

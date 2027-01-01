@@ -1,6 +1,7 @@
 #!/usr/bin/env bash
 # Runs the tests of the packages affected-packages.sh selects, one package after another, since each
-# suite fills the machine's cores.
+# suite fills the cores it is given: half the machine's on Linux, so other agents can work, all of
+# them in CI.
 # Arguments reach each package's Vitest (`bun run --filter` would drop them). A failing package
 # doesn't stop the rest, and the last line names each one that failed.
 #
@@ -13,6 +14,13 @@ affected=$(scripts/affected-packages.sh)
 if [[ -z $affected ]]; then
   echo "test: the changes affect no package's tests"
   exit 0
+fi
+
+# Every process the tests start inherits this, engines too; fewer Vitest workers wouldn't cap those,
+# which run threads of their own. A run someone already confined keeps its cores.
+cores=$(nproc 2>/dev/null || echo 1)
+if [[ -z ${CI:-} ]] && ((cores > 1 && cores == $(nproc --all))) && command -v taskset >/dev/null; then
+  taskset -cp "0-$((cores / 2 - 1))" $$ >/dev/null
 fi
 
 failed=()

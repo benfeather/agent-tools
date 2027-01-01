@@ -123,6 +123,9 @@ describe('a call Codex makes past its last', () => {
   it('leaves nothing to trust when the log is missing or shows no call', async () => {
     const run = heldToTwo('elsewhere', TURN, 'rm "$2"; echo done')
     await expect(run).rejects.toMatchObject({ reason: 'no-turn-limit' })
+    // A dangling link is listed but can't be read, as a log deleted between the two is.
+    const vanished = heldToTwo('vanished', TURN, 'rm "$2"; ln -s gone "$2"; echo done')
+    await expect(vanished).rejects.toMatchObject({ reason: 'no-turn-limit' })
     await expect(heldToTwo('odd', ['{"type":"other"}'], 'echo done')).rejects.toMatchObject({
       reason: 'no-turn-limit',
     })

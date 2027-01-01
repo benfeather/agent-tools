@@ -18,9 +18,11 @@ fi
 
 # Every process the tests start inherits this, engines too; fewer Vitest workers wouldn't cap those,
 # which run threads of their own. A run someone already confined keeps its cores.
-cores=$(nproc 2>/dev/null || echo 1)
-if [[ -z ${CI:-} ]] && ((cores > 1 && cores == $(nproc --all))) && command -v taskset >/dev/null; then
-  taskset -cp "0-$((cores / 2 - 1))" $$ >/dev/null
+if [[ -z ${CI:-} ]] && command -v taskset >/dev/null; then
+  cores=$(nproc)
+  if ((cores > 1 && cores == $(nproc --all))); then
+    taskset -cp "0-$((cores / 2 - 1))" $$ >/dev/null
+  fi
 fi
 
 failed=()

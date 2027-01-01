@@ -4,19 +4,24 @@ import type { Recheck } from './rechecks.ts'
 /** How many characters of a registration tell it from another to a reader. */
 const SHORT = 12
 
+/** Said of runs whose prompt was never checked against the fixture's. */
+const PROMPT_UNRECORDED =
+  "These runs' registration doesn't hold their prompt, which is taken to be the only one the fixture's git history has for them."
+
 /**
  * Says what an amendment changed.
  *
  * @param amendment - The amendment.
- * @returns The changed checks, files and counts, in words.
+ * @returns The changed checks, files and counts, in words; empty when none did.
  */
 function changesText(amendment: Amendment): string {
   const { checks, files, counts = [] } = amendment
-  return [
+  const changes = [
     ...checks.map((name) => `"${name}"`),
     ...files.map((file) => `checks/${file}`),
     ...counts.map((name) => `count "${name}"`),
-  ].join(', ')
+  ]
+  return changes.length === 0 ? '' : `, which changed ${changes.join(', ')}`
 }
 
 /**
@@ -32,7 +37,7 @@ export function recheckLines(rechecks: readonly Recheck[], registration: string)
     const what =
       amendment === null
         ? `- Checks replayed (runs: ${runs.length}): the same checks were run again.`
-        : `- Checks amended (runs: ${runs.length}): made under \`${amendment.from.slice(0, SHORT)}\`, checked under \`${registration.slice(0, SHORT)}\`, which changed ${changesText(amendment)}.`
+        : `- Checks amended (runs: ${runs.length}): made under \`${amendment.from.slice(0, SHORT)}\`, checked under \`${registration.slice(0, SHORT)}\`${changesText(amendment)}.`
     const results = changed.map(
       ({ run, check, passed }) => `${run} now ${passed ? 'passes' : 'fails'} "${check}"`,
     )
@@ -41,6 +46,7 @@ export function recheckLines(rechecks: readonly Recheck[], registration: string)
     )
     return [
       what,
+      ...(amendment?.promptUnrecorded === true ? [PROMPT_UNRECORDED] : []),
       ...(results.length === 0 ? [] : [`Results changed: ${results.join('; ')}.`]),
       ...(recounted.length === 0 ? [] : [`Counts changed: ${recounted.join('; ')}.`]),
       ...(unrecorded === 0 ? [] : [`Results before weren't recorded (runs: ${unrecorded}).`]),

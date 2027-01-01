@@ -4,7 +4,7 @@ import { join } from 'node:path'
 import type { Activation } from '../src/activation-log.ts'
 import { recordFirstChecks } from '../src/check-record.ts'
 import type { Fixture } from '../src/load-fixture.ts'
-import { registrationOf } from '../src/registration.ts'
+import { promptlessRegistrationOf, registrationOf } from '../src/registration.ts'
 import { type RunRecord, writeRun } from '../src/run-record.ts'
 import type { CheckResult } from '../src/run-checks.ts'
 import { EMPTY_TRANSCRIPT, type Tokens } from '../src/transcript.ts'
@@ -37,6 +37,8 @@ export interface FakeRun {
   readonly durationMs?: number
   /** What decided what it could do; the same for every run by default. */
   readonly fingerprint?: string
+  /** Whether it was recorded before its fixture's prompt was registered; not by default. */
+  readonly promptless?: boolean
   /** What its harness printed; nothing by default. */
   readonly transcript?: string
   /** What its fixture's checks found on it; by default they have yet to run. */
@@ -79,7 +81,8 @@ function recordOf(fixture: Fixture, run: FakeRun, startedAt: string): RunRecord 
     turns,
     costUsd: run.costUsd ?? null,
     tokens,
-    registration: registrationOf(fixture),
+    registration:
+      run.promptless === true ? promptlessRegistrationOf(fixture) : registrationOf(fixture),
     cli: 'fake 1.0',
     fingerprint: run.fingerprint ?? 'fake',
     ...(run.maxTurns === undefined ? {} : { trigger: { maxTurns: run.maxTurns, stopped: true } }),

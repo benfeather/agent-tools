@@ -4,7 +4,7 @@ import { join } from 'node:path'
 import { spawnExec } from '../src/exec.ts'
 import { type Fixture, loadFixture } from '../src/load-fixture.ts'
 import { PREFERRED } from './fake-grader.ts'
-import { writeFakeRuns } from './fake-runs.ts'
+import { type FakeRun, writeFakeRuns } from './fake-runs.ts'
 import { git, makeRepo } from './git-repo.ts'
 import { GREET_FIX, TASKS } from './harness-fixtures.ts'
 
@@ -17,24 +17,29 @@ export const READS = 'sh "$EVALS_WORKTREE/greet.sh" Ada | grep -q "Hello, Ada"\n
 /** The check that runs the script above. */
 export const GREETS = 'greets by name'
 
-/** Two runs that did the task, one of them in the way the grader likes. */
-const RUNS = [
-  { condition: 'none', diff: GREET_FIX },
-  {
-    condition: 'ours',
-    diff: GREET_FIX.replace(
-      '# Prints a greeting.\n-',
-      `# Prints a greeting.\n+${PREFERRED}\n-`,
-    ).replace('+1,3', '+1,4'),
-  },
-]
+/**
+ * Lists two runs that did the task, one of them in the way the grader likes.
+ *
+ * @param promptless - Whether they were recorded before prompts were registered.
+ * @returns The runs.
+ */
+function runsOf(promptless: boolean): FakeRun[] {
+  const preferred = GREET_FIX.replace(
+    '# Prints a greeting.\n-',
+    `# Prints a greeting.\n+${PREFERRED}\n-`,
+  ).replace('+1,3', '+1,4')
+  return [
+    { condition: 'none', diff: GREET_FIX, promptless },
+    { condition: 'ours', diff: preferred, promptless },
+  ]
+}
 
 /** A fixture kept in git, as it is read from its folder now. */
 export interface KeptFixture {
   readonly runsDir: string
   readonly read: () => Promise<Fixture>
-  /** Replaces its runs with the same two, made under this version. */
-  readonly rerun: (fixture: Fixture) => Promise<void>
+  /** Replaces its runs with the same two, made under this version, or before prompts were registered. */
+  readonly rerun: (fixture: Fixture, promptless?: boolean) => Promise<void>
   /** Rewrites one of its files, committing it unless told not to. */
   readonly edit: (file: string, text: string, commit?: boolean) => Promise<void>
 }
@@ -63,9 +68,9 @@ export async function misreadingFixture(work: string, name: string): Promise<Kep
   const checks = [{ name: GREETS, run: 'sh "$EVALS_FIXTURE/checks/greets.sh"' }]
   await edit('fixture.json', JSON.stringify({ repo: bundle, commit, checks, keep }))
   const runsDir = join(work, `${name}-runs`)
-  const rerun = async (fixture: Fixture): Promise<void> => {
+  const rerun = async (fixture: Fixture, promptless = false): Promise<void> => {
     await rm(runsDir, { recursive: true, force: true })
-    await writeFakeRuns(runsDir, fixture, RUNS)
+    await writeFakeRuns(runsDir, fixture, runsOf(promptless))
   }
   await rerun(await read())
   return { runsDir, read, rerun, edit }

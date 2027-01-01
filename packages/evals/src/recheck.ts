@@ -23,7 +23,7 @@ export interface Rechecked {
  * Replays a fixture's checks on its recorded runs and records what they find now, for a check
  * that misread the outcome or gave way on a busy machine. The results before stay on record.
  * When the fixture's checks changed since some runs were checked, those runs alone are amended
- * to them; when none did, every run's checks are replayed as they are.
+ * to them, as are runs recorded before the prompt was registered; when none did, every run's checks are replayed as they are.
  *
  * @param fixture - The fixture as it stands.
  * @param runsDir - Where run folders go, one subfolder per fixture.

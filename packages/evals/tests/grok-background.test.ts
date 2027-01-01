@@ -14,6 +14,7 @@ import { greetWith } from './harness-fixtures.ts'
  */
 const GROK = `#!/bin/sh
 case "$*" in
+  --version) echo 'grok 0.0.0'; exit ;;
   'inspect --json')
     echo '{"skills":[{"name":"shell-style","source":{"type":"user","path":"/shell-style/SKILL.md"}}]}'
     exit ;;
@@ -40,11 +41,17 @@ afterEach(async () => {
 
 it('a Grok run that leaves a background process ends well, as its turn did', async () => {
   const PATH = [join(work, 'bin'), Bun.env['PATH']].join(delimiter)
+  const ownEnv = Object.fromEntries(
+    Object.entries(Bun.env).filter((each): each is [string, string] => each[1] !== undefined),
+  )
+  // A command given no environment, as the version's is, runs in this process's.
+  const exec: typeof greetContext.exec = (command, options) =>
+    greetContext.exec(command, { env: { ...ownEnv, PATH }, ...options })
   const { ending } = await runGreet(
     await greetWith(work, {}),
     join(work, 'runs'),
     { harness: grok },
-    { ...greetContext, parentEnv: { PATH, XAI_API_KEY: 'none' } },
+    { ...greetContext, exec, parentEnv: { PATH, XAI_API_KEY: 'none' } },
   )
   expect(ending).toMatchObject({ ok: true })
 })

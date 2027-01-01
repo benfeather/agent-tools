@@ -40,7 +40,7 @@ const sourceImport = z
     entry: z.string(),
   })
   .readonly()
-type SourceImport = z.infer<typeof sourceImport>
+export type SourceImport = z.infer<typeof sourceImport>
 
 const record = z.record(z.string(), sourceImport)
 type ImportRecord = Readonly<z.infer<typeof record>>
@@ -115,7 +115,7 @@ function recorded(root: string): ImportRecord {
 }
 
 /** A post-import script, every source naming it, and its hash, undefined when it is missing. */
-type ScriptUse = ScriptChange & { readonly hash: string | undefined }
+export type ScriptUse = ScriptChange & { readonly hash: string | undefined }
 
 /** What an import starts from: the scripts as planned, and what the cache's record vouches for. */
 export type ScriptRecordPlan = {

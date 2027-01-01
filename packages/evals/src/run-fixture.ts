@@ -33,7 +33,8 @@ export type RecordedContext = RunContext &
  * limit (`no-turn-limit`), a run that must be sealed can't be (`not-sealed`), a decision case's can't carry on a thread (`no-replay`), or the harness would load or did load
  * skills its condition doesn't hold (`stray-skills`) or lack one it does (`missing-skills`),
  * checked before the agent starts where the harness can list them and again after; an agent that
- * fails is recorded, not thrown. Checks that can't run throw too, once the run is recorded.
+ * fails is recorded, not thrown. Checks that can't run throw too, once the run is recorded,
+ * unless their error holds the credential: the run is then withheld.
  */
 export async function runFixture(
   request: RunRequest,

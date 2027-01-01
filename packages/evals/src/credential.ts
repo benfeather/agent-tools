@@ -1,8 +1,11 @@
 import { access, readFile, symlink, writeFile } from 'node:fs/promises'
 import { join } from 'node:path'
 
+import { z } from 'zod'
+
 import { EvalsError } from './evals-error.ts'
 import type { Harness } from './harness.ts'
+import { parseLogin, secretsIn } from './login-secrets.ts'
 import { type HoldsSecret, secretTest } from './secrets.ts'
 
 /** The environment a harness would otherwise inherit. */
@@ -76,13 +79,27 @@ export async function findCredential(harness: Harness, parentEnv: ParentEnv): Pr
 }
 
 /**
+ * Reads the secrets in a login the sandbox links to, as it stands now.
+ *
+ * @param harness - The harness.
+ * @param login - The parent's login.
+ * @returns Them.
+ * @throws EvalsError `no-credential` when the file can't be read as a login.
+ */
+async function linkedSecrets(harness: Harness, login: Login): Promise<readonly string[]> {
+  return secretsIn(
+    parseLogin(harness.name, await readFile(login.source, 'utf8'), z.looseObject({})),
+  )
+}
+
+/**
  * Gives a sandbox the parent's login: a file of its own when the harness can make one its CLI can't
  * renew, or else a link to the parent's.
  *
  * @param harness - The harness.
  * @param login - The parent's login.
  * @param configDir - The sandbox's config directory.
- * @returns Whether it is a link, and the secrets in a file of its own.
+ * @returns Whether it is a link, and the secrets in it.
  */
 async function placeLogin(
   harness: Harness,
@@ -92,7 +109,7 @@ async function placeLogin(
   const path = join(configDir, login.name)
   if (harness.unrenewableLogin === undefined) {
     await symlink(login.source, path)
-    return { linked: true, secrets: [] }
+    return { linked: true, secrets: await linkedSecrets(harness, login) }
   }
   const { text, secrets } = harness.unrenewableLogin(await readFile(login.source, 'utf8'))
   await writeFile(path, text, { mode: 0o600 })
@@ -114,8 +131,11 @@ export async function assertCredential(harness: Harness, parentEnv: ParentEnv): 
 export interface PlacedCredential {
   /** Whether the harness runs on the parent's login file, linked into the config directory. */
   readonly usesLogin: boolean
-  /** Tells whether a text holds a credential the agent was given, but for a linked login's. */
-  readonly holdsSecret: HoldsSecret
+  /**
+   * Makes the test for the credentials the agent could read. Ask once it has ended: a linked login
+   * can be renewed while it runs, so its file is read again, and the values it had at first count too.
+   */
+  readonly secretTest: () => Promise<HoldsSecret>
 }
 
 /**
@@ -124,7 +144,8 @@ export interface PlacedCredential {
  *
  * @param from - The harness, its credential and the parent environment.
  * @param configDir - The sandbox's config directory.
- * @returns Whether it is a link to the parent's login, and the test for its secrets.
+ * @returns Whether it is a link to the parent's login, and how to make the test for its secrets.
+ * @throws EvalsError `no-credential` when the login file can't be read as a login.
  */
 export async function placeCredential(
   from: {
@@ -141,5 +162,11 @@ export async function placeCredential(
       ? { linked: false, secrets: [] }
       : await placeLogin(harness, login, configDir)
   const values = vars.flatMap((name) => parentEnv[name] ?? [])
-  return { usesLogin: linked, holdsSecret: secretTest([...values, ...secrets]) }
+  return {
+    usesLogin: linked,
+    secretTest: async () => {
+      const renewed = linked && login !== undefined ? await linkedSecrets(harness, login) : []
+      return secretTest([...new Set([...values, ...secrets, ...renewed])])
+    },
+  }
 }

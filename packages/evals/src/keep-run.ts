@@ -1,8 +1,7 @@
 import { checkOnce, type Checking } from './check-run.ts'
 import { recordOf, type RunRequest, type Session } from './describe-run.ts'
-import { EvalsError } from './evals-error.ts'
 import { assertSawCondition } from './load-condition.ts'
-import { type Ending, endingOf, type Run, writeRun } from './run-record.ts'
+import { type Ending, endingOf, type Run, writeRun, writeRunFiles } from './run-record.ts'
 import { secretFileIn } from './scan-worktree.ts'
 import { errorHolds } from './secrets.ts'
 import { withheldIfSecret } from './withhold-run.ts'
@@ -20,6 +19,9 @@ export interface RecordedRun {
 
 /** What a run is withheld for when an error held its credential. */
 const ERROR = 'an error'
+
+/** What a run is withheld for when an error from its checks did. */
+const CHECK_ERROR = 'an error from its checks'
 
 /** What a run left, and where it left a credential besides its own files. */
 interface Left {
@@ -65,8 +67,8 @@ async function gather(
 
 /**
  * Keeps a run once its agent has ended: its folder, and what the fixture's checks and counts find on
- * a full run that left its work. A run that left a credential anywhere is kept as a failed one,
- * without what it left.
+ * a full run that left its work. A run that left a credential anywhere, or whose checks fail with an
+ * error that holds one, is kept as a failed one, without what it left.
  *
  * @param request - What was run.
  * @param session - What its session showed.
@@ -93,10 +95,9 @@ export async function keepRun(
       await checkOnce(fixture, change, { registration, context })
     } catch (error) {
       if (!errorHolds(error, holdsSecret)) throw error
-      throw new EvalsError(
-        'secret-found',
-        'checking a run failed, and the error held its credential',
-      )
+      const emptied = withheldIfSecret(run, holdsSecret, [CHECK_ERROR])
+      await writeRunFiles(dir, emptied)
+      return { dir, run: emptied, ending: endingOf(emptied.record) }
     }
   }
   return { dir, run, ending: endingOf(record) }

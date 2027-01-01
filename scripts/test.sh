@@ -1,5 +1,6 @@
 #!/usr/bin/env bash
-# Runs every package's tests, one package after another, since each suite fills the machine's cores.
+# Runs the tests of the packages affected-packages.sh selects, one package after another, since each
+# suite fills the machine's cores.
 # Arguments reach each package's Vitest (`bun run --filter` would drop them). A failing package
 # doesn't stop the rest, and the last line names each one that failed.
 #
@@ -8,8 +9,14 @@ set -euo pipefail
 
 cd "$(dirname "$0")/.."
 
+affected=$(scripts/affected-packages.sh)
+if [[ -z $affected ]]; then
+  echo "test: the changes affect no package's tests"
+  exit 0
+fi
+
 failed=()
-for package in packages/*/; do
+for package in $affected; do
   echo "== $package"
   # A package with fewer test files than shards has none to run in some of them
   (cd "$package" && bun run test --passWithNoTests "$@") || failed+=("$package")

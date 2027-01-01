@@ -15,6 +15,24 @@ concurrency:
   cancel-in-progress: true
 
 jobs:
+  # What the jobs below test. A push to master differs from origin/master in nothing, so it runs
+  # everything.
+  affected:
+    name: affected packages
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    outputs:
+      packages: ${{ steps.select.outputs.packages }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          fetch-depth: 0 # the merge-base with origin/master
+          persist-credentials: false
+      - id: select
+        run: |
+          packages=$(scripts/affected-packages.sh)
+          echo "packages=${packages//$'\n'/ }" | tee -a "$GITHUB_OUTPUT"
+
   # The gate, `bun run check`, in two jobs side by side: its checks here, its tests below
   checks:
     name: bun run checks
@@ -32,10 +50,12 @@ jobs:
       - run: bun install --frozen-lockfile
       - run: bun run checks
 
-  # Every package's tests, in the flake's dev shell, which holds every program they run, so the few
+  # The affected packages' tests, in the flake's dev shell, which holds every program they run, so the few
   # engine tests that skip on macOS run here. The tests' skip notes name this job.
   engine-tests:
     name: bun run test (${{ matrix.shard }})
+    needs: affected
+    if: needs.affected.outputs.packages != ''
     runs-on: ubuntu-latest
     timeout-minutes: 10
     strategy:
@@ -54,6 +74,7 @@ jobs:
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
+          fetch-depth: 0 # scripts/test.sh selects the packages again
           persist-credentials: false
       - uses: cachix/install-nix-action@382a9ed9481c7c1f94f68b72ef105b3417c73877 # v32.1.0
       # Ubuntu's AppArmor forbids unprivileged user namespaces, where each engine test starts
@@ -67,6 +88,8 @@ jobs:
   # Its Blender is the flake's nixpkgs', kept out of the dev shell for its size.
   selftests:
     name: godot-cli and blender-cli selftests
+    needs: affected
+    if: contains(needs.affected.outputs.packages, 'packages/godot-cli') || contains(needs.affected.outputs.packages, 'packages/blender-cli')
     runs-on: ubuntu-latest
     timeout-minutes: 20
     defaults:

@@ -10,25 +10,46 @@ export type HoldsSecret = (text: string) => boolean
 const MIN_SECRET_CHARS = 12
 
 /**
- * Lists how a harness can write a value down: as it is, inside JSON, and as its bytes' numbers,
- * which is how Grok repeats what a command printed.
+ * Lists how base64 writes a value that lies anywhere in what was encoded: three ways, by how many
+ * bytes of a group of three come before it. The characters it shares with its neighbours are left out.
+ *
+ * @param value - The value.
+ * @returns Each way.
+ */
+function base64Of(value: string): string[] {
+  return [0, 1, 2].map((before) => {
+    const bytes = Buffer.from('\0'.repeat(before) + value)
+    const whole = Math.floor((bytes.length * 8) / 6)
+    return bytes.toString('base64').slice(Math.ceil((before * 8) / 6), whole)
+  })
+}
+
+/**
+ * Lists how a run can write a value down: as it is, inside JSON, in base64, and as its bytes'
+ * numbers, which is how Grok repeats what a command printed.
  *
  * @param value - The value.
  * @returns Each form.
  */
 function formsOf(value: string): string[] {
-  return [value, JSON.stringify(value).slice(1, -1), Buffer.from(value).join(',')]
+  return [
+    value,
+    JSON.stringify(value).slice(1, -1),
+    Buffer.from(value).join(','),
+    ...base64Of(value),
+  ]
 }
 
 /**
- * White space, as it is or escaped inside JSON, however deep. An escape is only looked for from its
+ * White space and the zero bytes UTF-16 puts between ASCII characters, as they are or escaped inside
+ * JSON, however deep. An escape is only looked for from its
  * first backslash, or a long run of them would take the square of its length.
  */
-const SPACE = /\s+|(?<!\\)\\+[nrt]/gu
+const SPACE = /[\s\0]+|(?<!\\)\\+(?:[nrt]|u0000)/gu
 
 /**
- * Makes the test for a session's credentials, which finds one split by white space too. One that the
- * agent encoded in some other way, split by anything else or printed in part isn't found.
+ * Makes the test for a session's credentials, which finds one split by white space or in UTF-16 too.
+ * One that the agent encoded in some other way, split by anything else or printed in part isn't found.
  *
  * @param values - The credentials' values.
  * @returns The test.

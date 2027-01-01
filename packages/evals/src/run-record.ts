@@ -203,6 +203,22 @@ async function claimRunDir(parent: string, record: RunRecord, taken = 0): Promis
 }
 
 /**
+ * Writes a run's files to its folder, over any it has.
+ *
+ * @param dir - The folder.
+ * @param run - What to write.
+ */
+export async function writeRunFiles(dir: string, run: Run): Promise<void> {
+  await Promise.all([
+    writeFile(join(dir, RUN_FILES.record), toJson(run.record)),
+    writeFile(join(dir, RUN_FILES.activation), toJson(run.activation)),
+    writeFile(join(dir, RUN_FILES.transcript), run.transcript),
+    writeFile(join(dir, RUN_FILES.stderr), run.stderr),
+    writeFile(join(dir, RUN_FILES.diff), run.diff),
+  ])
+}
+
+/**
  * Writes a run to a folder of its own, so a run never overwrites another or is lost to one.
  *
  * @param runsDir - Where run folders go, one subfolder per fixture.
@@ -213,12 +229,6 @@ export async function writeRun(runsDir: string, run: Run): Promise<string> {
   const parent = join(runsDir, run.record.fixture)
   await mkdir(parent, { recursive: true })
   const dir = await claimRunDir(parent, run.record)
-  await Promise.all([
-    writeFile(join(dir, RUN_FILES.record), toJson(run.record)),
-    writeFile(join(dir, RUN_FILES.activation), toJson(run.activation)),
-    writeFile(join(dir, RUN_FILES.transcript), run.transcript),
-    writeFile(join(dir, RUN_FILES.stderr), run.stderr),
-    writeFile(join(dir, RUN_FILES.diff), run.diff),
-  ])
+  await writeRunFiles(dir, run)
   return dir
 }

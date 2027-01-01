@@ -16,7 +16,9 @@ export interface FakeRun {
   readonly harness?: string
   readonly skills?: readonly string[]
   readonly words?: number
-  readonly turns?: number
+  readonly turns?: number | null
+  /** Whether its transcript reached the end; it did by default. */
+  readonly completed?: boolean
   /** What its agent cost in dollars; not reported by default. */
   readonly costUsd?: number
   /** How its agent exited; 0 by default. */
@@ -79,7 +81,7 @@ export async function writeFakeRuns(
         durationMs: run.durationMs ?? 1,
         machine: { name: 'test-machine', cores: 4, load: { start: [0, 0, 0], end: [0, 0, 0] } },
         exitCode: run.exitCode ?? 0,
-        completed: true,
+        completed: run.completed ?? true,
         turns,
         costUsd: run.costUsd ?? null,
         tokens: { input: 10, output: 5, cacheRead: 100, cacheWrite: 0 },

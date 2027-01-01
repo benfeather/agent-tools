@@ -93,7 +93,8 @@ export interface RunRecord {
   readonly exitCode: number
   /** Whether the transcript reached the harness's end-of-run event. */
   readonly completed: boolean
-  readonly turns: number
+  /** Null when unknown. */
+  readonly turns: number | null
   readonly tokens: Tokens
   /** Null when nothing says what it cost: its harness reports none, or it was killed first. */
   readonly costUsd: number | null

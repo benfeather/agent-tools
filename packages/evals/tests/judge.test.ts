@@ -180,6 +180,6 @@ describe('judge', () => {
     const { verdict, usage } = await judgeWithUsage('input', grader, context)
     expect(verdict).toMatchObject({ better: null, unreadable: 'failed' })
     expect(verdict.reason).toContain('no init event')
-    expect(usage).toMatchObject({ turns: 0, costUsd: null })
+    expect(usage).toMatchObject({ turns: null, costUsd: null })
   })
 })

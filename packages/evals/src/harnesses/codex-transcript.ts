@@ -82,7 +82,7 @@ export function parseCodexTranscript(text: string): Transcript {
   return {
     ...EMPTY_TRANSCRIPT,
     completed: usages.length > 0,
-    turns: steps.length,
+    turns: usages.length > 0 ? steps.length : null,
     tokens: sumTokens(usages),
     toolCalls: steps.filter(({ type }) => !MESSAGES.has(type)).map((item) => toToolCall(item)),
   }

@@ -54,7 +54,7 @@ Grades every run of the fixture under <runs>/<fixture>/: replays the fixture's
 checks and counts on each run that has no recorded results, has a grader judge each
 cross-condition pair of runs blind, at medium effort, and writes scorecard.json and
 scorecard.md there. Prints the scorecard. Refuses runs made under another
-rubric, keep rule, checks, check scripts, counts or headlessLine. Needs the grader's credential.
+prompt, rubric, keep rule, checks, check scripts, counts or headlessLine. Needs the grader's credential.
 A check that asks a question is answered by the default grader, whatever --grader
 says. When it can't answer, the command exits 2 and that run's checks stay unrecorded.
 A fixture with "graderSeesRun": true also shows the grader each run's final
@@ -151,7 +151,9 @@ Replays the fixture's checks and behaviour counts on its recorded runs, for one
 that misread the outcome or gave way on a busy machine, or a count just declared,
 and records what they find beside what they found before. Runs made before the
 checks or counts changed are amended to them, and scorecard then grades them, naming the amendment, on the judgements they have.
-Refuses, changing nothing, when the rubric, keep rule, graderSeesRun or
+Runs recorded before the prompt was registered are amended too, if the commits that fit them
+hold one prompt.
+Refuses, changing nothing, when the prompt, rubric, keep rule, graderSeesRun or
 headlessLine changed too, or when no commit of the fixture's repo holds the version a run was made
 under. When no run needs amending, replays every run's. Existing scorecards
 and pools are renamed superseded-<time>-…; make them again with scorecard. Needs the

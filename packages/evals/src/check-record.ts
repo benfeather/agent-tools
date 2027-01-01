@@ -14,6 +14,7 @@ const AMENDMENT_SCHEMA = z.object({
   checks: z.array(z.string()),
   files: z.array(z.string()),
   counts: z.array(z.string()).exactOptional(),
+  promptUnrecorded: z.literal(true).exactOptional(),
 })
 
 const COMMAND_RESULT_SCHEMA = z.object({
@@ -52,6 +53,11 @@ export type Amendment = Readonly<{
   files: readonly string[]
   /** The behaviour counts added, dropped or redefined, by name; absent when none was. */
   counts?: readonly string[]
+  /**
+   * Set when the run's own registration doesn't hold its prompt, which is then taken to be the only
+   * one the fixture versions it fits have in git.
+   */
+  promptUnrecorded?: true
 }>
 
 /** One pass of the fixture's checks, and its behaviour counts, over a run. */

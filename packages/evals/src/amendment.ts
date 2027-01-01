@@ -4,7 +4,7 @@ import type { Exec } from './exec.ts'
 import { committedVersions } from './fixture-history.ts'
 import type { Fixture } from './load-fixture.ts'
 import type { StoredRun } from './read-runs.ts'
-import { type RegisteredRun, registrationOf } from './registration.ts'
+import { promptlessRegistrationOf, type RegisteredRun, registrationOf } from './registration.ts'
 
 /**
  * Lists the names whose values differ between two records.
@@ -32,6 +32,44 @@ function definitionsOf(named: readonly { readonly name: string }[]): Record<stri
   return Object.fromEntries(named.map(({ name, ...rest }) => [name, JSON.stringify(rest)]))
 }
 
+/** The fixture version a run was made under. */
+interface MadeUnder {
+  readonly was: Fixture
+  /** Whether the run's registration predates the prompt's place in it, so git alone tells it. */
+  readonly promptUnrecorded: boolean
+}
+
+/**
+ * Finds the version a run was made under, by its registration.
+ *
+ * @param fixture - The fixture as it stands.
+ * @param run - The run.
+ * @param versions - The fixture's earlier versions.
+ * @returns The version.
+ * @throws EvalsError `not-registered` when no version is the run's, or its registration holds no
+ *   prompt and the versions it fits have several.
+ */
+function madeUnder(fixture: Fixture, run: RegisteredRun, versions: readonly Fixture[]): MadeUnder {
+  const { registration } = run.record
+  const exact = versions.find((version) => registrationOf(version) === registration)
+  if (exact !== undefined) return { was: exact, promptUnrecorded: false }
+  const fitting = versions.filter((version) => promptlessRegistrationOf(version) === registration)
+  const [was] = fitting
+  if (was === undefined) {
+    throw new EvalsError(
+      'not-registered',
+      `no committed version of ${fixture.name} is the one ${run.dir} was made under, so what changed can't be told`,
+    )
+  }
+  if (fitting.some(({ prompt }) => prompt !== was.prompt)) {
+    throw new EvalsError(
+      'not-registered',
+      `${run.dir} was recorded before a run's registration held its prompt, and ${fixture.name}'s prompt has changed in git, so which one it ran can't be told; start a new fixture`,
+    )
+  }
+  return { was, promptUnrecorded: true }
+}
+
 /**
  * Finds how a fixture's checks and counts differ from those a run was registered under, by looking for the
  * version that has the run's own registration. Everything else registered must be as it was.
@@ -40,7 +78,7 @@ function definitionsOf(named: readonly { readonly name: string }[]): Record<stri
  * @param run - The run.
  * @param versions - The fixture's earlier versions.
  * @returns The amendment, or null when the run was registered under the fixture as it stands.
- * @throws EvalsError `not-registered` when no version is the run's, or more than checks and counts changed.
+ * @throws EvalsError `not-registered` as `madeUnder` does, or when more than checks and counts changed.
  */
 function amendmentOf(
   fixture: Fixture,
@@ -49,26 +87,21 @@ function amendmentOf(
 ): Amendment | null {
   const from = run.record.registration
   if (from === registrationOf(fixture)) return null
-  const was = versions.find((version) => registrationOf(version) === from)
-  if (was === undefined) {
-    throw new EvalsError(
-      'not-registered',
-      `no committed version of ${fixture.name} is the one ${run.dir} was made under, so what changed can't be told`,
-    )
-  }
+  const { was, promptUnrecorded } = madeUnder(fixture, run, versions)
   const { checks, checkFiles, counts } = fixture
   if (registrationOf({ ...was, checks, checkFiles, counts }) !== registrationOf(fixture)) {
     throw new EvalsError(
       'not-registered',
-      `${fixture.name}'s rubric, keep rule, graderSeesRun, headlessLine or situation changed after ${run.dir} ran, not its checks and counts alone; restore them, or start a new fixture`,
+      `${fixture.name}'s prompt, rubric, keep rule, graderSeesRun, headlessLine or situation changed after ${run.dir} ran, not its checks and counts alone; restore them, or start a new fixture`,
     )
   }
   const recounted = changedKeys(definitionsOf(was.counts), definitionsOf(counts))
   return {
-    from: registrationOf(was),
+    from: promptUnrecorded ? promptlessRegistrationOf(was) : registrationOf(was),
     checks: changedKeys(definitionsOf(was.checks), definitionsOf(checks)),
     files: changedKeys(was.checkFiles, checkFiles),
     ...(recounted.length > 0 ? { counts: recounted } : {}),
+    ...(promptUnrecorded ? { promptUnrecorded } : {}),
   }
 }
 

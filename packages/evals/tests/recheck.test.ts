@@ -143,6 +143,31 @@ describe('recheck', () => {
     })
   })
 
+  it('amends runs recorded before the prompt was registered, and a scorecard says so', async () => {
+    const kept = await misreadingFixture(work, 'promptless')
+    const fixture = await kept.read()
+    await kept.rerun(fixture, true)
+    await expect(gradeFixture(fixture, kept.runsDir, context)).rejects.toMatchObject({
+      reason: 'not-registered',
+      message: expect.stringContaining('recheck'),
+    })
+    await recheck(fixture, kept.runsDir, context)
+    const { scorecard } = await gradeFixture(fixture, kept.runsDir, context)
+    expect(scorecard.rechecks).toMatchObject([
+      { amendment: { checks: [], files: [], promptUnrecorded: true }, unrecorded: 2 },
+    ])
+  })
+
+  it('refuses such runs when the prompt has changed in git, whichever they ran', async () => {
+    const kept = await misreadingFixture(work, 'reprompted')
+    await kept.rerun(await kept.read(), true)
+    await kept.edit('prompt.md', 'Greet nobody.\n')
+    await expect(recheck(await kept.read(), kept.runsDir, context)).rejects.toMatchObject({
+      reason: 'not-registered',
+    })
+    expect((await standing(kept)).map(({ passes }) => passes)).toEqual([0, 0])
+  })
+
   it('replays unchanged checks on every run, keeps what they found before, and a scorecard says so', async () => {
     const kept = await misreadingFixture(work, 'replayed')
     const fixture = await kept.read()

@@ -58,6 +58,7 @@ describe('pre-registration', () => {
 
   it.each([
     ['its rubric changed', 'rubric.md'],
+    ['its prompt changed', 'prompt.md'],
     ['a script in its checks folder changed', 'checks/greets.sh'],
     ['a script was added to its checks folder', 'checks/nested/new.sh'],
   ])('refuses a fixture when %s after its first run', async (_, file) => {

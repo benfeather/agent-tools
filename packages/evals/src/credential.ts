@@ -1,4 +1,4 @@
-import { access, readFile, symlink, writeFile } from 'node:fs/promises'
+import { access, readFile, symlink } from 'node:fs/promises'
 import { join } from 'node:path'
 
 import { z } from 'zod'
@@ -92,28 +92,31 @@ async function linkedSecrets(harness: Harness, login: Login): Promise<readonly s
   )
 }
 
+/** A parent's login, as a sandbox was given it. */
+interface PlacedLogin {
+  readonly linked: boolean
+  readonly env: Readonly<Record<string, string>>
+  readonly secrets: readonly string[]
+}
+
 /**
- * Gives a sandbox the parent's login: a file of its own when the harness can make one its CLI can't
- * renew, or else a link to the parent's.
+ * Gives a sandbox the parent's login: in variables when the harness can make ones its CLI can't
+ * renew it from, or else as a link to the parent's file.
  *
  * @param harness - The harness.
  * @param login - The parent's login.
  * @param configDir - The sandbox's config directory.
- * @returns Whether it is a link, and the secrets in it.
+ * @returns Whether it is a link, the variables, and the secrets in it.
  */
-async function placeLogin(
-  harness: Harness,
-  login: Login,
-  configDir: string,
-): Promise<{ readonly linked: boolean; readonly secrets: readonly string[] }> {
-  const path = join(configDir, login.name)
+async function placeLogin(harness: Harness, login: Login, configDir: string): Promise<PlacedLogin> {
   if (harness.unrenewableLogin === undefined) {
-    await symlink(login.source, path)
-    return { linked: true, secrets: await linkedSecrets(harness, login) }
+    await symlink(login.source, join(configDir, login.name))
+    return { linked: true, env: {}, secrets: await linkedSecrets(harness, login) }
   }
-  const { text, secrets } = harness.unrenewableLogin(await readFile(login.source, 'utf8'))
-  await writeFile(path, text, { mode: 0o600 })
-  return { linked: false, secrets }
+  return {
+    linked: false,
+    ...harness.unrenewableLogin(await readFile(login.source, 'utf8')),
+  }
 }
 
 /**
@@ -131,6 +134,8 @@ export async function assertCredential(harness: Harness, parentEnv: ParentEnv): 
 export interface PlacedCredential {
   /** Whether the harness runs on the parent's login file, linked into the config directory. */
   readonly usesLogin: boolean
+  /** The variables that sign the CLI in to the parent's login; none when it is linked or unused. */
+  readonly env: Readonly<Record<string, string>>
   /**
    * Makes the test for the credentials the agent could read. Ask once it has ended: a linked login
    * can be renewed while it runs, so its file is read again, and the values it had at first count too.
@@ -139,12 +144,13 @@ export interface PlacedCredential {
 }
 
 /**
- * Puts a run's credential where its CLI finds it: a login in the config directory. Variables need
- * no placing.
+ * Puts a run's credential where its CLI finds it: a login in the config directory or in variables.
+ * The parent's own credential variables need no placing.
  *
  * @param from - The harness, its credential and the parent environment.
  * @param configDir - The sandbox's config directory.
- * @returns Whether it is a link to the parent's login, and how to make the test for its secrets.
+ * @returns Whether it is a link to the parent's login, the variables that hold it otherwise, and how
+ *   to make the test for its secrets.
  * @throws EvalsError `no-credential` when the login file can't be read as a login.
  */
 export async function placeCredential(
@@ -157,13 +163,14 @@ export async function placeCredential(
 ): Promise<PlacedCredential> {
   const { harness, credential, parentEnv } = from
   const { vars, login } = credential
-  const { linked, secrets } =
+  const { linked, env, secrets }: PlacedLogin =
     login === undefined
-      ? { linked: false, secrets: [] }
+      ? { linked: false, env: {}, secrets: [] }
       : await placeLogin(harness, login, configDir)
   const values = vars.flatMap((name) => parentEnv[name] ?? [])
   return {
     usesLogin: linked,
+    env,
     secretTest: async () => {
       const renewed = linked && login !== undefined ? await linkedSecrets(harness, login) : []
       return secretTest([...new Set([...values, ...secrets, ...renewed])])

@@ -180,7 +180,7 @@ const PROGRAM_DIR = '/run/evals-program'
  * Seals commands with bubblewrap, in a mount and process namespace that starts empty. They see the
  * folders, a `/tmp` of their own, the system's programs, and from the Nix store only what the
  * programs on `PATH` need. A `PATH` entry that leads elsewhere, such as a profile in a home, is
- * dropped. The network is the machine's.
+ * dropped. The network is the machine's. No process but the program is given the environment.
  *
  * @param platform - The operating system.
  * @returns The seal. It refuses off Linux, and where bubblewrap is missing or can't run.
@@ -204,6 +204,9 @@ export function bubblewrapSeal(platform: NodeJS.Platform): Seal {
     // The temp folder goes first, since a folder or program may lie in the machine's own
     const flags = [
       '--unshare-pid',
+      // Otherwise bwrap stays as the first process, whose environment, a login's variables among it,
+      // any command can read in `/proc`
+      '--as-pid-1',
       '--die-with-parent',
       '--proc',
       '/proc',

@@ -78,6 +78,20 @@ function usage(summary: ConditionSummary): string {
     : `${leavingOut(turns, unknownTurns)}, ${leavingOut(tokens, unknownTokens)}`
 }
 
+/** The conditions table's columns, each with a cell in {@link row}. */
+const COLUMNS = [
+  'Condition',
+  'Runs',
+  'Words',
+  'Score',
+  'Spread',
+  'Checks',
+  'Turns, tokens in / out',
+  'Cost',
+  'Product words',
+  'Activation',
+]
+
 /**
  * Formats one condition's row.
  *
@@ -209,8 +223,8 @@ function section(cohort: Cohort): string {
   return [
     `## ${cohort.harness} ${cohort.model} (${cohort.effort}), graded by ${cohort.grader}`,
     '',
-    '| Condition | Runs | Words | Score | Spread | Checks | Turns, tokens in / out | Cost | Product words | Activation |',
-    '| --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |',
+    `| ${COLUMNS.join(' | ')} |`,
+    `| ${COLUMNS.map(() => '---').join(' | ')} |`,
     ...cohort.conditions.map(row),
     '',
     ...cohort.conditions.flatMap(reachLines),

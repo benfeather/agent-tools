@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
 # Shows whether the installed Grok Build tries to renew an expired login, with a refresh token and
-# without one. A sandbox gets a login without one, so a run can't renew, and so rotate, the real login.
+# without one. A run gets a login without one, in GROK_AUTH as here, so a run can't renew, and so rotate, the real login.
 # The login is made up, and there is no network: a stand-in on localhost answers for the account
 # server. Exits 0 when Grok asked for a renewal with the token and never without it.
 # Usage, in `nix develop` on Linux: scripts/probe-grok-login.sh
@@ -42,7 +42,7 @@ const login = {
   api_origin: 'https://api2.cursor.sh',
   ...(process.argv[2] === 'with' ? { refresh_token: key } : {}),
 }
-console.log(JSON.stringify({ 'cursor::session': login }))
+console.log(JSON.stringify(login))
 TS
 
 # Prints the requests Grok made on an expired login <with|without> a refresh token
@@ -56,7 +56,8 @@ requests() {
     --setenv HOME /tmp/home --setenv GROK_HOME /tmp/home/.grok \
     bash -c '
       mkdir -p "$GROK_HOME"
-      bun /tmp/probe/login.ts "$1" >"$GROK_HOME/auth.json"
+      GROK_AUTH=$(bun /tmp/probe/login.ts "$1")
+      export GROK_AUTH
       bun /tmp/probe/server.ts >/tmp/requests &
       sleep 1
       echo hi | timeout 8 "$2" -p >/dev/null 2>&1 || true

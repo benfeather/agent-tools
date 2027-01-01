@@ -1,5 +1,6 @@
 import { z } from 'zod'
 
+import { EvalsError } from '../evals-error.ts'
 import type { UnrenewableLogin } from '../harness.ts'
 import { parseLogin, secretsIn } from '../login-secrets.ts'
 
@@ -7,21 +8,28 @@ import { parseLogin, secretsIn } from '../login-secrets.ts'
 const LOGINS = z.record(z.string(), z.record(z.string(), z.unknown()))
 
 /**
- * Takes the refresh token's field out of a Grok login. Grok asks for a renewal only with that field
- * (`scripts/probe-grok-login.sh`), so a CLI on the result can't renew the login it came from, and
- * says it isn't signed in once the access token expires. That is all it does: the access token
- * stays, good for up to 60 days and able to be the refresh token's very value, so the agent can read
- * a working credential. The rest stays too, since it holds the account's choice on data retention.
+ * Turns a Grok login into `GROK_AUTH`, which signs Grok in with no file, less its refresh token. Grok
+ * asks for a renewal only with that field (`scripts/probe-grok-login.sh`), so it can't renew the
+ * login it came from, and says it isn't signed in once the access token expires. The access token is
+ * good for up to 60 days, and a file would show it to the agent: Grok reads `auth.json` throughout a
+ * run, so it can't be taken away once read. Grok keeps the variable from commands, and
+ * `proc_protection` (`grok.ts`) and the seal close the ways to it through `/proc`. The other fields
+ * stay, since one holds the account's choice on data retention.
  *
  * @param text - What `auth.json` holds.
- * @returns The same logins, for a sandbox's `auth.json`, and the secrets in them.
- * @throws EvalsError `no-credential` when the file can't be read as a login.
+ * @returns The variable, and the secrets in the file.
+ * @throws EvalsError `no-credential` when the file can't be read as one login.
  */
 export function withoutRefreshToken(text: string): UnrenewableLogin {
   const logins = parseLogin('grok', text, LOGINS)
-  const kept = Object.entries(logins).map(([server, login]) => [
-    server,
-    Object.fromEntries(Object.entries(login).filter(([field]) => field !== 'refresh_token')),
-  ])
-  return { text: JSON.stringify(Object.fromEntries(kept)), secrets: secretsIn(logins) }
+  const [login, ...others] = Object.values(logins)
+  if (login === undefined || others.length > 0) {
+    const held = Object.keys(logins).length
+    throw new EvalsError(
+      'no-credential',
+      `grok’s login file holds ${held} logins, and a run takes one: set XAI_API_KEY`,
+    )
+  }
+  const { refresh_token: _renews, ...kept } = login
+  return { env: { GROK_AUTH: JSON.stringify(kept) }, secrets: secretsIn(logins) }
 }

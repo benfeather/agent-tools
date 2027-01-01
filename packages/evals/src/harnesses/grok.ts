@@ -36,6 +36,15 @@ mcps = false
 mcps = false
 `
 
+/**
+ * Keeps the agent's commands from reading the login out of Grok's environment or memory through
+ * `/proc`, on Linux. Grok leaves it off by default, and a remote setting can turn it off anywhere but
+ * here.
+ */
+const REQUIREMENTS_TOML = `[features]
+proc_protection = true
+`
+
 /** Grok Build, Cursor's agent CLI, driven through `grok -p`; `cursor-agent` is the same program. */
 export const grok: Harness = {
   name: 'grok',
@@ -46,7 +55,7 @@ export const grok: Harness = {
     configDir: '.grok',
     skillsDir: '.grok/skills',
     instructionsFile: '.grok/AGENTS.md',
-    files: { '.grok/config.toml': CONFIG_TOML },
+    files: { '.grok/config.toml': CONFIG_TOML, '.grok/requirements.toml': REQUIREMENTS_TOML },
   },
   env: { GROK_DISABLE_EXPERIMENTS: '1' },
   // Only a prompt starting `/<skill>` loads the skill (`scripts/probe-grok.ts`).

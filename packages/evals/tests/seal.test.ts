@@ -82,6 +82,20 @@ describe.skipIf(process.platform !== 'linux')('bubblewrapSeal on Linux', () => {
     const read = await sealing.exec(['bash', '-c', 'head -c 4 "$SSL_CERT_FILE" | wc -c'])
     expect(read.stdout.trim()).toBe('4')
   })
+
+  it('leaves no process of its own holding the environment the program was given', async () => {
+    const folder = join(scratch, 'login')
+    await mkdir(folder)
+    const env = { PATH, LOGIN: 'made-up' }
+    const sealing = await bubblewrapSeal('linux')(
+      request({ folders: [folder], tmpDir: folder, env }),
+    )
+    if ('refusal' in sealing) throw new Error(sealing.refusal)
+    const look = 'for each in /proc/[0-9]*/environ; do tr "\\0" "\\n" <"$each"; done'
+    const seen = await sealing.exec(['sh', '-c', 'exec env -u LOGIN sh -c "$1"', 'sh', look])
+    expect(seen.stdout).toContain('PATH=')
+    expect(seen.stdout).not.toContain('made-up')
+  })
 })
 
 describe('bubblewrapSeal where it can’t seal', () => {

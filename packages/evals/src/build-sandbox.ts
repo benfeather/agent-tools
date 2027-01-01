@@ -36,6 +36,7 @@ export interface Sandbox extends PlacedCredential {
   readonly home: string
   /** Where the condition's skills sit, as the agent sees them. */
   readonly skillsRoot: string
+  /** The agent's whole environment. */
   readonly env: Readonly<Record<string, string>>
   /** A digest of each skill and stub tool file it holds, taken before the agent could change one. */
   readonly staged: TreeDigest
@@ -136,8 +137,8 @@ export async function settleFiles(
  * harness reads them, and an environment that keeps the parent's tools and credential but
  * none of its config, session or HOME. Skills are copied with symlinks resolved, so every
  * path the agent opens lies inside the sandbox. With no credential variable set, the parent's
- * login file is linked into the config directory, so a refresh writes back to it, or copied there
- * as a login the CLI can't renew. The agent's shell gets the stub tools first on `PATH` and the
+ * login file is linked into the config directory, so a refresh writes back to it, or given in
+ * variables the CLI can't renew it from. The agent's shell gets the stub tools first on `PATH` and the
  * variables, through the login files and the harness's env file variable.
  *
  * @param request - The condition, harness, folder and parent environment.
@@ -170,6 +171,7 @@ export async function buildSandbox(request: SandboxRequest): Promise<Sandbox> {
   const env = {
     ...keptVars(parentEnv, credential.vars),
     ...harness.env,
+    ...placed.env,
     ...setup.env,
     HOME: home,
     [layout.configVar]: join(home, layout.configDir),
@@ -180,5 +182,5 @@ export async function buildSandbox(request: SandboxRequest): Promise<Sandbox> {
     skills: condition.skills,
     bin: setup.bin,
   })
-  return { home, skillsRoot, env, staged, ...placed }
+  return { ...placed, home, skillsRoot, env, staged }
 }

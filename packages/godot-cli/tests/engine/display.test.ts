@@ -1,3 +1,4 @@
+import { spawnSync } from 'node:child_process'
 import {
   chmodSync,
   existsSync,
@@ -89,11 +90,56 @@ betweenNetworks(
   },
 )
 
-it('an Xvfb that exits before it is ready fails the run', async () => {
-  const env = standIn('exit 1')
+betweenNetworks(
+  "a run draws while another server whose files aren't in /tmp has the next number",
+  () => {
+    // In a network of its own, so that the number is kept from no one else's Xvfb
+    const script = join(import.meta.dirname, '../support/draw-beside-hidden-display.ts')
+    const env = { ...ownEnv(), ...standIn(`exec ${onPath('Xvfb', ownEnv())} "$@"`) }
+    const ran = spawnSync('unshare', ['-rn', process.execPath, script], { env, encoding: 'utf8' })
+    expect(ran.stderr).toBe('')
+    const [hidden, drawn] = ran.stdout.trim().split(' ')
+    expect(drawn).toMatch(/^:\d+$/u)
+    expect(drawn).not.toBe(hidden)
+  },
+)
+
+it('an Xvfb that finds its number taken is started again on another', async () => {
+  const env = standIn(
+    'tried="$GODOT_CLI_VULKAN_SOFTWARE.tried"\n' +
+      '[ -e "$tried" ] && echo "${1#:}" && exec sleep 600\n' +
+      'echo "${1#:}" > "$tried"\necho "_XSERVTransMakeAllCOTSServerListeners: server already running" >&2\nexit 1',
+  )
+  const given = await withLinuxDisplay({ render: 'software', env, signal }, (display) =>
+    Promise.resolve(display['DISPLAY']),
+  )
+  const taken = readFileSync(`${env['GODOT_CLI_VULKAN_SOFTWARE']}.tried`, 'utf8').trim()
+  expect(given).toMatch(/^:\d+$/u)
+  expect(given).not.toBe(`:${taken}`)
+})
+
+it('a run that ends leaves alone a number another server has taken over since', async () => {
+  const env = standIn('echo "${1#:}"\nexec sleep 600')
+  const files = await withLinuxDisplay({ render: 'software', env, signal }, (display) => {
+    const number = display['DISPLAY']?.slice(1)
+    const taken = { lock: `/tmp/.X${number}-lock`, socket: `/tmp/.X11-unix/X${number}` }
+    cleanup.push(taken.lock, taken.socket)
+    writeFileSync(taken.lock, `${String(process.pid).padStart(10)}\n`)
+    writeFileSync(taken.socket, '')
+    return Promise.resolve(taken)
+  })
+  expect(existsSync(files.lock)).toBe(true)
+  expect(existsSync(files.socket)).toBe(true)
+})
+
+it('an Xvfb that exits before it is ready fails the run with its stderr, tried once', async () => {
+  const env = standIn(
+    'echo x >> "$GODOT_CLI_VULKAN_SOFTWARE.starts"\necho "Invalid screen configuration" >&2\nexit 1',
+  )
   await expect(
     withLinuxDisplay({ render: 'software', env, signal }, () => Promise.resolve('played')),
-  ).rejects.toThrow('Xvfb exited before becoming ready.')
+  ).rejects.toThrow('Xvfb exited before becoming ready. Its stderr: Invalid screen configuration')
+  expect(readFileSync(`${env['GODOT_CLI_VULKAN_SOFTWARE']}.starts`, 'utf8')).toBe('x\n')
 })
 
 it('a drawn run without Xvfb on PATH fails naming each command that installs it', async () => {

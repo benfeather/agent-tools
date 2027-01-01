@@ -11,28 +11,49 @@ import { vulkanDriver, type Environment, type Render } from './visuals.ts'
 import { swayServer } from './wayland-display.ts'
 import { xvfbServer } from './xvfb.ts'
 
+/** How much of a display server's stderr a failed start keeps: its end, where the cause is. */
+const stderrLimit = 2000
+
+/**
+ * Reads a server's stderr for as long as it runs, so a full pipe never blocks it.
+ * @param child - The server.
+ * @returns Gives the end of what it has written so far.
+ */
+function stderrTail(child: ChildProcess): () => string {
+  let tail = ''
+  child.stderr?.setEncoding('utf8').on('data', (text: string) => {
+    tail = (tail + text).slice(-stderrLimit)
+  })
+  return () => tail.trim()
+}
+
 /**
  * The line a display server prints once it is ready; fails if it exits, or can't start, first.
  * @param child - The child.
  * @param name - The name.
+ * @param stderr - Gives its stderr, which the failure carries.
  * @returns The line a display server prints once it is ready.
  */
-function readyLine(child: ChildProcess, name: string): Promise<string> {
+function readyLine(child: ChildProcess, name: string, stderr: () => string): Promise<string> {
   return new Promise<string>((resolve, reject) => {
+    const fail = (code: string, problem: string) => {
+      clearTimeout(timer)
+      const said = stderr()
+      reject(new ToolError(code, said === '' ? problem : `${problem} Its stderr: ${said}`))
+    }
     const timer = setTimeout(() => {
-      reject(new ToolError('DISPLAY_TIMEOUT', `${name} did not provide a display.`))
+      fail('DISPLAY_TIMEOUT', `${name} did not provide a display.`)
     }, 10000)
     child.stdout?.once('data', (data: Buffer) => {
       clearTimeout(timer)
       resolve(data.toString().trim().replace(/\n.*/su, ''))
     })
     child.once('error', (error) => {
-      clearTimeout(timer)
-      reject(new ToolError('DISPLAY_UNAVAILABLE', String(error)))
+      fail('DISPLAY_UNAVAILABLE', String(error))
     })
-    child.once('exit', () => {
-      clearTimeout(timer)
-      reject(new ToolError('DISPLAY_UNAVAILABLE', `${name} exited before becoming ready.`))
+    // Not exit, which can come before the last of its stderr
+    child.once('close', () => {
+      fail('DISPLAY_UNAVAILABLE', `${name} exited before becoming ready.`)
     })
   })
 }
@@ -110,6 +131,51 @@ function macDisplay(options: DisplayOptions): Environment {
   return { ...env, DISPLAY: 'macos' }
 }
 
+/** A display server that is ready: the variables that draw on it, and what stops it. */
+type RunningServer = Readonly<{ client: Environment; stop: () => Promise<void> }>
+
+/**
+ * Starts a display server, or the one it names next when it exits first. An abort while it starts
+ * stops it; once the display is up, the action's own run stops its process, and the display outlives
+ * it, so a copy stopped never first loses it.
+ * @param server - The server.
+ * @param signal - Aborts the start.
+ * @returns The running server.
+ */
+async function startServer(server: DisplayServer, signal: AbortSignal): Promise<RunningServer> {
+  let child: ChildProcess | undefined
+  let stderr: (() => string) | undefined
+  const stop = async () => {
+    try {
+      if (child !== undefined) await stopServer(child)
+    } finally {
+      server.close?.()
+    }
+  }
+  const abort = () => {
+    if (child !== undefined) stopGroup(child)
+  }
+  signal.addEventListener('abort', abort, { once: true })
+  try {
+    const [program, ...args] = server.command
+    child = spawn(program, args, {
+      env: server.env,
+      detached: true,
+      stdio: ['ignore', 'pipe', 'pipe'],
+    })
+    if (child.pid !== undefined) server.started?.(child.pid)
+    stderr = stderrTail(child)
+    return { client: server.client(await readyLine(child, server.name, stderr)), stop }
+  } catch (error) {
+    await stop()
+    const next = signal.aborted ? undefined : server.next?.(stderr?.() ?? '')
+    if (next === undefined) throw error
+    return await startServer(next, signal)
+  } finally {
+    signal.removeEventListener('abort', abort)
+  }
+}
+
 /**
  * Runs `action` headless in `env` as it is, or for software or gpu on a private display started for
  * it (an Xvfb, or a headless sway for display wayland) with the render's Vulkan driver pinned, then
@@ -128,34 +194,15 @@ export async function withDisplay<T>(
   const driver = workingDriver(render, env)
   const server: DisplayServer =
     options.display === 'wayland' ? swayServer(render, env) : xvfbServer(env)
+  const running = await startServer(server, signal)
   try {
-    const [program, ...args] = server.command
-    const child = spawn(program, args, {
-      env: server.env,
-      detached: true,
-      stdio: ['ignore', 'pipe', 'ignore'],
+    return await action({
+      ...env,
+      ...running.client,
+      VK_DRIVER_FILES: driver,
+      VK_ICD_FILENAMES: driver,
     })
-    if (child.pid !== undefined) server.started?.(child.pid)
-    // An abort while the server starts stops it; once the display is up, the action's own run
-    // stops its process, and the display outlives it, so a copy stopped never first loses it.
-    const stop = () => {
-      stopGroup(child)
-    }
-    signal.addEventListener('abort', stop, { once: true })
-    try {
-      const ready = await readyLine(child, server.name)
-      signal.removeEventListener('abort', stop)
-      return await action({
-        ...env,
-        ...server.client(ready),
-        VK_DRIVER_FILES: driver,
-        VK_ICD_FILENAMES: driver,
-      })
-    } finally {
-      signal.removeEventListener('abort', stop)
-      await stopServer(child)
-    }
   } finally {
-    server.close?.()
+    await running.stop()
   }
 }

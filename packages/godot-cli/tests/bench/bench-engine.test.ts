@@ -10,6 +10,7 @@ import { reportSchema } from '../../src/bench/report.ts'
 import { execute } from '../../src/core/operations.ts'
 import { loadOperations } from '../../src/registry.ts'
 import {
+  defined,
   drawnRender,
   packageRoot,
   testLimitMs,
@@ -32,12 +33,14 @@ const project = (bench: Readonly<Record<string, unknown>>) =>
   })
 
 const still = { name: 'still', keys: [{ at: [0, 2, 8], look: [0, 0, 0], hold: 0.5 }] }
+// Held at its end: on a starved machine one frame can outlast the rest of the way, and a segment
+// that ended with the way would end before the camera was ever past z = 0.
 const through = {
   name: 'through',
   seconds: 1,
   keys: [
     { at: [0, 2, 4], look: [0, 0, -8] },
-    { at: [0, 2, -4], look: [0, 0, -8] },
+    { at: [0, 2, -4], look: [0, 0, -8], hold: 1 },
   ],
 }
 
@@ -58,11 +61,14 @@ withDrawing(
     expect(hitching?.numbers.errors).toEqual({ median: 1, runs: [1, 1] })
     expect(hitching?.log).toEqual([{ line: 'ERROR: the yard lost a crate', count: 2 }])
     for (const run of [1, 2]) {
-      const worst = hitching?.hitches.find((hitch) => hitch.run === run)
-      expect(worst?.process_ms).toBeGreaterThanOrEqual(hitchMs)
-      expect(worst?.ms).toBeGreaterThanOrEqual(worst?.process_ms ?? Infinity)
+      // By what it spent in process, not as the slowest: a starved machine draws slower frames.
+      const caused = defined(
+        hitching?.hitches.find((hitch) => hitch.run === run && hitch.process_ms >= hitchMs),
+        `the hitch of run ${run}`,
+      )
+      expect(caused.ms).toBeGreaterThanOrEqual(caused.process_ms)
       // Halfway along: the camera reaches z = 0 half a second into the segment.
-      expect(worst?.at_s).toBeGreaterThan(0.4)
+      expect(caused.at_s).toBeGreaterThan(0.4)
     }
     expect(hitching?.numbers.draw_calls?.median).toBeGreaterThan(0)
     expect(data.result).toMatch(/^fail/u)

@@ -15,8 +15,10 @@ afterEach(async () => {
   await rm(work, { recursive: true, force: true })
 })
 
-describe('a run with an unknown turn count', () => {
-  it('is left out of the median and named, as are older runs that recorded a number', async () => {
+const NONE_COUNTED = { input: 0, output: 0, cacheRead: 0, cacheWrite: 0 }
+
+describe('a run with unknown turn and token counts', () => {
+  it('is left out of the medians and named, as are older runs that recorded numbers', async () => {
     work = await mkdtemp(join(tmpdir(), 'evals-turns-'))
     const { fixture } = await loadGreet()
     const run: FakeRun = { condition: 'mine', diff: '' }
@@ -24,16 +26,21 @@ describe('a run with an unknown turn count', () => {
       { ...run, turns: 6 },
       // A limited run's count comes from the agent's log, so it stands.
       { ...run, turns: 4, completed: false, capped: true },
-      { ...run, turns: null, completed: false },
+      { ...run, turns: null, tokens: null, completed: false },
       // As older runners recorded incomplete transcripts: Claude's and Grok's, then Codex's.
-      { ...run, turns: 0, completed: false },
-      { ...run, turns: 1, completed: false },
+      { ...run, turns: 0, tokens: NONE_COUNTED, completed: false },
+      { ...run, turns: 1, tokens: NONE_COUNTED, completed: false },
     ])
     const runs = await readRuns(join(work, fixture.name))
     const [summary] = summarise(
       runs.map((stored) => ({ run: stored, checks: [] })),
       [],
     )
-    expect(summary).toMatchObject({ medianTurns: 5, unknownTurns: 3 })
+    expect(summary).toMatchObject({
+      medianTurns: 5,
+      unknownTurns: 3,
+      medianTokens: { input: 110, output: 5 },
+      unknownTokens: 3,
+    })
   })
 })

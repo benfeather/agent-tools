@@ -41,12 +41,14 @@ const RECORD_SCHEMA = z.object({
   exitCode: z.number(),
   turns: z.number().nullable(),
   costUsd: z.number().nullable().optional(),
-  tokens: z.object({
-    input: z.number(),
-    output: z.number(),
-    cacheRead: z.number(),
-    cacheWrite: z.number(),
-  }),
+  tokens: z
+    .object({
+      input: z.number(),
+      output: z.number(),
+      cacheRead: z.number(),
+      cacheWrite: z.number(),
+    })
+    .nullable(),
   registration: z.string().optional(),
   fingerprint: z.string().optional(),
   pool: z.string().optional(),
@@ -61,17 +63,19 @@ const RECORD_SCHEMA = z.object({
 })
 
 /**
- * Makes unknown the turns an older runner recorded from an incomplete transcript: 0, or, with no
- * turn limit to have counted them from the agent's log, however many it had got to.
+ * Makes unknown what an older runner recorded from an incomplete transcript. Its tokens were all 0,
+ * unless counted from the agent's log. Its turns were 0, or, with no turn limit to have counted
+ * them from that log, however many it had got to.
  *
  * @param record - The record as stored.
  * @returns The record.
  */
-function withKnownTurns(record: z.infer<typeof RECORD_SCHEMA>): StoredRecord {
-  const { turns, completed, trigger, cap } = record
+function withUnknownCounts(record: z.infer<typeof RECORD_SCHEMA>): StoredRecord {
+  const { turns, tokens, completed, trigger, cap } = record
   const unlimited = trigger === undefined && cap === undefined
-  const partial = (turns === 0 && completed !== true) || (completed === false && unlimited)
-  return partial ? { ...record, turns: null } : record
+  const noTurns = (turns === 0 && completed !== true) || (completed === false && unlimited)
+  const noTokens = completed !== true && Object.values(tokens ?? {}).every((count) => count === 0)
+  return { ...record, turns: noTurns ? null : turns, tokens: noTokens ? null : tokens }
 }
 
 const ACTIVATION_SCHEMA = z.array(z.object({ skill: z.string().nullable(), tool: z.string() }))
@@ -107,7 +111,7 @@ async function readRun(dir: string, id: string): Promise<StoredRun> {
       readFile(join(dir, RUN_FILES.diff), 'utf8'),
       readCheckRecord(dir),
     ])
-    const record = withKnownTurns(RECORD_SCHEMA.parse(JSON.parse(recordText)))
+    const record = withUnknownCounts(RECORD_SCHEMA.parse(JSON.parse(recordText)))
     const activation = ACTIVATION_SCHEMA.parse(JSON.parse(activationText))
     return {
       id,

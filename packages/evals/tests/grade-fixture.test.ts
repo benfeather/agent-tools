@@ -185,7 +185,8 @@ describe('gradeFixture', () => {
     expect(none.spread).toBeGreaterThanOrEqual(0)
     expect(none.medianTurns).toBeGreaterThan(2)
     expect(none.medianTurns).toBeLessThan(4)
-    expect(none.medianTokens.input).toBeGreaterThan(none.medianTokens.output)
+    const tokens = none.medianTokens ?? { input: 0, output: 0 }
+    expect(tokens.input).toBeGreaterThan(tokens.output)
     expect(summary('fake', 'good-skill').activationRate).toBe(1)
   })
 

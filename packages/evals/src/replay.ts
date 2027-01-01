@@ -29,7 +29,7 @@ export interface Replay {
    * Runs a shell command in the clone, in the parent's environment plus `EVALS_WORKTREE` (the
    * clone), `EVALS_FIXTURE` (the fixture folder), `EVALS_RUN` (the run folder, absolute) and
    * `EVALS_ACCOUNT` (a JSON file of the account). Where the keep rule says who decides, it gets
-   * none of the parent's credentials, and `EVALS_RUN` is a copy that doesn't name the condition.
+   * none of the parent's credentials, and `EVALS_RUN` is a folder that holds the diff alone.
    */
   readonly runScript: (script: string) => Promise<number>
 }

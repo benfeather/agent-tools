@@ -76,14 +76,14 @@ describe('a decision case', () => {
     expect(await Bun.file(started).exists()).toBe(false)
   })
 
-  it('shows its checks neither the parent’s credentials nor which condition they check', async () => {
+  it('shows its checks neither the parent’s credentials, the condition nor the harness’s own files', async () => {
     const hides = 'test -z "$FAKE_TOKEN" && test -s "$EVALS_RUN/diff.patch"'
-    const unnamed =
-      'case "$EVALS_RUN" in *greeting*) exit 1;; esac; ! ls "$EVALS_RUN" | grep -q run.json'
+    const unnamed = 'case "$EVALS_RUN" in *greeting*) exit 1;; esac'
     const fixture = await decisionCase({
       checks: [
         { name: 'no credential', run: hides },
         { name: 'no condition', run: unnamed },
+        { name: 'the diff alone', run: 'test "$(ls -A "$EVALS_RUN")" = diff.patch' },
       ],
       keep: { baseline: 'none', margin: 0.25, by: 'checks' },
     })
@@ -104,7 +104,7 @@ describe('a decision case', () => {
 
   it('counts a run its cap stopped, though it changed nothing and its CLI failed', async () => {
     const fixture = await decisionCase({
-      checks: [{ name: 'took turn 2', run: 'grep -q "turn 2" "$EVALS_RUN/transcript.jsonl"' }],
+      checks: [{ name: 'has its clone', run: 'test -e greet.sh' }],
       keep: { baseline: 'none', margin: 0.25, by: 'checks' },
     })
     const harness: Harness = { ...takingTurns(5), replay: { files: () => ({}), args: [] } }
